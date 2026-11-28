@@ -617,7 +617,7 @@ function apply(g,a){healRoom(g);
  case'addteam':{if(!a.src&&['lobby','au','mode','fix','lg','hub','done'].includes(g.ph)){const at=(g.at||TN).slice();if(at.length>=10)break;const t=(a.t&&TN.includes(a.t)&&!at.includes(a.t))?a.t:TN.find(x=>!at.includes(x));if(!t)break;at.push(t);g.at=at;g.teams[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3};g.n=at.length;if(g.ph==='au')liveAuTeam(g,t);else if(g.ph!=='lobby')liveAddTeam(g,t)}break}
  case'seasoncfg':{if(a.src)break;g.nx={fmt:a.fmt==='mini'?'mini':'mega',sqn:Math.max(11,Math.min(25,parseInt(a.sqn,10)||25)),pl:[80,120,200,9999].includes(+a?.pl)?+a.pl:80};break}
  case'retlim':{if(a.src)break;g.rl=Math.max(0,Math.min(25,parseInt(a.n,10)||0));break}
- case'voidmatch':{const ok=!a.src||(g.vt||[]).some(v=>g.teams?.[v]&&g.teams[v].h===a.src);if(ok&&a.mid!=null)mxVoidCore(g,a.mid);break}
+ case'voidmatch':{const ok=!a.src||(g.vt||[]).some(v=>g.teams?.[v]&&g.teams[v].h===a.src);if(ok&&a.mid!=null)mxVoidAny(g,a.mid);break}
  case'cancelmatch':{const ok=!a.src||(g.vt||[]).some(v=>g.teams?.[v]&&g.teams[v].h===a.src);if(ok&&a.mid!=null)mxCancelCore(g,a.mid);break}
  case'tpause':{if(a.src)break;const T=g.teams?.[a.t];if(T)T.isPaused=!!a.v;break}
  case'delteam':{if(a.src)break;const all=ATALL(g);if(!all.includes(a.t)||all.length<=2||['ptr','qtr'].includes(g.ph)||((g.po||[]).length&&g.ph!=='done'))break;delTeam(g,a.t);break}
@@ -868,6 +868,7 @@ function mxRollback(g,mid){
 function mxClientCancel(d,isHost){
  const mid=d&&d.mid;
  mxKillClocks(mid);
+ try{localStorage.removeItem(BK_KEY);setTimeout(()=>{try{backupTournamentRoomState(true)}catch(e){}},300)}catch(e){}
  try{TOSS_SHOWN.delete(mid);delete IMP_SEEN[mid]}catch(e){}
  if(!isHost&&G){try{G.ms=(G.ms||[]).filter(x=>x&&x.id!==mid);G.dn=(G.dn||[]).filter(x=>x&&x.id!==mid)}catch(e){}}
  try{window.__mxNote={msg:'🚫 Match cancelled by the Host — returning to the Hub',t:Date.now()};setTimeout(()=>{try{rr()}catch(e){}},5200)}catch(e){}
@@ -961,16 +962,43 @@ function mxVoidClient(dl){
  try{backupTournamentRoomState(true)}catch(e){}
  try{window.__mxNote={msg:'❌ Host voided '+dl.a+' vs '+dl.b+' — fixtures, table and caps updated',t:Date.now()};setTimeout(()=>{try{rr()}catch(e){}},5200)}catch(e){}
  try{rr()}catch(e){}}
-function voidAndPurgeCompletedMatch(matchId){
+
+/* ===== Universal Void/Abort: UPCOMING (drop row) | LIVE/STUCK (kill clocks, flush, roll back) | COMPLETED (purge stats) | ABANDONED (reset) ===== */
+function mxVoidAny(g,id){
+ id=String(id);
+ let live=(g.ms||[]).find(x=>x&&!x.done&&String(x.id)===id);
+ if(live)return mxCancelCore(g,live.id);
+ const rec=completedList(g).find(x=>x&&String(x.id)===id);
+ if(rec)return mxVoidCore(g,rec.id);
+ const i=id.startsWith('fx')?+id.slice(2):-1,F=g.fix&&g.fix[i];
+ if(!F){alert('That fixture no longer exists.');return false}
+ live=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i);if(live)return mxCancelCore(g,live.id);
+ if(F[4]&&F[6]!=='ABANDONED'){alert('No saved scorecard exists for this match, so its stats cannot be reversed safely.');return false}
+ const dl={mid:id,fi:i,a:F[0],b:F[1],kind:'up'};
+ const ok=safeMut(g,()=>{
+  if(F[6]==='ABANDONED'){/* abandon gave +1 pt each and +1 nr: take both back, then reopen the slot */
+   dl.kind='ab';[F[0],F[1]].forEach(t=>{const T=g.tb&&g.tb[t];if(T){T.pts=Math.max(0,(T.pts||0)-1);T.nr=Math.max(0,(T.nr||0)-1)}});
+   g.dn=(g.dn||[]).filter(x=>!(x&&x.fi===i&&x.status==='ABANDONED'));
+   F[4]=0;F[5]=0;F[6]=null;F[7]=null;g.fi=g.fix.filter(x=>x&&x[4]).length;
+   dl.fx=mxClone(F);dl.tb={[F[0]]:mxClone(g.tb[F[0]]),[F[1]]:mxClone(g.tb[F[1]])}}
+  else{/* UPCOMING: drop the scheduled row and shift live fixture pointers */
+   if(!['fix','lg','hub'].includes(g.ph))throw new Error('phase');
+   g.fix.splice(i,1);(g.ms||[]).forEach(x=>{if(x&&x.fi!=null&&x.fi>i)x.fi--});g.fi=g.fix.filter(x=>x&&x[4]).length}});
+ if(!ok)return false;
+ g.rev=(g.rev||0)+1;
+ const pk={k:'MATCH_VOIDED',dl,ts:Date.now(),rev:g.rev};
+ try{CONNS.forEach(c=>{try{c.open&&c.send(pk)}catch(e){}})}catch(e){}
+ try{mxVoidApply(g,dl);if(dl.kind==='ab')updateTournamentCapLeaders(g)}catch(e){}
+ return true}
+function voidAndPurgeMatch(matchId){
  try{
   if(!G||matchId==null)return false;
   if(!(RCX().isHost||RCX().isCoHost||isMainHost())){alert('Only the Host or a Co-Host can void a match.');return false}
-  if(String(matchId).startsWith('fx')){alert('This old result has no saved scorecard, so it cannot be voided safely.');return false}
-  if(!window.confirm('❌ Void this completed match?\n\nIt returns to Upcoming and its points, NRR, runs, wickets and caps are erased for everyone. This cannot be undone.'))return false;
+  if(!window.confirm('❌ Void/Abort this match?\n\nUpcoming: the slot is deleted. Live: the match is killed and the arena flushed. Completed: points, NRR, player stats and caps are erased for everyone. This cannot be undone.'))return false;
   if(!HOST&&!(CONN&&CONN.open)){alert('Not connected to the Host right now.');return false}
   dispatch({k:'voidmatch',mid:matchId});return true
  }catch(e){console.error(e);return false}}
-window.voidAndPurgeCompletedMatch=voidAndPurgeCompletedMatch;
+window.voidAndPurgeMatch=voidAndPurgeMatch;window.voidAndPurgeCompletedMatch=voidAndPurgeMatch;
 function mxCancelFlow(g,vmId,setMd){
  const live=(g?.ms||[]).filter(m=>m&&!m.done);
  if(!live.length){alert('There is no active match to cancel.');return}
@@ -1347,7 +1375,7 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
    <select className={S} value={f[2]} onChange={e=>dispatch({k:'fset',i,j:2,v:e.target.value})}>{VS.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <select className={S} value={f[3]} onChange={e=>dispatch({k:'fset',i,j:3,v:e.target.value})}>{PK.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <button className="px-2 bg-slate-600 rounded" disabled={i==0} onClick={()=>dispatch({k:'fmove',i,d:-1})}>▲</button><button className="px-2 bg-slate-600 rounded" disabled={i==g.fix.length-1} onClick={()=>dispatch({k:'fmove',i,d:1})}>▼</button></>
-  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · {f[2]} · {f[3]} pitch{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}{!edit&&f[4]&&!f[5]&&f[6]!=='ABANDONED'&&(RCX().isHost===true||RCX().isCoHost===true)&&<button className="text-rose-500 font-semibold tracking-wide border border-rose-200 bg-rose-50/50 rounded px-2 py-0.5 ml-3" onClick={()=>{const r=fxMatchRec(g,i);voidAndPurgeCompletedMatch(r?r.id:'fx'+i)}}>❌ Void Match &amp; Erase Data</button>}</div>})}
+  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · {f[2]} · {f[3]} pitch{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}{!edit&&(window.roomContext.isHost||window.roomContext.isCoHost)&&<button className="text-rose-500 font-extrabold tracking-wide border border-rose-200 bg-rose-50/60 rounded px-2 py-1 ml-3 hover:bg-rose-100 transition-colors" onClick={()=>{const lv=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i),r=fxMatchRec(g,i);voidAndPurgeMatch(lv?lv.id:r?r.id:'fx'+i)}}>❌ Void/Abort Match</button>}</div>})}
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 
