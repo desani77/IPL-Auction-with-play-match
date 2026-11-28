@@ -312,7 +312,7 @@ function ball(g,m,d,rc){let DRP='',DK=null;const I=m.ins[m.inn],SID0=I.s,bat=eff
  const CM=capMod(m,I,rc);if(rc>0&&p<100)p=Math.max(5,Math.min(99,p+CM.dp));if(p>=100||Math.random()*100<p)r=rc;else{const dp=pct(d,rc,bat.b,bo.w,m.pt),pw=rc<=2?.05*.25:dp>70?.2125:(rc==6?.4675:.255)*(AO?1.5:1)*(F2===0?.3:1)*(FP===0?1.1:1)*((I.dc||0)>=2?1.2:1);if(Math.random()<pw*tmw*CM.wm*(I?.tr?.[I.s]?1.15:1))w=1}
  if(w){DK=dismiss(g,m,I,rc,bo);if(DK.c&&Math.random()<.09*CM.df){w=0;r=rc;DRP=DK.f!=null?pl(DK.f).n:'The fielder';DK=null}}let COMP=0;if(w&&DK&&DK.k==='ro'){COMP=rc===2?(Math.random()<.6?1:0):rc===3?(Math.random()<.5?1:2):0;r=COMP}  try{if((I.b%6)===0)I.cmo=[];const XIf=(m.xi[I.bw]||[]).filter(i=>i!==I.bo),FN=DRP?DRP:(DK&&DK.f!=null?pl(DK.f).n:(XIf.length?pl(XIf[Math.random()*XIf.length|0]).n:'fielder')),ct=hmCm({r,w:!!w,dk:DK,rc,fn:FN,bn:bo.n,drop:!!DRP});if(ct){I.cmo=(I.cmo||[]);I.cmo.push({n:I.b+1,t:ct,fn:(window.activeFielderName&&(w||DRP))?FN:null});if(I.cmo.length>6)I.cmo=I.cmo.slice(-6)}}catch(e){}  I.ord=I.ord||[];[I.s,I.n].forEach(q=>{if(!I.ord.includes(q))I.ord.push(q)});const B=I.bs[I.s]||(I.bs[I.s]={r:0,b:0}),L=I.bl[I.bo]||(I.bl[I.bo]={b:0,r:0,w:0}),S=qg(g,m,I.s),SB=qg(g,m,I.bo);
  B.b++;L.b++;I.b++;S.b=(S.b||0)+1;SB.bw=(SB.bw||0)+1;
- if(!w)I.cw=0;if(w){if(COMP>0){I.r+=COMP;B.r+=COMP;L.r+=COMP;S.r+=COMP;SB.rc=(SB.rc||0)+COMP}I.w++;I.cw=(I.cb===I.bo?(I.cw||0):0)+1;I.cb=I.bo;if(I.cw===3)rpl(g,I.bo).ht++;const D=DK||dismiss(g,m,I,rc,bo);if(D.k!=='ro'){L.w++;SB.w++}B.o=D.t;if(D.c&&D.f!=null){const FQ=qg(g,m,D.f);FQ.ct=(FQ.ct||0)+1;try{const R=rpl(g,D.f);R.ct=(R.ct||0)+1}catch(e){}}if(B.r>=15&&(!m.tp||B.r>=m.tp.s))m.tp={s:B.r,t:`${bat.n} dismissed for ${B.r} by ${bo.n}`};I.t.push('W');fx(g,'OUT!',m.id);if(L.w==5)SB.w5=(SB.w5||0)+1}
+ if(!w)I.cw=0;if(w){if(COMP>0){I.r+=COMP;B.r+=COMP;L.r+=COMP;S.r+=COMP;SB.rc=(SB.rc||0)+COMP}I.w++;I.cw=(I.cb===I.bo?(I.cw||0):0)+1;I.cb=I.bo;if(I.cw===3)rpl(g,I.bo).ht++;const D=DK||dismiss(g,m,I,rc,bo);if(D.k!=='ro'){L.w++;SB.w++}B.o=D.t;if(D.c&&D.f!=null){const FQ=qg(g,m,D.f);FQ.ct=(FQ.ct||0)+1;(m.cf=m.cf||[]).push(D.f);try{const R=rpl(g,D.f);R.ct=(R.ct||0)+1}catch(e){}}if(B.r>=15&&(!m.tp||B.r>=m.tp.s))m.tp={s:B.r,t:`${bat.n} dismissed for ${B.r} by ${bo.n}`};I.t.push('W');fx(g,'OUT!',m.id);if(L.w==5)SB.w5=(SB.w5||0)+1}
  else{I.r+=r;B.r+=r;L.r+=r;S.r+=r;SB.rc=(SB.rc||0)+r;I.t.push(r);if(r==4){S.f++;B.f=(B.f||0)+1;fx(g,'FOUR',m.id)}if(r==6){S.s++;B.s=(B.s||0)+1;fx(g,'SIX',m.id)}
   if(B.r>=100&&B.r-r<100){S.h100=(S.h100||0)+1;fx(g,'CENTURY!',m.id)}else if(B.r>=50&&B.r-r<50){S.h50=(S.h50||0)+1;B.ff=B.b;fx(g,'FIFTY!',m.id)}
   if(r%2)[I.s,I.n]=[I.n,I.s]}
@@ -617,6 +617,7 @@ function apply(g,a){healRoom(g);
  case'addteam':{if(!a.src&&['lobby','au','mode','fix','lg','hub','done'].includes(g.ph)){const at=(g.at||TN).slice();if(at.length>=10)break;const t=(a.t&&TN.includes(a.t)&&!at.includes(a.t))?a.t:TN.find(x=>!at.includes(x));if(!t)break;at.push(t);g.at=at;g.teams[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3};g.n=at.length;if(g.ph==='au')liveAuTeam(g,t);else if(g.ph!=='lobby')liveAddTeam(g,t)}break}
  case'seasoncfg':{if(a.src)break;g.nx={fmt:a.fmt==='mini'?'mini':'mega',sqn:Math.max(11,Math.min(25,parseInt(a.sqn,10)||25)),pl:[80,120,200,9999].includes(+a?.pl)?+a.pl:80};break}
  case'retlim':{if(a.src)break;g.rl=Math.max(0,Math.min(25,parseInt(a.n,10)||0));break}
+ case'voidmatch':{const ok=!a.src||(g.vt||[]).some(v=>g.teams?.[v]&&g.teams[v].h===a.src);if(ok&&a.mid!=null)mxVoidCore(g,a.mid);break}
  case'cancelmatch':{const ok=!a.src||(g.vt||[]).some(v=>g.teams?.[v]&&g.teams[v].h===a.src);if(ok&&a.mid!=null)mxCancelCore(g,a.mid);break}
  case'tpause':{if(a.src)break;const T=g.teams?.[a.t];if(T)T.isPaused=!!a.v;break}
  case'delteam':{if(a.src)break;const all=ATALL(g);if(!all.includes(a.t)||all.length<=2||['ptr','qtr'].includes(g.ph)||((g.po||[]).length&&g.ph!=='done'))break;delTeam(g,a.t);break}
@@ -738,7 +739,7 @@ const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)retu
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
 function isMainHost(g=G){return !!(HOST&&isMainDevice(g))}
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fmove','fset']);
+const HOSTPOWER=new Set(['addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fmove','fset']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -895,6 +896,81 @@ function cancelAndPurgeActiveMatch(mid){
   if(!(CONN&&CONN.open)){alert('Not connected to the Host right now — try again once the connection is back.');return false}
   dispatch({k:'cancelmatch',mid});return true
  }catch(e){console.error(e);return false}}
+
+/* ===== Void & Purge a COMPLETED league match (Host / Co-Host only) ===== */
+const mxAB=I=>I.w>=10?120:I.b;
+function mxMvOf(rec){const mv={};(rec.ins||[]).forEach(I=>{Object.entries(I.bs||{}).forEach(([i,x])=>{mv[i]=(mv[i]||0)+x.r*1.5+(x.f||0)*2+(x.s||0)*3+(x.r>=100?60:x.r>=50?25:0)+(x.b>=15&&x.r/x.b*100>=160?15:0)});Object.entries(I.bl||{}).forEach(([i,x])=>{mv[i]=(mv[i]||0)+x.w*18+(x.w>=5?40:x.w>=3?20:0)+(x.b>=12&&x.r/x.b*6<=6.5?12:0)})});return mv}
+function fxMatchRec(g,i){try{const F=g.fix?.[i];if(!F||!F[4]||F[5]||F[6]==='ABANDONED')return null;return completedList(g).find(r=>r&&!r.qx&&!r.po&&r.ins&&r.ins.length>1&&(r.fi!=null?r.fi===i:(r.a===F[0]&&r.b===F[1]&&(r.ins[0].bt+' '+r.ins[0].r+'/'+r.ins[0].w+' · '+r.ins[1].bt+' '+r.ins[1].r+'/'+r.ins[1].w)===F[7])))||null}catch(e){return null}}
+/* Host-side: reverse fixture, standings, player tournament stats, career records, MVP and form, then recompute caps */
+function mxVoidCore(g,mid){
+ if(MX.busy)return false;MX.busy=true;
+ try{
+  const rec=completedList(g).find(x=>x&&x.id===mid);
+  if(!rec||rec.qx||rec.po||!rec.ins||rec.ins.length<2){alert('No saved scorecard exists for this match, so it cannot be voided safely.');return false}
+  if((g.po||[]).length){alert('Playoffs are already seeded from the table. Void is only available during the league stage.');return false}
+  let fi=-1;for(let i=0;i<(g.fix||[]).length;i++){if(fxMatchRec(g,i)&&fxMatchRec(g,i).id===mid){fi=i;break}}
+  if(fi<0)return false;
+  const dl={mid,fi,a:rec.a,b:rec.b,st:{},rp:{},mv:{},fm:{}};
+  const ok=safeMut(g,()=>{
+   const[A,B]=rec.ins,win=rec.win;
+   /* A: fixture back to upcoming, scorecard wiped */
+   const F=g.fix[fi];F[4]=0;F[5]=0;F[6]=null;F[7]=null;g.fi=g.fix.filter(x=>x&&x[4]).length;
+   g.dn=(g.dn||[]).filter(x=>x&&x.id!==mid);g.cm=(g.cm||[]).filter(x=>x&&x.id!==mid);if(g.msn)delete g.msn[mid];
+   /* B: standings (MP, W, pts, rf/bf/ra/ba -> NRR) */
+   const fT=(t,I,O)=>{const T=g.tb&&g.tb[t];if(!T)return;T.p=Math.max(0,(T.p||0)-1);if(win===t){T.w=Math.max(0,(T.w||0)-1);T.pts=Math.max(0,(T.pts||0)-2)}T.rf=Math.max(0,(T.rf||0)-I.r);T.bf=Math.max(0,(T.bf||0)-mxAB(I));T.ra=Math.max(0,(T.ra||0)-O.r);T.ba=Math.max(0,(T.ba||0)-mxAB(O))};
+   fT(A.bt,A,B);fT(B.bt,B,A);
+   /* C: tournament stats (g.st), career records (g.rec.pl), MVP (g.mv), form (g.fm) */
+   const sub=(o,k,v)=>{if(v)o[k]=Math.max(0,(o[k]||0)-v)},touched=new Set();
+   const mv=mxMvOf(rec);
+   rec.ins.forEach(I=>{
+    Object.entries(I.bs||{}).forEach(([i,x])=>{const S=g.st&&g.st[i],R=g.rec&&g.rec.pl&&g.rec.pl[i];touched.add(i);
+     if(S){sub(S,'r',x.r);sub(S,'b',x.b);sub(S,'f',x.f);sub(S,'s',x.s);if(x.r>=50)sub(S,'h50',1);if(x.r>=100)sub(S,'h100',1)}
+     if(R){sub(R,'bi',1);sub(R,'r',x.r);sub(R,'bf',x.b);if(!x.o)sub(R,'no',1);sub(R,'f4',x.f);sub(R,'s6',x.s);if(x.r>=100)sub(R,'h100',1);else if(x.r>=50)sub(R,'h50',1)}});
+    Object.entries(I.bl||{}).forEach(([i,x])=>{const S=g.st&&g.st[i],R=g.rec&&g.rec.pl&&g.rec.pl[i];touched.add(i);
+     if(S){sub(S,'bw',x.b);sub(S,'rc',x.r);sub(S,'w',x.w);if(x.w>=5)sub(S,'w5',1)}
+     if(R){sub(R,'bb',x.b);sub(R,'bwr',x.r);sub(R,'bwk',x.w);if(x.w>=3)sub(R,'w3',1);if(x.w>=5)sub(R,'w5',1)}})});
+   (rec.ps||[...(rec.xi[rec.a]||[]),...(rec.xi[rec.b]||[])]).forEach(i=>{const R=g.rec&&g.rec.pl&&g.rec.pl[i];if(R)sub(R,'m',1);touched.add(String(i))});
+   (rec.cf||[]).forEach(i=>{const S=g.st&&g.st[i],R=g.rec&&g.rec.pl&&g.rec.pl[i];if(S)sub(S,'ct',1);if(R)sub(R,'ct',1);touched.add(String(i))});
+   if(rec.mom&&g.rec&&g.rec.pl&&g.rec.pl[rec.mom.i])sub(g.rec.pl[rec.mom.i],'mom',1);
+   g.mv=g.mv||{};Object.entries(mv).forEach(([i,p])=>{g.mv[i]=Math.max(0,(g.mv[i]||0)-p);touched.add(i)});
+   const ag={};rec.ins.forEach(I=>Object.entries(I.bs||{}).forEach(([i,x])=>{if(!x)return;const a=ag[i]=ag[i]||[0,0];a[0]+=x.r||0;a[1]+=x.b||0}));
+   Object.entries(ag).forEach(([i,a])=>{const L=g.fm&&g.fm[i];if(!L)return;for(let k=L.length-1;k>=0;k--){if(L[k][0]===a[0]&&L[k][1]===a[1]){L.splice(k,1);break}}});
+   touched.forEach(i=>{if(g.st&&g.st[i])dl.st[i]=mxClone(g.st[i]);if(g.rec&&g.rec.pl&&g.rec.pl[i])dl.rp[i]=mxClone(g.rec.pl[i]);if(g.mv&&g.mv[i]!=null)dl.mv[i]=g.mv[i];if(g.fm&&g.fm[i])dl.fm[i]=mxClone(g.fm[i])});
+   dl.fx=mxClone(F);dl.tb={[A.bt]:mxClone(g.tb[A.bt]),[B.bt]:mxClone(g.tb[B.bt])};
+   updateTournamentCapLeaders(g)});
+  if(!ok)return false;
+  g.rev=(g.rev||0)+1;
+  /* delta packet to every peer, then the normal full-state broadcast follows from dispatch() */
+  const pk={k:'MATCH_VOIDED',dl,ts:Date.now(),rev:g.rev};
+  try{CONNS.forEach(c=>{try{c.open&&c.send(pk)}catch(e){}})}catch(e){}
+  try{mxVoidApply(g,dl)}catch(e){}
+  return true
+ }catch(e){console.error('[voidMatch]',e);return false}
+ finally{setTimeout(()=>{MX.busy=false},150)}}
+/* every peer: unpack the delta, drop the stale local backup, refresh caps/tables/fixtures */
+function mxVoidApply(g,dl){
+ if(!g||!dl)return;
+ try{if(g.fix&&dl.fx&&g.fix[dl.fi]){const F=g.fix[dl.fi];dl.fx.forEach((v,i)=>{F[i]=v});g.fi=g.fix.filter(x=>x&&x[4]).length}}catch(e){}
+ try{Object.entries(dl.tb||{}).forEach(([t,v])=>{if(g.tb&&g.tb[t]&&v){Object.keys(g.tb[t]).forEach(k=>{delete g.tb[t][k]});Object.assign(g.tb[t],v)}})}catch(e){}
+ try{g.st=g.st||{};Object.entries(dl.st||{}).forEach(([i,v])=>{g.st[i]=v});const R=RCg(g);Object.entries(dl.rp||{}).forEach(([i,v])=>{R.pl[i]=v});g.mv=g.mv||{};Object.entries(dl.mv||{}).forEach(([i,v])=>{g.mv[i]=v});g.fm=g.fm||{};Object.entries(dl.fm||{}).forEach(([i,v])=>{g.fm[i]=v})}catch(e){}
+ try{g.dn=(g.dn||[]).filter(x=>x&&x.id!==dl.mid);g.cm=(g.cm||[]).filter(x=>x&&x.id!==dl.mid)}catch(e){}
+ try{updateTournamentCapLeaders(g)}catch(e){}}
+function mxVoidClient(dl){
+ try{mxVoidApply(G,dl)}catch(e){console.error(e)}
+ try{localStorage.removeItem(BK_KEY)}catch(e){}
+ try{backupTournamentRoomState(true)}catch(e){}
+ try{window.__mxNote={msg:'❌ Host voided '+dl.a+' vs '+dl.b+' — fixtures, table and caps updated',t:Date.now()};setTimeout(()=>{try{rr()}catch(e){}},5200)}catch(e){}
+ try{rr()}catch(e){}}
+function voidAndPurgeCompletedMatch(matchId){
+ try{
+  if(!G||matchId==null)return false;
+  if(!(RCX().isHost||RCX().isCoHost||isMainHost())){alert('Only the Host or a Co-Host can void a match.');return false}
+  if(String(matchId).startsWith('fx')){alert('This old result has no saved scorecard, so it cannot be voided safely.');return false}
+  if(!window.confirm('❌ Void this completed match?\n\nIt returns to Upcoming and its points, NRR, runs, wickets and caps are erased for everyone. This cannot be undone.'))return false;
+  if(!HOST&&!(CONN&&CONN.open)){alert('Not connected to the Host right now.');return false}
+  dispatch({k:'voidmatch',mid:matchId});return true
+ }catch(e){console.error(e);return false}}
+window.voidAndPurgeCompletedMatch=voidAndPurgeCompletedMatch;
 function mxCancelFlow(g,vmId,setMd){
  const live=(g?.ms||[]).filter(m=>m&&!m.done);
  if(!live.length){alert('There is no active match to cancel.');return}
@@ -1045,6 +1121,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
   if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code))}catch(e){}alert('You were removed from the room by the Host');home();return}
   if(d&&d.k==='ROOM_DISBANDED'){alert('The Host has closed the room');home();return}
   if(d&&d.k==='pk'){pkRecv(d,null);return}
+  if(d&&d.k==='MATCH_VOIDED'){try{mxVoidClient(d.dl)}catch(e){console.error(e)}return}
   if(d&&d.k==='MATCH_CANCELLED'){try{mxClientCancel(d,false)}catch(e){console.error(e)}return}
   if(d&&d.g&&typeof d.g==='object'){try{G=healRoom(d.g)}catch(e){return}clearLost();syncIndep(G);if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();rr()}});
  c.on('open',()=>{clearTimeout(to);JN.n=0;JN.msg='';clearLost();LRX=Date.now();
@@ -1270,7 +1347,7 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
    <select className={S} value={f[2]} onChange={e=>dispatch({k:'fset',i,j:2,v:e.target.value})}>{VS.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <select className={S} value={f[3]} onChange={e=>dispatch({k:'fset',i,j:3,v:e.target.value})}>{PK.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <button className="px-2 bg-slate-600 rounded" disabled={i==0} onClick={()=>dispatch({k:'fmove',i,d:-1})}>▲</button><button className="px-2 bg-slate-600 rounded" disabled={i==g.fix.length-1} onClick={()=>dispatch({k:'fmove',i,d:1})}>▼</button></>
-  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · {f[2]} · {f[3]} pitch{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}</div>})}
+  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · {f[2]} · {f[3]} pitch{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}{!edit&&f[4]&&!f[5]&&f[6]!=='ABANDONED'&&(RCX().isHost===true||RCX().isCoHost===true)&&<button className="text-rose-500 font-semibold tracking-wide border border-rose-200 bg-rose-50/50 rounded px-2 py-0.5 ml-3" onClick={()=>{const r=fxMatchRec(g,i);voidAndPurgeCompletedMatch(r?r.id:'fx'+i)}}>❌ Void Match &amp; Erase Data</button>}</div>})}
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 
@@ -1945,7 +2022,7 @@ function recBall(I,sid,boId,B,L,r,w,DK){const ms=[];
  (I.lg=I.lg||[]).push([sid,boId,r,w?1:0,w&&DK?String(DK.t||''):'',ms.join(',')])}
 function cmRec(g,m){const ins=m.ins.map(I=>({bt:I.bt,bw:I.bw,r:I.r,w:I.w,b:I.b,tg:I.tg==null?null:I.tg,mb:I.mb||120,ord:(I.ord||[]).slice(),bs:I.bs||{},bl:I.bl||{},lg:I.lg||null}));
  const sb=(t)=>((m.sb||{})[t]||[]).slice();
- return{id:m.id,season:g.season||2026,a:m.a,b:m.b,ve:m.ve||'',pt:m.pt||'',po:m.po!=null?1:0,qx:m.qx?1:0,tm:m.tm?1:0,msg:m.msg||'',win:m.win||null,mom:m.mom||null,
+ return{id:m.id,fi:m.fi==null?null:m.fi,ps:[...new Set([...(m.xi[m.a]||[]),...(m.xi[m.b]||[]),...(m.so||[]),...(m.si||[])])],cf:(m.cf||[]).slice(),season:g.season||2026,a:m.a,b:m.b,ve:m.ve||'',pt:m.pt||'',po:m.po!=null?1:0,qx:m.qx?1:0,tm:m.tm?1:0,msg:m.msg||'',win:m.win||null,mom:m.mom||null,
   xi:{[m.a]:(m.xi[m.a]||[]).slice(),[m.b]:(m.xi[m.b]||[]).slice()},sb:{[m.a]:sb(m.a),[m.b]:sb(m.b)},ins,ts:Date.now()}}
 /* completed matches = stored records + any recent match that finished before records existed (no ball log for those) */
 function completedList(g){try{const out=[...(g.cm||[])],have=new Set(out.map(x=>x&&x.id));(g.dn||[]).forEach(m=>{if(m&&m.done&&m.ins&&m.ins.length&&!have.has(m.id))out.push(cmRec(g,m))});return out.filter(Boolean)}catch(e){return[]}}
