@@ -524,14 +524,17 @@ function pickHindiVoice(){const vs=(window.speechSynthesis?.getVoices?.())||[];
  return male||hi[0]||vs.find(v=>/^en[-_]IN/i.test(v.lang||'')&&!/female|neerja|heera/i.test(v.name))||vs.find(v=>/^en[-_]IN/i.test(v.lang||''))||null}
 try{if(window.speechSynthesis){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=()=>{console.log('Web Speech Engine Voices Synchronized Successfully.')}}}catch(e){}
 function hiPhonetic(t){return String(t||'').replace(/\bSIX\b/gi,'shix').replace(/\bSHIX\b/gi,'shix').replace(/\bFOUR\b/gi,'phor').replace(/\bfielder\b/gi,'feeldar').replace(/\bboundary\b/gi,'baundri').replace(/\bbaundri\b/gi,'baundri').replace(/\bRUN OUT\b/gi,'run aaut').replace(/\bLBW\b/g,'el bee dabalyoo').replace(/\bBold\b/g,'bold').replace(/\bDEFENSE\b/gi,'difens')}
+function toggleHindiCommentary(v){const c=(window.gameConfig=window.gameConfig||{});c.hindiVoiceCommentary=typeof v==='boolean'?v:!c.hindiVoiceCommentary;try{localStorage.setItem('ipl_hindi_vc',c.hindiVoiceCommentary?'1':'0')}catch(e){}
+ if(!c.hindiVoiceCommentary){try{clearTimeout(window.__spT);window.__utt=null;window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}
+ return c.hindiVoiceCommentary}
 function speakHindiCommentary(text){
  if(!window.gameConfig||!window.gameConfig.hindiVoiceCommentary||!text)return;
  if(typeof MUTE!=='undefined'&&MUTE)return;
  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return;
  try{window.speechSynthesis.cancel();clearTimeout(window.__spT);
-  window.__spT=setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(hiPhonetic(text)),v=pickHindiVoice();
+  window.__spT=setTimeout(()=>{try{if(!window.gameConfig.hindiVoiceCommentary)return;const u=new SpeechSynthesisUtterance(hiPhonetic(text)),v=pickHindiVoice();
    if(v){u.voice=v;u.lang=/^hi/i.test(v.lang||'')?'hi-IN':v.lang}else u.lang='hi-IN';
-   u.pitch=.92;u.rate=1.02;u.volume=1;window.__utt=u/* keep a reference so Chrome does not garbage-collect it mid-speech */;
+   u.pitch=.92;u.rate=1.04;u.volume=1;window.__utt=u/* keep a reference so Chrome does not garbage-collect it mid-speech */;
    try{window.speechSynthesis.resume()}catch(e){}
    window.speechSynthesis.speak(u)}catch(e){console.error(e)}},100)}catch(e){console.error(e)}}
 /* Commentary feed: shows only the CURRENT over (cleared automatically when a new over starts) and speaks the newest line in hi-IN when the toggle is on */
@@ -735,6 +738,11 @@ function mkPeer(id){return id?new Peer(id,ICE_OPTS):new Peer(undefined,ICE_OPTS)
 /* timers that are NOT throttled in background tabs (inline Worker, falls back to setInterval) */
 function makeTicker(fn,ms){try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),'+ms+')'],{type:'text/javascript'})));w.onmessage=()=>{try{fn()}catch(e){}};return()=>w.terminate()}catch(e){const i=setInterval(()=>{try{fn()}catch(x){}},ms);return()=>clearInterval(i)}}
 /* short-lived action lock: released in finally (after 120 ms) + 350 ms safety timeout, can never stick */
+/* ---- delta replication: send only changed top-level keys per connection; auto full-resync on any gap ---- */
+let GSEQ=-1;
+function mxSnapG(){const s={};for(const k in G){try{s[k]=JSON.stringify(G[k])}catch(e){s[k]='x'+Math.random()}}return s}
+function mxFullTo(c,cur){cur=cur||mxSnapG();const q=((c.__gs&&c.__gs.seq)||0)+1;c.__gs={snap:cur,seq:q};c.send({g:G,gq:q})}
+function mxBroadcastG(){const cur=mxSnapG();CONNS.forEach(c=>{try{if(!c.open)return;const s=c.__gs;if(!s){mxFullTo(c,cur);return}const ch={},gx=[];let n=0;for(const k in cur)if(cur[k]!==s.snap[k]){ch[k]=G[k];n++}for(const k in s.snap)if(!(k in cur))gx.push(k);if(!n&&!gx.length)return;const q=s.seq+1;c.send({gd:ch,gx,gp:s.seq,gq:q});c.__gs={snap:cur,seq:q}}catch(e){}})}
 window.isBallProcessingLock=false;let isProcessingAction=false,IPA_T=0,BLK_T=0;const mxBallUnlock=()=>{window.isBallProcessingLock=false;clearTimeout(BLK_T)};
 function runAction(fn){if(isProcessingAction)return false;isProcessingAction=true;clearTimeout(IPA_T);IPA_T=setTimeout(()=>{isProcessingAction=false},350);try{fn()}catch(e){console.error(e)}finally{setTimeout(()=>{isProcessingAction=false;clearTimeout(IPA_T)},120)}return true}
 /* pointer-up tap: no 300 ms delay, auto-cancelled when the page scrolls, instant DOM highlight, keyboard still works through click */
@@ -1102,7 +1110,7 @@ function tick(){if(TK)return;TK=1;
   [...G.ms].forEach(m=>{if(!m.done&&!m.mp){if(G.teams?.[m.a]?.isPaused||G.teams?.[m.b]?.isPaused)return;if(mxNpcHold(G,m))return;if(G.npcOk!==true&&!(RCX().isIndependentSessionActive&&(m.a===G.oh||m.b===G.oh)&&!(gone(m.a===G.oh?m.b:m.a)))&&(gone(m.a)||gone(m.b)))return;try{c|=step(G,m,0)}catch(e){console.error(e)}}});if(c)pub()}},700)}
 function startHost(g,me,n=0,asRelay=false){if(EXITING)return;HOST=true;LOST=false;G=healRoom(g);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join');
  PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();c.send({g:G})});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
@@ -1155,6 +1163,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
   if(d&&d.k==='pk'){pkRecv(d,null);return}
   if(d&&d.k==='MATCH_VOIDED'){try{mxVoidClient(d.dl)}catch(e){console.error(e)}return}
   if(d&&d.k==='MATCH_CANCELLED'){try{mxClientCancel(d,false)}catch(e){console.error(e)}return}
+  if(d&&d.gd&&typeof d.gd==='object'){if(!G||d.gp!==GSEQ){try{c.send({k:'RS'})}catch(e){}return}const nb=Object.assign({},G,d.gd);(d.gx||[]).forEach(k=>{delete nb[k]});GSEQ=d.gq;d={g:nb}}else if(d&&d.g&&d.gq!=null)GSEQ=d.gq;
   if(d&&d.g&&typeof d.g==='object'){try{G=healRoom(d.g)}catch(e){return}clearLost();syncIndep(G);if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();rr()}});
  c.on('open',()=>{clearTimeout(to);JN.n=0;JN.msg='';clearLost();LRX=Date.now();
   if(ME)c.send({k:'claim',t:ME,id:PEER.id,pid:DPID,u:IX.myUid()});
@@ -1437,6 +1446,7 @@ function App(){
    {G&&ME&&<div className="text-slate-400 text-[11px] font-medium tracking-wide border-b border-slate-100 pb-2 mb-2 truncate">Team: {TDn(ME)} | Owner: {TMg(ME)||'—'}</div>}
    <div className="dr-list flex flex-col gap-2" onClick={e=>{const t=e.target;if(t.closest&&t.closest('button')&&!t.closest('[data-keep]'))setTimeout(()=>setDr(false),60)}}>
     <div data-keep="1" className="flex justify-end"><DockBtns onMute={()=>setMu(MUTE)}/></div>
+    <div data-keep="1"><button type="button" role="switch" aria-checked={!!window.gameConfig?.hindiVoiceCommentary} className="w-full text-left font-bold rounded-lg px-3 py-2 text-white active:scale-95" style={{background:window.gameConfig?.hindiVoiceCommentary?'#059669':'#475569'}} onClick={()=>{toggleHindiCommentary();rr()}}>{window.gameConfig?.hindiVoiceCommentary?'🔊 Hindi Commentary: ON':'🔇 Hindi Commentary: OFF'}</button></div>
     {G&&<Pb style={{background:'#059669'}} onClick={()=>setMd('plt')}>👥 Players & Teams</Pb>}
     <Pb style={{background:'#059669'}} onClick={()=>{if(window.__dip&&!isSA())installNow();else setGm('inst')}}>{isSA()?'✅ Installed':'📲 Install App'}</Pb>
     {G&&<button type="button" className="text-left text-emerald-500 font-extrabold tracking-wider animate-pulse text-sm py-1.5" onClick={()=>setMd('live')}>📺 Live Matches ({(G.ms||[]).filter(x=>!x.done).length})</button>}
@@ -1681,7 +1691,7 @@ function mkRR(N){return()=>{if(rrQ)return;rrQ=1;const f=()=>{if(!rrQ)return;rrQ=
 let svT=0,svQ=0,bcQ=0,aT=0;
 function save(){const n=Date.now();if(n-svT>1500){svT=n;clearTimeout(svQ);svQ=0;try{saveRoom(G)}catch(e){}}else if(!svQ)svQ=setTimeout(()=>{svQ=0;svT=Date.now();try{if(HOST&&G)saveRoom(G)}catch(e){}},1600)}
 function flushSave(){if(svQ){clearTimeout(svQ);svQ=0}try{if(HOST&&G){svT=Date.now();saveRoom(G)}}catch(e){}}
-function bc(){if(bcQ)return;bcQ=setTimeout(()=>{bcQ=0;try{if(HOST&&G)CONNS.forEach(c=>{try{c.open&&c.send({g:G})}catch(e){}})}catch(e){}},90)}
+function bc(){if(bcQ)return;bcQ=setTimeout(()=>{bcQ=0;try{if(HOST&&G)mxBroadcastG()}catch(e){}},90)}
 function audioIdle(){clearTimeout(aT);aT=setTimeout(()=>{try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}},6000)}
 
 /* ---------- hashing (SubtleCrypto with pure-JS fallback for http/file origins) ---------- */
