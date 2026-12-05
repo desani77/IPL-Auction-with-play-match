@@ -248,6 +248,8 @@ function snd2(t){if(MUTE)return;try{AC=AC||new AudioContext();if(AC.state==='sus
 function snd(t){return snd2(t)}function snd_old(t){try{AC=AC||new AudioContext();const S={SOLD:[[200,.1],[150,.2],[660,.2],[880,.3]],FOUR:[[600,.1],[800,.15]],SIX:[[500,.1],[700,.1],[900,.2],[1200,.25]],'OUT!':[[300,.2],[180,.3]],'FIFTY!':[[700,.15],[900,.15],[1100,.3]],'CENTURY!':[[600,.1],[800,.1],[1000,.1],[1300,.4]],TOSS:[[900,.1],[1100,.1],[1500,.25]]}[t]||[];let at=AC.currentTime;S.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+d);at+=d})}catch(e){}}
 const fx=(g,t,mi)=>{g.fx={t,k:(g.fx?g.fx?.k:0)+1,m:mi}};
 const hum=(g,t)=>!!g.teams?.[t]?.h;
+/* v1.2.7 NPC master switch: only an explicit false stops the engine, so old saves keep running */
+const npcOn=g=>!(g&&g.npcEnabled===false);
 const gs=(g,i)=>g.st[i]||(g.st[i]={r:0,w:0,s:0,f:0});
 const qg=(g,m,i)=>m.qx?((m.qs=m.qs||{})[i]||(m.qs[i]={r:0,w:0,s:0,f:0})):gs(g,i);
 const nrr=T=>T&&T.bf&&T.ba?T.rf/(T.bf/6)-T.ra/(T.ba/6):0;
@@ -260,7 +262,7 @@ const AT=g=>{const a=(g&&Array.isArray(g.at)&&g.at)||TN;if(g){const T=g.teams||(
 const ATALL=g=>{AT(g);return(g&&Array.isArray(g.at)&&g.at)||TN};
 const GATEK=['go','xi','dl','run','pickbo','nextbat','over','imp','bid','pass','rtm','retain','mretain','tcall','tchoose','tans','trdy'];
 function setup(g){}
-const newG=(code,n,sel)=>({code,n,at:sel,ph:'lobby',teams:sel.reduce((o,t)=>(o[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3},o),{}),fc:0,st:{},tb:{},fl:{},mode:0,fix:[],fi:0,po:[],m:null,fx:null,ch:null,au:null,ms:[],dn:[],season:2026,rec:{pl:{},tm:{},hof:[]}});
+const newG=(code,n,sel)=>({code,n,at:sel,npcEnabled:true,ph:'lobby',teams:sel.reduce((o,t)=>(o[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3},o),{}),fc:0,st:{},tb:{},fl:{},mode:0,fix:[],fi:0,po:[],m:null,fx:null,ch:null,au:null,ms:[],dn:[],season:2026,rec:{pl:{},tm:{},hof:[]}});
 const can=(g,t,p,pr)=>{const T=g.teams[t];return T.purse-Math.max(0,LIM(g).min-1-T.sq.length)*.25>=pr-1e-9&&T.sq.length<LIM(g).max&&!(pl(p).o==='O'&&T.sq.filter(i=>pl(i).o==='O').length>=(g.osm||8))};
 const fill=g=>{purgeFakeSquadPlayers(g);try{purgeFakeSquadPlayers(g)}catch(e){}};/* v1.2.5: auction end no longer auto-fills squads */
 function xiOf(g,t){const s=[...(g.teams?.[t]?.sq||[])].sort((a,b)=>v(b)-v(a));const x=[];let o=0;s.forEach(p=>{if(x.length<11&&!(pl(p).o==='O'&&o>=4)){x.push(p);if(pl(p).o==='O')o++}});s.forEach(p=>{if(x.length<11&&!x.includes(p))x.push(p)});let pd=0;while(x.length<11)x.push(1000+((g.fc=(g.fc||0)+1)));return x.sort((a,b)=>pl(b).b-pl(a).b)}
@@ -331,7 +333,7 @@ function finish(g,m){const[A,B]=m.ins;m.done=true;try{setTimeout(()=>{try{if(HOS
  if(m.po!=null){g.po[m.po].w=w;g.po[m.po].l=l;g.po[m.po].lv=0}else if(!m.qx){const F0=g.fix[m.fi];if(F0){F0[4]=m.msg;F0[5]=0;F0[7]=A.bt+' '+A.r+'/'+A.w+' · '+B.bt+' '+B.r+'/'+B.w}g.fi=g.fix.filter(x=>x[4]).length;const ab=I=>I.w>=10?120:I.b;
   const f=(t,r,b,ra,ba,win)=>{const T=g.tb[t];T.p++;if(win){T.w++;T.pts+=2}T.rf+=r;T.bf+=b;T.ra+=ra;T.ba+=ba};
   f(A.bt,A.r,ab(A),B.r,ab(B),w===A.bt);f(B.bt,B.r,ab(B),A.r,ab(A),w===B.bt)}try{if(m.qx)qrec(g,m);else recM(g,m)}catch(e){console.error(e)}g.ms=g.ms.filter(x=>x!==m);g.dn=[m,...(g.dn||[])].slice(0,8);try{g.cm=[cmRec(g,m),...(g.cm||[]).filter(x=>x&&x.id!==m.id)].slice(0,150)}catch(e){console.error(e)}try{recForm(g,m)}catch(e){console.error(e)}adv(g)}
-function step(g,m,f){if(!f&&mxNpcHold(g,m))return 0;if(f)m.nbp=0;if(!f&&((m.pend&&m.pend.length)||m.nbp||m.fop||(m.toss&&m.toss.st!=='done')||(m.op&&!m.op.go)))return 0;const I=m.ins[m.inn],hb=!f&&hum(g,I.bw),ht=!f&&hum(g,I.bt);let c=0;
+function step(g,m,f){if(!npcOn(g)&&!(hum(g,m.a)&&hum(g,m.b)))return 0;if(!f&&mxNpcHold(g,m))return 0;if(f)m.nbp=0;if(!f&&((m.pend&&m.pend.length)||m.nbp||m.fop||(m.toss&&m.toss.st!=='done')||(m.op&&!m.op.go)))return 0;const I=m.ins[m.inn],hb=!f&&hum(g,I.bw),ht=!f&&hum(g,I.bt);let c=0;
  if(!I.bo){if(hb)return 0;I.bo=autoBo(m);c=1}
  if(g.mode===2&&!f){if(hb)return c;ball(g,m,flowD(g,I,m),flowR(g,I));return 1}
  if(m.pd==null){if(hb)return c;m.pd=npcD(I);c=1}
@@ -347,7 +349,7 @@ function mxEnsureTeam(g,t){try{if(t==null||!g)return;g.teams=g.teams||{};let T=g
  g.tb=g.tb||{};if(!g.tb[t])g.tb[t]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0};['ms','dn','fix','po'].forEach(k=>{if(!Array.isArray(g[k]))g[k]=[]});g.st=g.st||{}}catch(e){console.error('[mxEnsureTeam]',e)}}
 function startM(g,e){mxEnsureTeam(g,e?.a);mxEnsureTeam(g,e?.b);try{mxSnap(g,e)}catch(x){console.error(x)}if(HOST&&ME&&PEER&&g.teams[ME]&&AT(g).every(t=>!g.teams[t].h))g.teams[ME].h=PEER.id;
  const f=e.fi!=null?g.fix?.[e.fi]:null,m=mk(g,e.a,e.b,e.po!=null?e.po:null,f);m.id=e.key;m.fi=e.fi;if(g.qm&&g.qm.f==='Test'&&!e.mb){e.mb=3000;e.bq=99999;e.fmt='Test';e.tm=1}if(e.qx)m.qx=1;if(e.tm)m.tm=1;if(g.qm&&g.qm.f==='ODI'&&!e.mb){e.mb=300;e.bq=60;e.fmt='ODI'}if(g.qm&&g.qm.f==='T10'&&!e.mb){e.mb=60;e.bq=12}if(e.mb){m.mb=e.mb;m.bq=e.bq;m.ins.forEach(I=>{I.mb=m.mb;I.bq=m.bq})}m.fmt=e.fmt||m.fmt;if(e.po!=null){const Pq=g.po?.[e.po];if(Pq){if(Pq.v)m.ve=Pq.v;Pq.lv=1}}else if(f)f[5]=1;g.ms.push(m);
- if(!hum(g,e.a)&&!hum(g,e.b)&&!npcFrozen()){let c=0;while(!m.done&&c++<400)step(g,m,1)}}
+ if(!hum(g,e.a)&&!hum(g,e.b)&&!npcFrozen()&&npcOn(g)){let c=0;while(!m.done&&c++<400)step(g,m,1)}}
 function adv(g){if(g.ph!=='hub')return;for(let n=0;n<9;n++){
  if(g.fix.some(f=>!f[4])||g.ms.some(x=>!x.done))return;
  if((g.qm||g.isTournamentFormat===false)&&!g.po.length){const r=rank(g);g.ch=r[0];g.ph='done';g.m=null;fx(g,'TROPHY');if(!g.cd){g.cd=1;let pot=null,bv=-1;Object.entries(g.mv||{}).forEach(([i,p])=>{if(p>bv){bv=p;pot=+i}});if(pot!=null)rpl(g,pot).pot++}return}
@@ -446,15 +448,16 @@ function trExec(g,o){const e=trChk(g,o);if(e)return e;const A=g.teams[o.from],B=
  g.tr.o=g.tr.o.filter(x=>x!==o&&!trChk(g,{...x}));return null}
 const TNEED={WK:2,BAT:4,AR:3,BOWL:4};
 function trCnt(S,ex,ad){const c={WK:0,BAT:0,AR:0,BOWL:0};S.forEach(i=>{if(i<1000&&i!==ex)c[rl(i)]++});if(ad!=null&&ad<1000)c[rl(ad)]++;return c}
-function trNpc(g,o){const B=g.teams[o.to],r=rl(o.get),gv=trGv(o),c1=trCnt(B.sq,o.get,null);gv.forEach(i=>{if(i<1000)c1[rl(i)]++});if(c1[r]<TNEED[r])return false;
+function trNpc(g,o){if(!npcOn(g))return false;const B=g.teams[o.to],r=rl(o.get),gv=trGv(o),c1=trCnt(B.sq,o.get,null);gv.forEach(i=>{if(i<1000)c1[rl(i)]++});if(c1[r]<TNEED[r])return false;
  if(o.type==='swap')return Math.max(...gv.map(v))>=v(o.get)-1&&B.purse+(o.d||0)>=3;
  const top=[...B.sq].filter(i=>i<1000).sort((a,b)=>v(b)-v(a)).slice(0,4);return !top.includes(o.get)}
-function trNpcOffers(g){const T=g.tr,hs=AT(g).filter(t=>g.teams[t].h),ns=AT(g).filter(t=>!g.teams[t].h);if(!hs.length)return;ns.forEach(n=>{if(Math.random()>.45||T.o.length>=4)return;const h=hs[Math.random()*hs.length|0],H=g.teams[h],N=g.teams[n],cn=trCnt(N.sq),cand=H.sq.filter(i=>i<1000&&cn[rl(i)]<TNEED[rl(i)]+1).sort((a,b)=>v(b)-v(a))[0];if(cand==null)return;const o={id:++T.n,from:n,to:h,type:'cash',give:null,get:cand};if(Math.random()<.5){const m=N.sq.filter(i=>i<1000&&rl(i)===rl(cand)).sort((a,b)=>v(b)-v(a))[0];if(m!=null&&v(m)>=v(cand)-2){o.type='swap';o.give=m}}if(!trChk(g,o))T.o.push(o)})}
+function trNpcOffers(g){if(!npcOn(g))return;const T=g.tr,hs=AT(g).filter(t=>g.teams[t].h),ns=AT(g).filter(t=>!g.teams[t].h);if(!hs.length)return;ns.forEach(n=>{if(Math.random()>.45||T.o.length>=4)return;const h=hs[Math.random()*hs.length|0],H=g.teams[h],N=g.teams[n],cn=trCnt(N.sq),cand=H.sq.filter(i=>i<1000&&cn[rl(i)]<TNEED[rl(i)]+1).sort((a,b)=>v(b)-v(a))[0];if(cand==null)return;const o={id:++T.n,from:n,to:h,type:'cash',give:null,get:cand};if(Math.random()<.5){const m=N.sq.filter(i=>i<1000&&rl(i)===rl(cand)).sort((a,b)=>v(b)-v(a))[0];if(m!=null&&v(m)>=v(cand)-2){o.type='swap';o.give=m}}if(!trChk(g,o))T.o.push(o)})}
 function trXp(g,on){const T=g.tr;if(!T)return;if(on&&!T.xg){AT(g).forEach(t=>{const x=g.teams[t];if(x)x.purse=+(x.purse+5).toFixed(2)});T.xg=1;trLog(g,'💰 Host granted +₹5.00 Cr extra trading purse to every team')}else if(!on&&T.xg){AT(g).forEach(t=>{const x=g.teams[t];if(x)x.purse=+Math.max(0,x.purse-5).toFixed(2)});T.xg=0;trLog(g,'💰 Extra trading purse withdrawn by Host')}}
 function trInit(g,k){g.tr={kind:k,rd:{},o:[],log:[],n:0,done:[],xg:0};g.ph=k==='pre'?'ptr':'qtr';if(g.xtp)trXp(g,true);trNpcOffers(g)}
 function trFin(g){const k=g.tr&&g.tr.kind;g.tr=null;if(k==='pre'){g.ph='mret';if(g.sr&&g.sr.fmt==='mega'&&Number(g.sr.mr)===0){console.log('Validation Guard: Max Retentions is 0. Skipping mega retention screen.');try{startMini(g)}catch(e){console.error(e)}}}else{fill(g);g.ph='mode'}}
 function trAdv(g){const lv=LIVE(),hs=AT(g).filter(t=>g.teams[t].h&&lv.includes(g.teams[t].h));if(g.tr&&hs.length&&hs.every(t=>g.tr.rd[t]))trFin(g)}
 function trPro(g,a){const T=g.tr;if(!T||!(g.ph==='ptr'||g.ph==='qtr'))return;const o={id:++T.n,from:a.from,to:a.to,type:a.type==='cash'?'cash':'swap',give:a.give==null?null:+a.give,gives:Array.isArray(a.gives)?a.gives.map(Number).slice(0,3):undefined,x:Math.max(0,+a.x||0),get:+a.get};const e=trChk(g,o);if(e){trLog(g,'❌ '+o.from+' → '+o.to+': '+e);return}
+ if(!g.teams[o.to].h&&!npcOn(g)){trLog(g,'⛔ NPC engine is OFF: '+o.to+' (no manager) cannot respond');return}
  if(!g.teams[o.to].h){if(trNpc(g,o)){const x=trExec(g,o);trLog(g,x?'❌ '+x:'✅ '+o.to+' (NPC) accepted: '+trD(o))}else trLog(g,'❌ '+o.to+' (NPC) rejected: '+trD(o))}else T.o.push(o)}
 
 /* v1.2.4 Hindi shot-intent commentary matrix (Roman Hindi so every device can read and speak it) */
@@ -580,7 +583,7 @@ function startMini(g){const R=g.sr,prev={},rel=[],un=Object.keys((g.au&&g.au.res
  const PLT=R?.pl||40;if(pool.length<PLT)P.map((_,i)=>i).filter(i=>!P[i]?.x&&!taken.has(i)&&!pool.includes(i)).sort((a,b)=>v(b)-v(a)).slice(0,PLT-pool.length).forEach(i=>pool.push(i));if(R?.fmt==='mega'&&R?.pl&&R.pl<9999&&pool.length>R.pl)pool=[...pool].sort((x,y)=>v(y)-v(x)).slice(0,R.pl);
  const r3=i=>{const r=rl(i);return r==='WK'?'BAT':r},gr=['BAT','AR','BOWL'].map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(x=>x.sort(()=>Math.random()-.5));
  g.ph='au';g.fd=[];g.prev=prev;g.rt=null;g.au={q:sets.flat().filter(vOK),sets:sets.map(x=>x.filter(vOK)),i:0,bid:.25,by:null,t:g.tm||10,ps:0,tu:0,u:[],rd:1,po:{},res:{}}}
-function draft(g){const used=new Set();AT(g).forEach(t=>g.teams[t].sq.forEach(i=>used.add(i)));
+function draft(g){if(!npcOn(g))return;const used=new Set();AT(g).forEach(t=>g.teams[t].sq.forEach(i=>used.add(i)));
  const Q={WK:3,BAT:6,AR:5,BOWL:6},pool=P.map((_,i)=>i).filter(i=>!P[i]?.x&&!used.has(i)).sort((a,b)=>v(b)-v(a));
  ['WK','BAT','AR','BOWL'].forEach(r=>{for(let k=0;k<Q[r];k++)AT(g).forEach(t=>{const T=g.teams[t],j=pool.findIndex(i=>rl(i)===r&&can(g,t,i,0));if(j>=0)T.sq.push(pool.splice(j,1)[0])})});
  trInit(g,'post')}
@@ -613,11 +616,11 @@ function sell(g,A,p,tm,bid){const T=g.teams[tm];T.purse=+(T.purse-bid).toFixed(2
 function nextP(g,A){A.i++;A.bid=.25;A.by=null;A.po={};A.t=A.tu?Math.min(5,g.tm||5):(g.tm||10);g.rt=null;
  if(A.i>=A.q.length){A.u=(A.u||[]).filter(i=>i!=null);if(A.rd==1&&A.u.length){A.q=A.u;A.u=[];A.i=0;A.rd=2;A.tu=1;A.t=5}else{fill(g);trInit(g,'post')}}}
 function auTick(g){const A=g.au,p=A.q[A.i];
- if(g.rt){const R=g.rt;R.t--;let y=null;if(!g.teams[R.tm].h)y=Math.random()<.6&&price(p)>=R.bid*.85;
+ if(g.rt){const R=g.rt;R.t--;let y=null;if(!g.teams[R.tm].h&&npcOn(g))y=Math.random()<.6&&price(p)>=R.bid*.85;
   if(R.ok||y){sell(g,A,p,R.tm,R.bid);g.teams[R.tm].rtm--;nextP(g,A);return}
   if(R.no||R.t<=0||y===false){sell(g,A,p,R.by,R.bid);nextP(g,A)}return}
  A.t--;
- if(Math.random()<.5){const inc=.25*(1+(A.bid<price(p)/2?Math.floor(Math.random()*5):0)),nb=A.by?+(A.bid+inc).toFixed(2):A.bid;
+ if(npcOn(g)&&Math.random()<.5){const inc=.25*(1+(A.bid<price(p)/2?Math.floor(Math.random()*5):0)),nb=A.by?+(A.bid+inc).toFixed(2):A.bid;
   const c=AT(g).filter(t=>!g.teams[t].h&&A.by!==t&&can(g,t,p,nb)&&nb<=price(p)*(.7+Math.random()*.6));
   if(c.length){A.bid=nb;A.by=rnd(c);A.t=Math.max(A.t,5);fx(g,'BID')}}
  if(A.t<=0){if(A.by){const pv=g.prev?g.prev[p]:(P[p]&&P[p]?.t),T=pv&&g.teams[pv];
@@ -672,7 +675,7 @@ function apply(g,a){healRoom(g);
    if(a.cpRm!=null)g.cp=(g.cp||[]).filter(i=>i!==+a.cpRm)}catch(e){console.error('[aucfg]',e)}
    break}
  case'direct':if(g.ph==='lobby'){AT(g).forEach(t=>{const T=g.teams[t];T.sq=P.map((_,i)=>i).filter(i=>P[i]?.t===t);T.pr={};T.rt=[];T.ok=1});g.ph='mode'}break;
- case'npcall':{if(g.ph!=='hub')break;for(let n=0;n<120;n++){const e=elig(g).find(x=>!hum(g,x.a)&&!hum(g,x.b));if(!e)break;startM(g,e);if(g.ph!=='hub')break}break}
+ case'npcall':{if(g.ph!=='hub'||!npcOn(g))break;for(let n=0;n<120;n++){const e=elig(g).find(x=>!hum(g,x.a)&&!hum(g,x.b));if(!e)break;startM(g,e);if(g.ph!=='hub')break}break}
  case'skip':{if(a.src)break;g.rt=null;if(g.au){g.au.i=(g.au.q||[]).length;g.au.by=null;g.au.po={}}try{purgeFakeSquadPlayers(g)}catch(e){}trInit(g,'post');break}
  case'bid':{if(g.rt)break;const A=g.au,p=A.q[A.i],inc0=[0,.1,.25,.5].includes(+a.inc)?+a.inc:.25,nb=+(A.bid+((A.by||inc0>0)?inc0:0)).toFixed(2);if(!A.by&&inc0===0&&A.bid!==.25&&A.bid!==nb)break;if(A.by!==a.t&&can(g,a.t,p,nb)){A.bid=nb;A.by=a.t;A.t=Math.max(A.t,5);fx(g,'BID')}break}
  case'pass':g.au.po[a.t]=1;break;
@@ -712,7 +715,7 @@ function apply(g,a){healRoom(g);
  case'flow':g.fl[a.t]=Object.assign({bf:1,ba:1},g.fl[a.t],a.v);break;
  case'simm':{let c=0;while(m&&!m.done&&c++<400)step(g,m,1);break}
  case'mpause':if(m)m.mp=!m.mp;break;
- case'play':{if(g.ph==='hub'){const e=elig(g).find(x=>x.key===a.key);if(e&&!safeMut(g,()=>startM(g,e)))console.warn('[play] match start failed and was rolled back')}break}
+ case'play':{if(g.ph==='hub'){const e=elig(g).find(x=>x.key===a.key);if(e&&(npcOn(g)||(hum(g,e.a)&&hum(g,e.b)))&&!safeMut(g,()=>startM(g,e)))console.warn('[play] match start failed and was rolled back')}break}
  case'nseason':{if(g.ph!=='done')break;safeMut(g,()=>{{const all=ATALL(g),ps=(Array.isArray(a.ps)?a.ps:all).filter(t=>all.includes(t));if(ps.length<2)return;all.forEach(t=>{if(g.teams?.[t])g.teams[t].isSpectator=!ps.includes(t)})}const c=(x,lo,hi)=>Math.max(lo,Math.min(hi,+x||0));const fmt0=a.fmt==='mini'?'mini':'mega',sq0=c(a.sqn||25,11,25);g.sqn=sq0;const pl0=[80,120,200,9999].includes(+a?.pl)?+a.pl:80;g.apl=pl0;g.sr={mr:fmt0==='mini'?sq0:Math.min(c(a.mr,0,25),sq0),rtm:c(a.rtm,0,25),top:fmt0==='mega'?0:c(a.top,0,120),fmt:fmt0,pl:pl0};g.rl=fmt0==='mega'?g.sr.mr:g.rl;delete g.nx;if(fmt0==='mega')megaReset(g);try{applySeasonRatingUpgrades(g)}catch(e){}g.season=(g.season||2026)+1;g.fix=[];g.fi=0;g.po=[];g.pc=null;g.pcok=0;g.tb={};g.ms=[];g.dn=[];g.cm=[];g.fm={};g.st={};g.mv={};g.ch=null;g.cd=0;g.m=null;g.fx=null;AT(g).forEach(t=>{const T=g.teams[t];T.ok=0;T.rt=[]});trInit(g,'pre');});break}
  case'mretain':{const T=g.teams[a.t];if(g.ph==='mret'&&T&&!T.ok){T.rt=mrCalc(g,T,a.ids||[]).keep;T.ok=1}break}
  case'mstart':if(g.ph==='mret')safeMut(g,()=>startMini(g));break;
@@ -726,6 +729,7 @@ function apply(g,a){healRoom(g);
  case'chat':{const x=String(a.x||'').slice(0,140);const nw=Date.now();g.cl=g.cl||{};if(x&&g.teams[a.t]&&!(g.mu||[]).includes(a.t)&&nw-(g.cl[a.t]||0)>=1800){g.cl[a.t]=nw;g.chat=(g.chat||[]).concat({t:a.t,x,h:!!(PEER&&g.teams[a.t].h===PEER.id)}).slice(-60)}break}
  case'vh':{if(!a.src&&g.teams[a.t]){g.vt=(g.vt||[]).filter(x=>x!==a.t);if(a.on&&g.teams[a.t].h)g.vt.push(a.t)}break}
  case'rname':{const ok=!a.src||(a.t&&(g.vt||[]).includes(a.t)&&g.teams[a.t]&&g.teams[a.t].h===a.src);if(ok)g.rn=String(a.v==null?'':a.v).replace(/[<>]/g,'').trim().slice(0,32);break}
+ case'npcenable':{if(a.src)break;g.npcEnabled=a.v!==false;break}
  case'npcset':{const ok=!a.src||(a.t&&(g.vt||[]).includes(a.t)&&g.teams[a.t]&&g.teams[a.t].h===a.src);if(ok){g.npcOk=!!a.v;try{RCX().isNPCAllowedByHost=!!a.v;RCX().isNpcEnabled=!!a.v}catch(e){}}break}
  case'tchreq':{const T=g.teams[a.t],T2=g.teams[a.to];if(!a.src||!T||!T2||T.h!==a.src||a.t===a.to)break;g.cq=(g.cq||[]).filter(x=>x.from!==a.t);g.cq.push({from:a.t,to:a.to,id:a.src});break}
  case'tchres':{if(a.src)break;const q=(g.cq||[]).find(x=>x.from===a.from&&x.to===a.to);g.cq=(g.cq||[]).filter(x=>x!==q);if(q&&a.ok)moveHolder(g,q.from,q.to);break}
@@ -779,7 +783,7 @@ const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)retu
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
 function isMainHost(g=G){return !!(HOST&&isMainDevice(g))}
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fmove','fset']);
+const HOSTPOWER=new Set(['addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fmove','fset']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -842,6 +846,17 @@ function mxKillClocks(mid){
  try{if(window.__pk&&(mid==null||window.__pk.m===mid))window.__pk=null}catch(e){}
  try{isProcessingAction=false;clearTimeout(IPA_T)}catch(e){}
  try{OUTQ=OUTQ.filter(x=>mid!=null&&x.a&&x.a.mid!==mid)}catch(e){}}
+/* ===== v1.2.7 HOST NPC SIMULATION TOGGLE (hard circuit breaker) ===== */
+function npcBtnPaint(on){try{document.querySelectorAll('[id="npcToggleBtn"]').forEach(b=>{b.textContent=on?'NPC: ON':'NPC: OFF';b.classList.remove('bg-emerald-600','bg-slate-500','hover:bg-emerald-700','hover:bg-slate-600','shadow-emerald-600/20');b.classList.add(...(on?['bg-emerald-600','hover:bg-emerald-700','shadow-emerald-600/20']:['bg-slate-500','hover:bg-slate-600']))})}catch(e){}}
+function toggleNpcSimulation(){
+ if(!G||!isMainHost())return; /* Room Host only */
+ const next=!npcOn(G);
+ requestAnimationFrame(()=>{ /* local-first: paint the button, then transmit */
+  npcBtnPaint(next);
+  try{dispatch({k:'npcenable',v:next})}catch(e){console.error(e)}
+  try{(CONNS||[]).forEach(c=>{try{c&&c.open&&c.send({type:'UPDATE_NPC_TOGGLE',k:'UPDATE_NPC_TOGGLE',enabled:next})}catch(x){}})}catch(e){}
+ })}
+function NpcToggleCard(){const on=npcOn(G);return<div className="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200/60 shadow-sm mt-3"><div className="flex flex-col min-w-0"><span className="text-xs font-bold text-slate-700 tracking-wide uppercase">🤖 NPC Simulation Engine</span><span className="text-[11px] text-slate-400 font-medium">Toggle bot activities and automated trade loops globally</span></div><button id="npcToggleBtn" type="button" onClick={()=>toggleNpcSimulation()} className={'px-4 py-1.5 rounded text-xs font-extrabold uppercase tracking-wider transition-all duration-200 transform active:scale-95 text-white shadow-md '+(on?'bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700':'bg-slate-500 hover:bg-slate-600')}>{on?'NPC: ON':'NPC: OFF'}</button></div>}
 /* --- NPC auto-play lock: frozen whenever the Host seat is offline / re-opening and NPC Engine was not explicitly enabled --- */
 function hostSeatOnline(){try{
  if(!G)return true;
@@ -856,7 +871,7 @@ function npcFrozen(){try{
  if(RCX().isNpcEnabled===true||G.npcOk===true)return false;
  return !hostSeatOnline()}catch(e){return false}}
 /* a match is held when any side is NPC-driven and the lock is on (two human sides keep running on human input) */
-function mxNpcHold(g,m){try{return npcFrozen()&&!(g.teams?.[m.a]?.h&&g.teams?.[m.b]?.h)}catch(e){return false}}
+function mxNpcHold(g,m){try{return(!npcOn(g)||npcFrozen())&&!(g.teams?.[m.a]?.h&&g.teams?.[m.b]?.h)}catch(e){return false}}
 function mxFrozenUI(){try{
  if(!G||RCX().isNpcEnabled===true||G.npcOk===true)return false;
  if(!(G.ms||[]).some(m=>m&&!m.done&&!(G.teams?.[m.a]?.h&&G.teams?.[m.b]?.h)))return false;
@@ -1188,6 +1203,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
   if(d&&d.k==='HOST_BYE'){HANDOFF=!!d.handoff;LOSTAT=Date.now();LOST=true;LTRY++;rr();try{c.close()}catch(e){}return}
   if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code))}catch(e){}alert('You were removed from the room by the Host');home();return}
   if(d&&d.k==='ROOM_DISBANDED'){alert('The Host has closed the room');home();return}
+  if(d&&(d.type==='UPDATE_NPC_TOGGLE'||d.k==='UPDATE_NPC_TOGGLE')){try{if(G){G.npcEnabled=d.enabled!==false;npcBtnPaint(G.npcEnabled)}rr()}catch(e){}return}
   if(d&&d.k==='pk'){pkRecv(d,null);return}
   if(d&&d.k==='MATCH_VOIDED'){try{mxVoidClient(d.dl)}catch(e){console.error(e)}return}
   if(d&&d.k==='MATCH_CANCELLED'){try{mxClientCancel(d,false)}catch(e){console.error(e)}return}
@@ -1495,6 +1511,7 @@ function App(){
     {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
      <Pb onClick={()=>dispatch({k:'npcset',v:!G.npcOk,t:HOST?undefined:ME})}>🤖 NPC Engine Control: {G.npcOk?'Enabled':'Disabled'}</Pb>
+     {isMainHost()&&<NpcToggleCard/>}
      <Pb c="bg-red-700 text-white" disabled={!(isMainHost()||isVice)} onClick={()=>{setDr(false);mxCancelFlow(G,vm,setMd)}}>🚫 Cancel Active Match</Pb>
      <Pb onClick={()=>dispatch({k:'pubset',v:!G.pub,t:HOST?undefined:ME})}>🌐 Room Privacy: {G.pub?'Public':'Private'}</Pb>
      <SafeBox><RoomNameRow g={G}/></SafeBox></div>}
@@ -1682,7 +1699,7 @@ function App(){
   {md==='live'&&<div className="space-y-2"><b className="text-lg">📺 Live Matches Switcher</b>{(G.ms||[]).length?G.ms.map(lrow):<p className="text-slate-300">No live matches right now.</p>}{(G.dn||[]).length>0&&<><b>Recent</b>{G.dn.slice(0,4).map(lrow)}</>}<Btn onClick={()=>{setVm(null);setMd(null)}}>🏠 Back to Hub</Btn></div>}
   {md==='rules'&&HOST&&<div className="space-y-3"><b className="text-lg">⚙️ Mini Auction Rules · Season {SN(G.season)+1}</b>
    <div className="rounded-lg bg-slate-800 p-2 space-y-2"><div className="font-bold">How many teams will participate in the next season?</div><div className="text-xs text-amber-300">{(psel||ATALL(G)).length} of {ATALL(G).length} teams selected. Unchecked teams become spectators (watch only).</div><div className="grid grid-cols-2 gap-1">{ATALL(G).map(t=>{const cur=psel||ATALL(G),on=cur.includes(t);return<label key={t} className={'flex items-center gap-2 rounded px-2 py-1 text-xs cursor-pointer '+(on?'bg-emerald-900':'bg-slate-700')}><input type="checkbox" checked={on} onChange={()=>setPsel(on?cur.filter(x=>x!==t):cur.concat(t))}/><span className="truncate">{TDn(t)}</span></label>})}</div></div>
-   <div className="rounded-lg bg-slate-800 p-2 space-y-2"><div className="font-bold">Auction format for the next season</div><div className="flex flex-wrap items-stretch gap-1.5"><button type="button" onClick={()=>setNx('mega',nsq)} className={'flex-1 min-w-[40%] rounded-lg px-2 py-2 text-xs font-bold text-center border-2 '+(nfmt==='mega'?'bg-amber-400 text-black border-black':'bg-slate-700 border-transparent')}>🏆 MEGA AUCTION<div className="font-normal">Full roster reset · retention sliders · ₹120 Cr purses</div></button><button type="button" onClick={()=>setNx('mini',nsq)} className={'flex-1 min-w-[40%] rounded-lg px-2 py-2 text-xs font-bold text-center border-2 '+(nfmt==='mini'?'bg-amber-400 text-black border-black':'bg-slate-700 border-transparent')}>💼 MINI AUCTION<div className="font-normal">Keep your core squad · release chosen players to the pool</div></button></div>
+   {isMainHost()&&<NpcToggleCard/>}<div className="rounded-lg bg-slate-800 p-2 space-y-2"><div className="font-bold">Auction format for the next season</div><div className="flex flex-wrap items-stretch gap-1.5"><button type="button" onClick={()=>setNx('mega',nsq)} className={'flex-1 min-w-[40%] rounded-lg px-2 py-2 text-xs font-bold text-center border-2 '+(nfmt==='mega'?'bg-amber-400 text-black border-black':'bg-slate-700 border-transparent')}>🏆 MEGA AUCTION<div className="font-normal">Full roster reset · retention sliders · ₹120 Cr purses</div></button><button type="button" onClick={()=>setNx('mini',nsq)} className={'flex-1 min-w-[40%] rounded-lg px-2 py-2 text-xs font-bold text-center border-2 '+(nfmt==='mini'?'bg-amber-400 text-black border-black':'bg-slate-700 border-transparent')}>💼 MINI AUCTION<div className="font-normal">Keep your core squad · release chosen players to the pool</div></button></div>
    <label className="block">How many players per team for the upcoming season?<div className="flex items-center gap-3 mt-1"><input type="range" min="11" max="25" step="1" value={nsq} onChange={e=>setNx(nfmt,e.target.value)} aria-label="Players per team" className="flex-1 accent-amber-400"/><span className="shrink-0 min-w-[5.5rem] text-center rounded-full px-3 py-1 text-sm font-black bg-amber-400 text-black border-2 border-black shadow-lg">{nsq} Players</span></div></label>
    <div className="block"><div>Select Player Pool Size for Auction Matrix:</div><div className="flex flex-wrap gap-1.5 mt-1">{[[80,'80 Players'],[120,'120 Players'],[200,'200 Players'],[9999,'ALL Players Pool']].map(o=><button key={o[0]} type="button" onClick={()=>setNx(nfmt,nsq,o[0])} className={'flex-1 min-w-[40%] rounded-lg px-2 py-2 text-xs font-bold text-center border-2 '+(npl===o[0]?'bg-amber-400 text-black border-black':'bg-slate-700 border-transparent')}>{o[1]}</button>)}</div></div></div>
    {nfmt==='mega'&&<div className="block">Max Retentions per team (0–25)<div className="flex items-center gap-2 mt-1"><button type="button" aria-label="Decrease retentions" onClick={()=>setRetLimit((sr?.mr??4)-1)} className="w-10 h-10 rounded-lg bg-slate-700 text-xl font-black active:scale-90">−</button><input type="number" inputMode="numeric" min="0" max="25" step="1" value={sr?.mr??4} onChange={e=>setRetLimit(e.target.value)} aria-label="retentions" className="w-16 text-center rounded bg-slate-700 py-2 font-black"/><button type="button" aria-label="Increase retentions" onClick={()=>setRetLimit((sr?.mr??4)+1)} className="w-10 h-10 rounded-lg bg-slate-700 text-xl font-black active:scale-90">+</button><span data-ret-badge="1" className="shrink-0 min-w-[5.5rem] text-center rounded-full px-3 py-1 text-sm font-black bg-amber-400 text-black border-2 border-black shadow-lg">{sr?.mr??4} Players</span></div></div>}<div className="text-xs text-slate-400">Each retained player costs exactly their previous auction price (no fixed slabs). Teams may retain 0 up to {sr.mr}.</div>
