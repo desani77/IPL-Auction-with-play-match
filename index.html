@@ -144,6 +144,22 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 <body class="overflow-x-hidden max-w-full w-full"><div id="root" class="overflow-x-hidden max-w-full w-full"></div><script>window.addEventListener('error',function(e){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>Load error</b><br>'+String(e.message||'A script failed to load (check your internet connection) and reload.')+'</div>'},true);setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>The game did not start.</b><br>A script may have failed to load. Check your connection and reload.</div>'},8000)</script>
 
 <script type="text/babel">
+/* =====================================================================================
+   CLOUD_CONFIG: OPTIONAL free Firebase cloud saves (Realtime Database + Email/Password auth).
+   1) Create a free project at https://console.firebase.google.com
+   2) Build > Authentication > Sign-in method > enable "Email/Password"
+   3) Build > Realtime Database > Create database, then paste these three values below.
+   4) Realtime Database > Rules, paste:
+      {"rules":{"users":{"$uid":{".read":"auth.uid===$uid",".write":"auth.uid===$uid"}},
+                "stats":{".read":true,".write":true},"presence":{".read":true,".write":true}}}
+   While these still say YOUR_..., the game uses its built-in fallback: device storage (IndexedDB),
+   the Cloud Sync ID / Sync Key and downloadable .json backups. Nothing is lost either way.
+   ===================================================================================== */
+const CLOUD_CONFIG={
+  apiKey:'YOUR_FIREBASE_API_KEY',
+  databaseURL:'https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com',
+  projectId:'YOUR_PROJECT_ID'
+};
 const APP_VERSION="v1.2.5";
 const CHANGELOG_HISTORY=[
 {v:'v1.2.5',tag:'🆕 Latest Update',items:['⚡ Instant bowling and batting taps: the host or temporary manager runs the ball locally, peers get it in the background, taps never get stuck','🛰️ Host-independent joining: STUN servers, normalised room codes, fast timeouts and quick retries, no endless loading screen','👑 Main Host vs temporary manager: only the room creator keeps host powers; relays only keep the room running and hand it back when the Main Host returns','🔔 No more false Host Disconnected alerts: 9 second grace window, un-throttled heartbeats, auto-clear','🧯 Unknown Player auction bug fixed (co-host list no longer overwrites the custom auction pool) and the player registry is verified before every auction','🎙️ Hindi commentary: male hi-IN voice priority, pitch 0.92, phonetic spellings, one global sound button','🎚️ Max Retentions and RTM cards use 0 to 25 steppers']},
@@ -796,7 +812,7 @@ function markLost(code){if(HOST||LOST||LOST_T)return;LOST_T=setTimeout(()=>{LOST
 /* ----- join progress (never an endless spinner) ----- */
 const JN={n:0,max:5,msg:''};
 function jFail(code){if(HOST||EXITING)return;JN.n++;if(JN.n===3)tryLocalSession(code);if(JN.n>=JN.max){JN.msg='Nobody from room '+code+' is online right now. Still trying in the background…';rr()}setTimeout(()=>retry(code),Math.min(400*Math.pow(1.6,JN.n-1),4000))}
-function tryLocalSession(code){try{if(HOST)return;const r=JSON.parse(localStorage.getItem(SK+code));if(!r||!r.g||Date.now()-(r.ts||0)>43200000)return;const me=r.me||localStorage.getItem('ipl_me_'+code)||ME;G=r.g;ME=me;RCX().isIndependentSessionActive=true;startHost(r.g,me,6,true)}catch(e){}}
+function tryLocalSession(code){try{if(HOST)return;const r=JSON.parse(smRaw(code));if(!r||!r.g||Date.now()-(r.ts||0)>43200000)return;const me=r.me||localStorage.getItem('ipl_me_'+code)||ME;G=r.g;ME=me;RCX().isIndependentSessionActive=true;startHost(r.g,me,6,true)}catch(e){}}
 function JoinBanner(){return(!HOST&&JN.msg&&(!G||LOST))?<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] max-w-[92%] rounded-full px-3 py-1 text-[11px] font-bold text-white bg-slate-900/90 border border-amber-400">{JN.msg}</div>:null}
 const handoffLeave=()=>{try{CONNS.forEach(c=>{try{c.open&&c.send({k:'HOST_BYE',handoff:1})}catch(e){}})}catch(e){}leaveRoom()};
 
@@ -1118,7 +1134,7 @@ function armPeer(p){try{if(!p||p.__arm)return p;p.__arm=1;p.on('disconnected',()
  const mark=()=>{try{root.dataset.orient=mq?.matches?'landscape':'portrait';root.style.setProperty('--vp-h',((window.visualViewport?.height)||window.innerHeight)+'px')}catch(x){}};
  const relayout=()=>{mark();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{rr()}catch(x){}})};
  mark();mq?.addEventListener?.('change',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,150));window.visualViewport?.addEventListener?.('resize',mark)}catch(x){}})();
-function saveRoom(g,me){if(EXITING)return;try{const x={...g};delete x.lv;const t=me||ME||null,role=HOST?'host':'player';if(!HOST&&t)localStorage.setItem('ipl_last_'+g.code,t);localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}));try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){}}
+function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=HOST?'host':'player';if(!HOST&&t)try{localStorage.setItem('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
 
 /* ===== v1.2.8 TOURNAMENT ROOM BACKUP & AUTO-RECOVERY ===== */
 window.projectOwnerEmail='desani1000@gmail.com';
@@ -1130,7 +1146,7 @@ function backupTournamentRoomState(force){try{
  const now=Date.now();
  if(!force&&now-BKL<1500){if(!BKT)BKT=setTimeout(()=>{BKT=0;backupTournamentRoomState()},1600-(now-BKL));return}
  BKL=now;
- const g={...G};delete g.lv;const teams=g.teams;delete g.teams;
+ const g=(window.SM?SM.prune(G):{...G});delete g.lv;const teams=g.teams;delete g.teams;
  window.teamsData=teams;
  const gs=JSON.stringify(g);
  const rec={v:1,owner:window.projectOwnerEmail,sig:window.projectOwnerEmail+'|'+G.code+'|'+now+'|'+bkHash(gs),ts:now,
@@ -1170,9 +1186,9 @@ function RecoverCard({rec,onLater}){return<div className="w-full max-w-md mx-aut
  <div className="text-xs opacity-90">Room {rec.code} · saved as {rec.role==='host'?'Host':'Player'} · {new Date(rec.ts||Date.now()).toLocaleString()}</div>
  <button type="button" onClick={()=>restoreTournamentBackup()} className="w-full rounded-xl py-3 font-black text-emerald-800 bg-white active:scale-95">🔄 Restore & Reconnect Tournament Session</button>
  <button type="button" onClick={onLater} className="w-full text-xs underline text-emerald-50">Not now (keep the backup)</button></div></div>}
-function savedRooms(){const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(SK)){try{const r=JSON.parse(localStorage.getItem(k));if(r&&r.g)o.push(r)}catch(e){}}}}catch(e){}return o.sort((a,b)=>(b.ts||0)-(a.ts||0))}
+function savedRooms(){const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(SK)){try{const r=JSON.parse(localStorage.getItem(k));if(r&&r.g)o.push(r)}catch(e){}}}}catch(e){}try{if(window.SM)SM.extraRooms(o)}catch(e){}return o.sort((a,b)=>(b.ts||0)-(a.ts||0))}
 const prog=g=>g.ph==='lobby'?'Lobby':g.ph==='ptr'||g.ph==='qtr'?'Trade window':g.ph==='ret'||g.ph==='mret'?'Retentions':g.ph==='au'?'Auction in progress':g.ph==='lead'?'Captains & Vice-Captains':g.ph==='mode'||g.ph==='fix'?'Setup':g.ph==='pcust'?'Playoffs setup':g.ph==='done'?'🏆 '+g.ch+' champions':g.po&&g.po.length?'Playoffs':'League '+(g.fix?g.fix.filter(f=>f[4]).length:0)+'/'+(g.fix?g.fix.length:0);
-function pubHeavy(){if(!HOST||!G)return;try{updateTournamentCapLeaders(G);purgeFakeSquadPlayers(G);G.lv=LIVE();try{syncIndep(G);autoCo(G);if(ME&&G.teams&&G.teams[ME]){const u=IX.myUid();if(u)G.teams[ME].u=u}}catch(e){}IX.save();IX.bc();bk()}catch(e){console.error(e)}}
+function pubHeavy(){if(!HOST||!G)return;try{updateTournamentCapLeaders(G);purgeFakeSquadPlayers(G);G.lv=LIVE();try{syncIndep(G);autoCo(G);if(ME&&G.teams&&G.teams[ME]){const u=IX.myUid();if(u)G.teams[ME].u=u}}catch(e){}IX.save();IX.bc();bk();try{SM.onState(G,true)}catch(e){}}catch(e){console.error(e)}}
 function pub(){if(HOST)pubHeavy();rr()}
 let HV_T=0;
 function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc()}catch(e){}rr();if(!HV_T)HV_T=setTimeout(()=>{HV_T=0;pubHeavy();rr()},300)}
@@ -1236,14 +1252,15 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  c.on('data',d=>{LRX=Date.now();
   if(d&&d.k==='HB'){if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();return}
   if(d&&d.k==='HOST_BYE'){HANDOFF=!!d.handoff;LOSTAT=Date.now();LOST=true;LTRY++;rr();try{c.close()}catch(e){}return}
-  if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code))}catch(e){}alert('You were removed from the room by the Host');home();return}
+  if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code));SM.delRoom(G&&G.code)}catch(e){}alert('You were removed from the room by the Host');home();return}
   if(d&&d.k==='ROOM_DISBANDED'){alert('The Host has closed the room');home();return}
   if(d&&(d.type==='UPDATE_NPC_TOGGLE'||d.k==='UPDATE_NPC_TOGGLE')){try{if(G){G.npcEnabled=d.enabled!==false;npcBtnPaint(G.npcEnabled)}rr()}catch(e){}return}
   if(d&&d.k==='pk'){pkRecv(d,null);return}
   if(d&&d.k==='MATCH_VOIDED'){try{mxVoidClient(d.dl)}catch(e){console.error(e)}return}
+  if(d&&(d.type==='MATCH_COMPLETED_RECORD_SYNC'||d.k==='MATCH_COMPLETED_RECORD_SYNC')){try{SM.commitMatchRecord(d,true)}catch(e){console.error(e)}return}
   if(d&&d.k==='MATCH_CANCELLED'){try{mxClientCancel(d,false)}catch(e){console.error(e)}return}
   if(d&&d.gd&&typeof d.gd==='object'){if(!G||d.gp!==GSEQ){try{c.send({k:'RS'})}catch(e){}return}const nb=Object.assign({},G,d.gd);(d.gx||[]).forEach(k=>{delete nb[k]});GSEQ=d.gq;d={g:nb}}else if(d&&d.g&&d.gq!=null)GSEQ=d.gq;
-  if(d&&d.g&&typeof d.g==='object'){try{G=healRoom(d.g);mxApplyRup(G)}catch(e){return}clearLost();syncIndep(G);if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();rr()}});
+  if(d&&d.g&&typeof d.g==='object'){try{G=healRoom(d.g);mxApplyRup(G)}catch(e){return}clearLost();syncIndep(G);if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();try{SM.onState(G,false)}catch(e){}rr()}});
  c.on('open',()=>{clearTimeout(to);JN.n=0;JN.msg='';clearLost();LRX=Date.now();
   if(ME)c.send({k:'claim',t:ME,id:PEER.id,pid:DPID,u:IX.myUid()});
   setTimeout(()=>{try{if(CONN===c&&c.open&&G&&G.rly&&G.rly!==DPID&&G.mhid===DPID&&ME&&G.oh===ME)dispatch({k:'reclaim',t:ME})}catch(e){}},900);
@@ -1252,7 +1269,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  c.on('close',lost);c.on('error',lost)}
 function retry(code){code=normCode(code);if(HOST||EXITING)return;if(!PEER||PEER.destroyed||PEER.disconnected)newClientPeer(code);else conn(code)}
 function join(code){if(EXITING)return;code=normCode(code);if(!code)return;HOST=false;JN.n=0;JN.msg='';localStorage.setItem('ipl_join',code);localStorage.removeItem('ipl_host');ME=localStorage.getItem('ipl_me_'+code)||ME;newClientPeer(code)}
-function resume(code){if(EXITING)return;try{const r=JSON.parse(localStorage.getItem(SK+code));if(!r||!r.g)return;startHost(r.g,r.me||localStorage.getItem('ipl_me_'+code)||null,0,r.myRole==='player')}catch(e){console.error(e)}}
+function resume(code){if(EXITING)return;try{const r=JSON.parse(smRaw(code));if(!r||!r.g)return;startHost(r.g,r.me||localStorage.getItem('ipl_me_'+code)||null,0,r.myRole==='player')}catch(e){console.error(e)}}
 function rejoin(code,team){if(team){ME=team;try{localStorage.setItem('ipl_me_'+code,team);localStorage.setItem('ipl_me',team)}catch(e){}}join(code);rr()}
 function probeHost(code,cb){code=normCode(code);let done=0,p,tm;
  const fin=v=>{if(done)return;done=1;clearTimeout(tm);try{p&&p.destroy()}catch(e){}cb(v)};
@@ -1262,7 +1279,7 @@ function probeHost(code,cb){code=normCode(code);let done=0,p,tm;
 function boot(){if(EXITING)return;const q=normCode(new URLSearchParams(location.search).get('room'));let sh=localStorage.getItem('ipl_host'),sj=localStorage.getItem('ipl_join');const B=readBk();
  if(!q&&!sh&&!sj&&B){if(B.isHost)sh=B.roomCode;else sj=B.roomCode}
  if(B&&B.franchiseId&&!ME)ME=B.franchiseId;
- if(q&&q!==sh)join(q);else if(sh){try{const r=JSON.parse(localStorage.getItem(SK+sh));if(r&&r.g){const me=r.me||(B&&B.franchiseId)||ME;G=r.g;ME=me;LOST=true;try{rr()}catch(e){}
+ if(q&&q!==sh)join(q);else if(sh){try{const r=JSON.parse(smRaw(sh));if(r&&r.g){const me=r.me||(B&&B.franchiseId)||ME;G=r.g;ME=me;LOST=true;try{rr()}catch(e){}
   probeHost(sh,v=>{if(v===true){try{localStorage.setItem('ipl_me_'+sh,me||'')}catch(e){}join(sh);try{rr()}catch(e){}}else startHost(r.g,me)})}else localStorage.removeItem('ipl_host')}catch(e){}}else if(sj){if(B&&B.roomCode===sj&&B.franchiseId)try{localStorage.setItem('ipl_me_'+sj,localStorage.getItem('ipl_me_'+sj)||B.franchiseId)}catch(e){}join(sj)}}
 const wipe=()=>{try{const keep=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(ipl_dpid|ipl_friends|ipl_th|ipl_mute|ipl_saved_rooms_|ipl_last_|ipl_acct|ipl_acc_|ipl_gm_|ipl_vc)/.test(k))keep.push([k,localStorage.getItem(k)])}localStorage.clear();keep.forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}};
 /* ===== EXIT ROUTING: one strict, idempotent sequence used by every exit path ===== */
@@ -1479,7 +1496,7 @@ function App(){
  const[npl,setNpl]=useState(80);const[pnIn,setPnIn]=useState('');const[ownerErr,setOwnerErr]=useState(false);const setNx=(f,q,pl)=>{const fm0=f==='mini'?'mini':'mega',n=Math.max(11,Math.min(25,parseInt(q,10)||25)),pp=[80,120,200,9999].includes(+pl)?+pl:npl;setNfmt(fm0);setNsq(n);setNpl(pp);nxBroadcast(fm0,n,pp)};
  const setRetLimit=v=>{const n=Math.max(0,Math.min(25,parseInt(v,10)||0));setSr(x=>({...(x||{}),mr:n}));retBroadcast(n)};
  const M=G&&vm?fm(G,vm):null;const vmR=useRef(null);vmR.current=vm;
- useEffect(()=>{boot();let wl=null,vid=null,hb=null;const fb=()=>{if(vid)return;try{const cv=document.createElement('canvas');cv.width=cv.height=2;const cx=cv.getContext('2d'),dr=()=>{cx.fillStyle='rgb('+(Math.random()*255|0)+',0,0)';cx.fillRect(0,0,2,2)};dr();const st=cv.captureStream?cv.captureStream(5):null;if(!st)return;vid=document.createElement('video');vid.setAttribute('playsinline','');vid.muted=true;vid.loop=true;vid.srcObject=st;vid.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none';document.body.appendChild(vid);vid.play().catch(()=>{});hb=setInterval(()=>{dr();if(vid.paused)vid.play().catch(()=>{})},1000)}catch(e){}};const ask=async()=>{try{if(navigator.wakeLock){if(document.visibilityState==='visible'&&(!wl||wl.released)){const l=await navigator.wakeLock.request('screen');wl=l;l.addEventListener('release',()=>{if(wl===l)wl=null;setTimeout(ask,300)})}}else{fb();if(vid&&vid.paused)vid.play().catch(()=>{})}}catch(e){fb()}};ask();const vc=()=>{if(document.visibilityState==='visible')ask()},iv=setInterval(ask,10000),evs=['pointerdown','touchstart','click','keydown','focus'];document.addEventListener('visibilitychange',vc);evs.forEach(n=>window.addEventListener(n,ask,{passive:true}));return()=>{document.removeEventListener('visibilitychange',vc);evs.forEach(n=>window.removeEventListener(n,ask));clearInterval(iv);if(hb)clearInterval(hb);try{wl&&wl.release()}catch(e){}if(vid)vid.remove()}},[]);
+ useEffect(()=>{Promise.race([window.SM?SM.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(()=>boot(),()=>boot());let wl=null,vid=null,hb=null;const fb=()=>{if(vid)return;try{const cv=document.createElement('canvas');cv.width=cv.height=2;const cx=cv.getContext('2d'),dr=()=>{cx.fillStyle='rgb('+(Math.random()*255|0)+',0,0)';cx.fillRect(0,0,2,2)};dr();const st=cv.captureStream?cv.captureStream(5):null;if(!st)return;vid=document.createElement('video');vid.setAttribute('playsinline','');vid.muted=true;vid.loop=true;vid.srcObject=st;vid.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none';document.body.appendChild(vid);vid.play().catch(()=>{});hb=setInterval(()=>{dr();if(vid.paused)vid.play().catch(()=>{})},1000)}catch(e){}};const ask=async()=>{try{if(navigator.wakeLock){if(document.visibilityState==='visible'&&(!wl||wl.released)){const l=await navigator.wakeLock.request('screen');wl=l;l.addEventListener('release',()=>{if(wl===l)wl=null;setTimeout(ask,300)})}}else{fb();if(vid&&vid.paused)vid.play().catch(()=>{})}}catch(e){fb()}};ask();const vc=()=>{if(document.visibilityState==='visible')ask()},iv=setInterval(ask,10000),evs=['pointerdown','touchstart','click','keydown','focus'];document.addEventListener('visibilitychange',vc);evs.forEach(n=>window.addEventListener(n,ask,{passive:true}));return()=>{document.removeEventListener('visibilitychange',vc);evs.forEach(n=>window.removeEventListener(n,ask));clearInterval(iv);if(hb)clearInterval(hb);try{wl&&wl.release()}catch(e){}if(vid)vid.remove()}},[]);
  const seen=useRef(null),k=G&&G.fx&&G.fx?.k;
  useEffect(()=>{lbSync()},[!G,HOST,G&&G.ph,G&&G.pub]);
  useEffect(()=>{if(!G){seen.current=null;return}const kk=(G.fx&&G.fx?.k)||0;if(seen.current===null){seen.current=kk;return}if(kk===seen.current)return;seen.current=kk;const t=G.fx?.t,ph=G.ph;if(t==='BID'||t==='TOSS'){if(ph==='au'||((ph==='hub'||ph==='lg')&&(!G.fx?.m||G.fx?.m===vmR.current)))snd(t);return}const ok=['FOUR','SIX','OUT!','FIFTY!','CENTURY!'].includes(t)?(ph==='hub'||ph==='lg')&&(!G.fx?.m||G.fx?.m===vmR.current):t==='SOLD'?ph==='au':t==='TROPHY'?ph==='done':false;if(!ok)return;snd(t);setFx(t);const tm=setTimeout(()=>setFx(null),1800);return()=>clearTimeout(tm)},[k,!!G]);
@@ -1521,6 +1538,7 @@ function App(){
    <div className="flex items-center gap-2 min-w-0"><OnlineTag/><span className="min-w-0 truncate text-sm font-black select-none" style={{color:'var(--acc)'}}>Season {G?SN(G.season):1} ({APP_VERSION})</span>{G&&<span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">{G.code}</span>}</div>
    <button type="button" aria-label="Room Options" aria-expanded={dr} onClick={()=>setDr(true)} className="shrink-0 w-9 h-9 rounded-full bg-slate-700 text-xl font-black leading-none active:scale-90">⋮</button>
   </div>
+  <div className="flex flex-wrap items-center gap-1.5 mt-1"><SaveStatus/>{G&&<AccountChip/>}{G&&<VisitsTag/>}</div>
   {!G&&<HomeMeta/>}
   <div aria-hidden={!dr} onClick={()=>setDr(false)} className="fixed inset-0 z-[60]" style={{background:'rgba(15,23,42,.45)',opacity:dr?1:0,pointerEvents:dr?'auto':'none',transition:'opacity .22s ease'}}/>
   <aside aria-label="Room options" className="drawer fixed top-0 right-0 bottom-0 z-[61] w-72 max-w-[85vw] overflow-y-auto p-3 bg-slate-900 shadow-2xl" style={{transform:dr?'translate3d(0,0,0)':'translate3d(105%,0,0)',transition:'transform .22s ease',visibility:dr?'visible':'hidden',willChange:'transform',borderLeft:'3px solid var(--acc)'}}>
@@ -1561,7 +1579,7 @@ function App(){
  const Ban=G&&<>{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}<div className="w-full text-center px-3 pt-1 hd text-lg md:text-2xl font-extrabold truncate" data-room-title="1">{roomTitleOf(G)}</div>{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. <button className="underline font-bold" onClick={()=>dispatch({k:'reclaim',t:ME})}>👑 Reclaim primary Host</button></div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
  const sv=!G?savedRooms():[];void svn;
  const [hup,setHup]=useState({});useEffect(()=>{if(G)return;sv.forEach(r=>{const c=r.g.code;if(r.myRole==='player'&&!(c in hup)){setHup(h=>({...h,[c]:null}));probeHost(c,v=>setHup(h=>({...h,[c]:v})))}})},[svn,!!G]);
- const SavedUI=!G&&sv.length>0&&<div className="rounded-xl border-2 p-2 space-y-2" style={{borderColor:'var(--acc)'}}><div className="hd text-lg" style={{color:'var(--acc)'}}>💾 Resume Previous Tournament Room</div>{sv.map(r=>{const g=r.g;return<div key={g.code} className="rounded bg-slate-800 p-2 text-xs space-y-1"><div className="flex justify-between items-center gap-2"><b>Season {SN(g.season)} · Room {g.code}</b><span className="text-amber-300">{prog(g)}</span></div><div className="text-slate-300">{AT(g).join(' · ')}</div><div className="flex gap-2">{r.myRole==='player'?<><Btn c="bg-emerald-600" onClick={()=>rejoin(g.code,r.myTeam||r.me)}>▶ Rejoin as Player ({(r.myTeam||r.me)?((r.g.cu||{})[r.myTeam||r.me]||{}).code||(r.myTeam||r.me):'pick team'})</Btn>{hup[g.code]===false&&<Btn c="bg-slate-700" onClick={()=>resume(g.code)}>👑 Take Over as Host</Btn>}</>:<Btn c="bg-emerald-600" onClick={()=>resume(g.code)}>▶ Resume as Host</Btn>}<Btn c="bg-slate-600" onClick={()=>{if(confirm('Delete saved room '+g.code+'?')){localStorage.removeItem(SK+g.code);try{const bb=JSON.parse(localStorage.getItem('daylight_cricket_room_backup')||'null');if(bb&&bb.code===g.code)localStorage.removeItem('daylight_cricket_room_backup')}catch(e){}setSvn(n=>n+1)}}}>🗑</Btn></div></div>})}</div>;
+ const SavedUI=!G&&sv.length>0&&<div className="rounded-xl border-2 p-2 space-y-2" style={{borderColor:'var(--acc)'}}><div className="hd text-lg" style={{color:'var(--acc)'}}>💾 Resume Previous Tournament Room</div>{sv.map(r=>{const g=r.g;return<div key={g.code} className="rounded bg-slate-800 p-2 text-xs space-y-1"><div className="flex justify-between items-center gap-2"><b>Season {SN(g.season)} · Room {g.code}</b><span className="text-amber-300">{prog(g)}</span></div><div className="text-slate-300">{AT(g).join(' · ')}</div><div className="flex gap-2">{r.myRole==='player'?<><Btn c="bg-emerald-600" onClick={()=>rejoin(g.code,r.myTeam||r.me)}>▶ Rejoin as Player ({(r.myTeam||r.me)?((r.g.cu||{})[r.myTeam||r.me]||{}).code||(r.myTeam||r.me):'pick team'})</Btn>{hup[g.code]===false&&<Btn c="bg-slate-700" onClick={()=>resume(g.code)}>👑 Take Over as Host</Btn>}</>:<Btn c="bg-emerald-600" onClick={()=>resume(g.code)}>▶ Resume as Host</Btn>}<Btn c="bg-slate-600" onClick={()=>{if(confirm('Delete saved room '+g.code+'?')){localStorage.removeItem(SK+g.code);try{SM.delRoom(g.code)}catch(e){}try{const bb=JSON.parse(localStorage.getItem('daylight_cricket_room_backup')||'null');if(bb&&bb.code===g.code)localStorage.removeItem('daylight_cricket_room_backup')}catch(e){}setSvn(n=>n+1)}}}>🗑</Btn></div></div>})}</div>;
  const goPg=p=>{setPgS(p);try{sessionStorage.setItem('ipl_pg',p)}catch(e){}};
  const createT=()=>{if(!mgr.trim()){setOwnerErr(true);return}forcePurgeStaleRoomNetworkTokens();let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;localStorage.removeItem('ipl_me');const g=newG(c,np,TN.slice(0,np));g.pub=pubR;g.cf=0;saveRoom(g,null);startHost(g,null)};
  const FLOW=!G&&pg==='flow'&&<div className="p-4 max-w-md mx-auto space-y-3">
@@ -1768,6 +1786,7 @@ const subs=new Set();let ver=0,emT=0;
 function emit(){if(emT)return;emT=setTimeout(()=>{emT=0;ver++;subs.forEach(f=>{try{f(ver)}catch(e){}})},30)}
 function useX(){const[,s]=React.useState(0);React.useEffect(()=>{subs.add(s);return()=>{subs.delete(s)}},[]);}
 const M={online:0,visits:null,onUids:[],invite:null};
+const onN=()=>{const n=Math.max(M.online||0,(window.SM&&SM.fbOnline)||0);return n>0?n:'…'};
 const ST={state:'idle',last:0,msg:''};
 function setSt(s,m){ST.state=s;ST.msg=m||'';if(s==='ok')ST.last=Date.now();emit()}
 
@@ -1811,10 +1830,10 @@ async function jbNew(v){const r=await jf(JB,{method:'POST',body:v,headers:JH},20
 
 /* ---------- what gets synced ---------- */
 const SYNC_RE=/^(ipl_mgr|ipl_th|ipl_saved_rooms_.+|ipl_last_.+|ipl_me_.+|ipl_friends|ipl_career.*|ipl_bilat.*|ipl_cust.*)$/;
-function collect(){const o={};try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&SYNC_RE.test(k))o[k]=LS.getItem(k)}}catch(e){}return o}
-function mergeIn(d){let changed=0;const r=(d&&d.ls)||{};Object.keys(r).forEach(k=>{if(!SYNC_RE.test(k)||typeof r[k]!=='string')return;const cur=ls.get(k);if(cur===r[k])return;
+function collect(){const o={};try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&SYNC_RE.test(k))o[k]=LS.getItem(k)}}catch(e){}try{if(window.SM)Object.assign(o,SM.lsExtra())}catch(e){}return o}
+function mergeIn(d){let changed=0;try{if(d&&d.sm&&window.SM)changed+=SM.mergeBundle(d.sm)}catch(e){}const r=(d&&d.ls)||{};Object.keys(r).forEach(k=>{if(!SYNC_RE.test(k)||typeof r[k]!=='string')return;const cur=ls.get(k);if(cur===r[k])return;
 if(k==='ipl_friends'){try{const a=JSON.parse(cur||'[]'),b=JSON.parse(r[k]),m=a.slice();b.forEach(x=>{if(x&&x.u&&!m.some(y=>y.u===x.u))m.push(x)});if(m.length!==a.length&&ls.set(k,JSON.stringify(m)))changed++}catch(e){}return}
-if(k.indexOf('ipl_saved_rooms_')===0){let rt=0,ct=-1;try{rt=JSON.parse(r[k]).ts||0}catch(e){return}try{ct=cur?(JSON.parse(cur).ts||0):-1}catch(e){ct=-1}if(rt>ct&&ls.set(k,r[k]))changed++}
+if(k.indexOf('ipl_saved_rooms_')===0){let rt=0,ct=-1;try{rt=JSON.parse(r[k]).ts||0}catch(e){return}try{ct=cur?(JSON.parse(cur).ts||0):-1}catch(e){ct=-1}if(rt>ct){let rc=null;try{rc=JSON.parse(r[k])}catch(e){}if(rc&&window.SM){if(SM.mergeRoomRec(rc))changed++}else if(ls.set(k,r[k]))changed++}}
 else if(cur==null||(k==='ipl_mgr'&&!String(cur).trim())){if(ls.set(k,r[k]))changed++}});return changed}
 
 /* ---------- account session ---------- */
@@ -1828,9 +1847,9 @@ async function saveRec(a){if(a.mode==='pw'&&a.p==='jb'&&a.user&&a.ph){ls.set('ip
 /* ---------- sync engine ---------- */
 let tm=0,busy=false,again=0,lastSig='';
 function touch(){if(!acct())return;clearTimeout(tm);tm=setTimeout(()=>{tm=0;push()},CFG.DEBOUNCE);if(ST.state!=='pending'&&ST.state!=='syncing')setSt('pending')}
-async function pull(a){a=a||acct();if(!a)return null;const txt=a.p==='kv'?await kvGet(a.dk):(a.jb?await jbGet(a.jb):null);if(!txt)return null;const j=JSON.parse(txt),d=await unpack(j.p);d.n=j.n||'';return d}
+async function pull(a){a=a||acct();if(!a)return null;if(a.p==='fb'){const b=await SM.fbPull(a);return b?{sm:b,ls:{},n:a.name||''}:null}const txt=a.p==='kv'?await kvGet(a.dk):(a.jb?await jbGet(a.jb):null);if(!txt)return null;const j=JSON.parse(txt),d=await unpack(j.p);d.n=j.n||'';return d}
 async function push(force){const a=acct();if(!a)return;if(busy){again=1;return}busy=true;setSt('syncing');
-let body;try{const data=collect(),sig=JSON.stringify(data);if(!force&&sig===lastSig){setSt('ok');return}
+let body;try{if(a.p==='fb'){await SM.cloudPush(a);lastSig='';setSt('ok');return}const data=collect(),sig=JSON.stringify(data);if(!force&&sig===lastSig){setSt('ok');return}
 body=JSON.stringify({v:1,ts:Date.now(),n:a.name||'',p:await pack({ls:data})});
 if(a.p==='kv')await kvPut(a.dk,body);else if(a.jb)await jbPut(a.jb,body);else{a.jb=await jbNew(body);setAcct(a);await saveRec(a)}
 lastSig=sig;setSt('ok')}catch(e){const msg=String((e&&e.message)||e);
@@ -1844,10 +1863,12 @@ ls.set('ipl_mgr',a.name||ls.get('ipl_mgr')||'');await push(true);return changed}
 const unreachable=()=>new Error('Cloud is unreachable right now. Check your connection and try again, or keep playing as Guest.');
 
 async function signUp(name,user,pw){user=norm(user);name=String(name||'').trim();if(!name||!user||String(pw||'').length<4)throw new Error('Enter a display name, a username/email and a password (4+ characters).');
+if(window.SM&&SM.fbOn()){if(String(pw||'').length<6)throw new Error('Cloud passwords need at least 6 characters.');const fb=await SM.fbAuth('up',user,pw);return adopt({mode:'pw',p:'fb',user,name,fb})}
 const ph=await sha('pw|'+user+'|'+pw);
 if(CFG.KVDB_BUCKET){const ak='a-'+await sha('acct|'+user);let ex;try{ex=await kvGet(ak)}catch(e){throw unreachable()}if(ex)throw new Error('That username is already taken. Try Login instead.');const dk='d-'+await sha('data|'+user+'|'+pw);try{await kvPut(ak,JSON.stringify({u:name,ph,dk}))}catch(e){throw new Error('Could not create the cloud account: '+e.message)}return adopt({mode:'pw',p:'kv',user,name,dk})}
 return adopt({mode:'pw',p:'jb',user,name,ph,jb:''})}
-async function login(user,pw){user=norm(user);if(!user||!pw)throw new Error('Enter your username/email and password.');const ph=await sha('pw|'+user+'|'+pw);
+async function login(user,pw){user=norm(user);if(!user||!pw)throw new Error('Enter your username/email and password.');if(window.SM&&SM.fbOn()){const fb=await SM.fbAuth('in',user,pw);const nm=await SM.fbName(fb);return adopt({mode:'pw',p:'fb',user,name:nm||user,fb})}
+const ph=await sha('pw|'+user+'|'+pw);
 if(CFG.KVDB_BUCKET){let ex;try{ex=await kvGet('a-'+await sha('acct|'+user))}catch(e){throw unreachable()}if(!ex)throw new Error('No account found with that username. Try Sign Up.');let rec;try{rec=JSON.parse(ex)}catch(e){throw new Error('That account record is damaged.')}if(rec.ph!==ph)throw new Error('Wrong password.');return adopt({mode:'pw',p:'kv',user,name:rec.u||user,dk:rec.dk})}
 const loc=ls.get('ipl_acc_'+await sha('acct|'+user));if(!loc)throw new Error('No account for that username on this device. On a new device, paste your Sync Key under "Restore".');const rec=JSON.parse(loc);if(rec.ph!==ph)throw new Error('Wrong password.');return adopt({mode:'pw',p:'jb',user,name:rec.u||user,ph,jb:rec.jb||''})}
 async function gmail(email,name){email=norm(email);if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(email))throw new Error('Enter a valid Gmail address (name@gmail.com).');const nm=String(name||'').trim()||email.split('@')[0];
@@ -1900,7 +1921,7 @@ try{document.addEventListener('visibilitychange',()=>{if(!document.hidden)LBP.pi
 /* ---------- all-time visits (counterapi.dev -> countapi.mileshilliard.com fallback) ---------- */
 async function loadVisits(){const c=parseInt(ls.get('ipl_vc')||'',10);if(c>0)M.visits=c;let first=true;try{first=!sessionStorage.getItem('ipl_vc_hit')}catch(e){}
 const key=CFG.NS+'-'+CFG.KEY;
-const tries=[async()=>{const r=await jf('https://api.counterapi.dev/v1/'+CFG.NS+'/'+CFG.KEY+(first?'/up':''),{},6000);if(!r.ok)throw 0;const j=await r.json(),n=j.count!=null?j.count:j.value;if(typeof n!=='number')throw 0;return n},
+const tries=[async()=>{if(!(window.SM&&SM.fbOn()))throw 0;const n=await SM.fbVisits(first);if(typeof n!=='number')throw 0;return n},async()=>{const r=await jf('https://api.counterapi.dev/v1/'+CFG.NS+'/'+CFG.KEY+(first?'/up':''),{},6000);if(!r.ok)throw 0;const j=await r.json(),n=j.count!=null?j.count:j.value;if(typeof n!=='number')throw 0;return n},
 async()=>{const r=await jf('https://countapi.mileshilliard.com/api/v1/'+(first?'hit/':'get/')+key,{},6000);if(!r.ok)throw 0;const j=await r.json(),n=j.value!=null?j.value:j.count;if(typeof n!=='number')throw 0;return n}];
 for(const t of tries){try{const n=await t();M.visits=n;ls.set('ipl_vc',String(n));if(first)try{sessionStorage.setItem('ipl_vc_hit','1')}catch(e){}emit();return n}catch(e){}}emit();return null}
 
@@ -2002,11 +2023,11 @@ function statsGet(){let o={};try{o=JSON.parse(LS.getItem(STK)||'{}')||{}}catch(e
 function statsRecord(mode,d){try{d=d||{};const s=statsGet(),add=b=>{b.matches+=d.matches||0;b.runs+=d.runs||0;b.wickets+=d.wickets||0;b.highest=Math.max(b.highest,d.highest||0);b.centuries+=d.centuries||0;b.fifties+=d.fifties||0;b.fivew+=d.fivew||0};add(s.global);add(mode==='quick'?s.quick:s.tourney);LS.setItem(STK,JSON.stringify(s));touch()}catch(e){}}
 function StatsTabs(){const[t,setT]=React.useState('global'),s=statsGet()[t],L=[['matches','Matches Played'],['runs','Total Career Runs Scored'],['wickets','Total Career Wickets Taken'],['highest','Highest Individual Score'],['centuries','Total 100s Smashed'],['fifties','Total 50s Smashed'],['fivew','Total 5-Wicket Hauls Managed']];
 return h('div',{className:'rounded-lg p-2 space-y-2',style:{background:'#fff',border:'1px solid #E2E8F0',color:'#0F172A'}},h('div',{className:'text-xs font-bold'},'📈 Career Stats'),h('div',{className:'grid grid-cols-3 gap-1'},[['global','🌍 Global All-Time'],['tourney','🏆 Tournament Mode'],['quick','⚔️ Quick Match & Series']].map(([k,l])=>h('button',{key:k,type:'button',onClick:()=>setT(k),className:'rounded px-1 py-1.5 text-[10px] font-bold leading-tight',style:t===k?{background:'#059669',color:'#fff'}:{background:'#F1F5F9',color:'#334155'}},l))),h('div',{className:'grid grid-cols-2 gap-1'},L.map(([k,l])=>h('div',{key:k,className:'rounded p-2',style:{background:'#F8FAFC',border:'1px solid #E2E8F0'}},h('div',{className:'text-[10px]',style:{color:'#475569'}},l),h('div',{className:'text-lg font-black',style:{color:'#047857'}},String(s[k]))))))}
-function OnlineTag(){useX();return h('span',{className:'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-emerald-900/70 text-emerald-300 shrink-0'},[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},(M.online>0?M.online:'…')+' Online Now')])}
+function OnlineTag(){useX();return h('span',{className:'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-emerald-900/70 text-emerald-300 shrink-0'},[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},onN()+' Online Now')])}
 function HomeMeta(){useX();const[open,setOpen]=React.useState(false),[fo,setFo]=React.useState(false),a=acct();
 const pill=(cls,kids)=>h('span',{className:'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold '+cls},kids);
 return h('div',{className:'flex flex-wrap items-center gap-2 mt-1.5 w-full max-w-full'},
-pill('bg-emerald-900/70 text-emerald-300',[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},(M.online>0?M.online:'…')+' Online Now')]),
+pill('bg-emerald-900/70 text-emerald-300',[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},onN()+' Online Now')]),
 pill('bg-slate-800 text-amber-300','👁️ '+fmt(M.visits)+' Total Visits'),
 h('div',{className:'flex flex-wrap items-center gap-2 ml-auto justify-end'},
 h('button',{onClick:()=>setOpen(true),className:BTN+'bg-indigo-600'},a?'👤 Sign Up / Account':'👤 Sign Up / Login'),
@@ -2018,9 +2039,157 @@ function FooterVisits(){useX();return h('span',null,' · 👁️ '+fmt(M.visits)
 try{document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();if(tm){clearTimeout(tm);tm=0;push()}}});window.addEventListener('pagehide',()=>{flushSave();if(tm){clearTimeout(tm);tm=0;push()}})}catch(e){}
 setTimeout(loadVisits,0);setTimeout(startPresence,600);
 setTimeout(async()=>{const a=acct();if(!a)return;try{const d=await pull(a);if(d&&mergeIn(d)>0){try{rr()}catch(e){}}setSt('ok')}catch(e){setSt('error','Offline — will retry on next save')}},1500);
-return{statsRecord,statsGet,OnlineTag,AddFriendBtn,ReqList,InviteBtn,InviteToast,FriendsTray,myUid,CFG,mkRR,save,flushSave,bc,audioIdle,LBP,makePresence,PRES_ID,touch,push,pull,signUp,login,gmail,restoreKey,syncKey,logout,collect,mergeIn,sha,sha256js,pack,unpack,loadVisits,M,acct,HomeMeta,FooterVisits,AuthModal}
+return{ST,emit,useX,statsRecord,statsGet,OnlineTag,AddFriendBtn,ReqList,InviteBtn,InviteToast,FriendsTray,myUid,CFG,mkRR,save,flushSave,bc,audioIdle,LBP,makePresence,PRES_ID,touch,push,pull,signUp,login,gmail,restoreKey,syncKey,logout,collect,mergeIn,sha,sha256js,pack,unpack,loadVisits,M,acct,HomeMeta,FooterVisits,AuthModal}
 })();
 window.IX=IX;
+/* ===== v1.3.0 SAVE MANAGER: IndexedDB primary + localStorage mirror + cloud (Firebase or Sync Key) + guest record sync ===== */
+const SM=(function(){
+ const DBN='IPL2026_CricketDB',LSS=window.localStorage,S={mem:{},mh:{},err:'',flash:null,fbOnline:0,saving:0,last:0,lsTrim:false,idbOk:null};
+ const subs=new Set();let emT=0;
+ const emit=()=>{if(emT)return;emT=setTimeout(()=>{emT=0;subs.forEach(f=>{try{f()}catch(e){}})},40)};
+ const flash=(m,ms)=>{S.flash=m;emit();setTimeout(()=>{if(S.flash===m){S.flash=null;emit()}},ms||4000)};
+ /* ---------- IndexedDB ---------- */
+ let dbP=null;
+ function open(){if(dbP)return dbP;dbP=new Promise((res,rej)=>{try{if(!window.indexedDB)return rej(new Error('IndexedDB not supported'));const r=indexedDB.open(DBN,1);
+  r.onupgradeneeded=()=>{const d=r.result;[['rooms','code'],['matches','key'],['kv','k']].forEach(([n,k])=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:k})})};
+  r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{try{d.close()}catch(e){}dbP=null};d.onclose=()=>{dbP=null};res(d)};
+  r.onerror=()=>rej(r.error||new Error('IndexedDB open failed'));r.onblocked=()=>rej(new Error('IndexedDB blocked'))}catch(e){rej(e)}});dbP.catch(()=>{dbP=null});return dbP}
+ const tx=(store,mode,fn)=>open().then(d=>new Promise((res,rej)=>{let out;try{const t=d.transaction(store,mode),s=t.objectStore(store);out=fn(s);t.oncomplete=()=>res(out&&'result' in out?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('IndexedDB aborted'))}catch(e){rej(e)}}));
+ const idbPut=(st,v)=>tx(st,'readwrite',s=>s.put(v)),idbAll=st=>tx(st,'readonly',s=>s.getAll()),idbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+ /* ---------- pruning: drop heavy ball-by-ball logs of OLD finished matches, keep every scorecard/result/record ---------- */
+ const noLg=I=>{if(!I||!I.lg)return I;const o={...I};delete o.lg;return o};
+ function prune(g,keep){const x={...g};delete x.lv;const K=keep==null?3:keep;
+  if(Array.isArray(g.cm))x.cm=g.cm.map((r,i)=>(i<K||!r||!Array.isArray(r.ins))?r:{...r,ins:r.ins.map(noLg)});
+  if(Array.isArray(g.dn))x.dn=g.dn.map((m,i)=>(i<2||!m||!Array.isArray(m.ins))?m:{...m,cm:'',ins:m.ins.map(noLg)});
+  return x}
+ function pruneLive(g){try{if(Array.isArray(g.cm))g.cm.forEach((r,i)=>{if(i>=3&&r&&Array.isArray(r.ins))r.ins.forEach(I=>{if(I&&I.lg)I.lg=null})});if(Array.isArray(g.dn))g.dn.forEach((m,i)=>{if(i>=2&&m&&Array.isArray(m.ins)){m.cm='';m.ins.forEach(I=>{if(I&&I.lg)delete I.lg})}})}catch(e){}}
+ /* ---------- localStorage mirror (never throws, never silent) ---------- */
+ const lsTs=s=>{const m=/"ts":(\d+)\}\s*$/.exec(s||'');return m?+m[1]:0};
+ function lsWrite(code,rec){const key=SK+code;let s;try{s=JSON.stringify(rec)}catch(e){return false}
+  try{LSS.setItem(key,s);S.lsTrim=false;return true}catch(e){}
+  const tr=()=>{try{const t=JSON.parse(s);t.g.cm=(t.g.cm||[]).slice(0,40);t.g.dn=(t.g.dn||[]).slice(0,2);return JSON.stringify(t)}catch(e){return null}};
+  let s2=tr();if(s2){try{LSS.setItem(key,s2);S.lsTrim=true;return true}catch(e){}}
+  try{LSS.removeItem(BK_KEY)}catch(e){}
+  if(s2){try{LSS.setItem(key,s2);S.lsTrim=true;return true}catch(e){}}
+  S.lsTrim=true;return false}
+ const lsRead=code=>{try{return JSON.parse(LSS.getItem(SK+code)||'null')}catch(e){return null}};
+ /* ---------- save pipeline ---------- */
+ let pend=null,wr=0,sched=0;
+ async function flushIdb(){if(wr)return;wr=1;try{while(pend){const rec=pend;pend=null;S.saving=1;emit();try{await idbPut('rooms',{...rec,code:rec.roomCode});S.idbOk=true;S.err='';S.last=Date.now()}catch(e){S.idbOk=false;if(!S.lsOk)S.err='Could not store your save: '+String((e&&e.message)||e);else S.err=''}}}finally{wr=0;S.saving=0;emit()}}
+ function saveRoom(g,me,role){if(!g||!g.code)return;const rec={g:prune(g),me:me||null,myTeam:me||null,myRole:role||(HOST?'host':'player'),roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()};
+  S.mem[g.code]=rec;S.lsOk=lsWrite(g.code,rec);if(S.lsOk)S.last=Date.now();
+  try{const ix=JSON.parse(LSS.getItem('ipl_sm_idx')||'{}');ix[g.code]={ts:rec.ts,ph:g.ph,s:g.season};LSS.setItem('ipl_sm_idx',JSON.stringify(ix))}catch(e){}
+  pend=rec;flushIdb();if(!S.lsOk&&S.idbOk===false)S.err='Storage is full or blocked. Export a backup now.';emit()}
+ const cur=()=>{try{return(typeof G!=='undefined'&&G&&G.code)?G:null}catch(e){return null}};
+ function force(){const g=cur();if(!g)return;try{saveRoom(g,ME,HOST?'host':'player')}catch(e){S.err=String((e&&e.message)||e);emit()}}
+ function later(){clearTimeout(sched);sched=setTimeout(()=>{sched=0;force()},2000)}
+ function retry(){S.err='';emit();force();try{IX.push(true)}catch(e){}}
+ /* ---------- match records (Host + every guest) ---------- */
+ function buildRecord(g,r){const d={};(r.ins||[]).forEach(I=>{Object.entries(I.bs||{}).forEach(([i,x])=>{(d[i]=d[i]||{}).bat={r:x.r||0,b:x.b||0,f:x.f||0,s:x.s||0}});Object.entries(I.bl||{}).forEach(([i,x])=>{(d[i]=d[i]||{}).bowl={w:x.w||0,r:x.r||0,b:x.b||0}})});
+  const rec={...r,ins:(r.ins||[]).map(noLg)};return{k:'MATCH_COMPLETED_RECORD_SYNC',type:'MATCH_COMPLETED_RECORD_SYNC',room:g.code,id:r.id,season:g.season,ts:Date.now(),result:r.msg||r.res||'',rec,deltas:d}}
+ async function commitMatchRecord(p,fromNet){try{if(!p||!p.room||p.id==null)return;const key=p.room+'|'+p.id;if(S.mh[key])return;S.mh[key]=1;await idbPut('matches',{key,room:p.room,id:p.id,season:p.season,ts:p.ts||Date.now(),result:p.result,rec:p.rec,deltas:p.deltas});
+   if(fromNet){const g=cur();if(g)saveRoom(g,ME,HOST?'host':'player')}try{IX.touch()}catch(e){}emit()}catch(e){delete S.mh[p&&p.room+'|'+p.id];S.err='Could not store the match record: '+String((e&&e.message)||e);emit()}}
+ let sig='',cmHead='',cmLen=-1,phP='',seasonP=null,first=true;
+ function sigOf(g){const c=g.cm&&g.cm[0];let sq='';try{sq=AT(g).map(t=>{const T=g.teams[t]||{};return(T.sq||[]).length+'.'+(T.rt||[]).length+'.'+(T.ok?1:0)}).join(',')}catch(e){}return[g.ph,g.season,g.ch||'',(g.cm||[]).length,c?c.id:'',(g.tr&&g.tr.log&&g.tr.log[0])||'',sq].join('~')}
+ function onState(g,isHost){try{if(!g||!g.code)return;const s=sigOf(g);const c=g.cm&&g.cm[0],head=c?String(c.id):'',len=(g.cm||[]).length;
+   if(first){first=false;sig=s;cmHead=head;cmLen=len;phP=g.ph;seasonP=g.season;later();return}
+   if(s!==sig){const matchEnd=(head!==cmHead||len!==cmLen)&&c;sig=s;cmHead=head;cmLen=len;
+     if(matchEnd){if(isHost)pruneLive(g);const p=buildRecord(g,c);commitMatchRecord(p);if(isHost){try{(CONNS||[]).forEach(x=>{try{x&&x.open&&x.send(p)}catch(e){}})}catch(e){}}}
+     phP=g.ph;seasonP=g.season;force()}
+   later()}catch(e){console.warn('[SaveManager]',e)}}
+ /* ---------- bundle / merge ---------- */
+ const SET_KEYS=['ipl_mgr','ipl_th','ipl_mute','ipl_hindi_vc'];
+ async function bundle(){let ms=[];try{ms=await idbAll('matches')}catch(e){}const rooms=Object.values(S.mem).filter(r=>r&&r.g);
+  const hof=[];rooms.forEach(r=>{((r.g.rec&&r.g.rec.hof)||[]).forEach(h=>hof.push({room:r.roomCode,...h}))});
+  const a=IX.acct(),settings={};SET_KEYS.forEach(k=>{try{const v=LSS.getItem(k);if(v!=null)settings[k]=v}catch(e){}});
+  return{v:2,ts:Date.now(),app:'IPL2026',
+   profile:{name:(a&&a.name)||settings.ipl_mgr||'',uid:IX.myUid(),settings},
+   careerRecords:rooms.map(r=>({room:r.roomCode,season:r.g.season,pl:(r.g.rec&&r.g.rec.pl)||{},tm:(r.g.rec&&r.g.rec.tm)||{}})),
+   tournaments:rooms.map(r=>({code:r.roomCode,ts:r.ts,me:r.me,myRole:r.myRole,g:r.g})),
+   matchHistory:ms.map(m=>({key:m.key,room:m.room,id:m.id,season:m.season,ts:m.ts,result:m.result,rec:m.rec,deltas:m.deltas})),
+   hallOfFame:hof,
+   customTeams:rooms.map(r=>({room:r.roomCode,cu:r.g.cu||null}))}}
+ const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+ function maxMerge(a,b){if(!isObj(a))return(typeof a==='number'&&typeof b==='number')?Math.max(a,b):(a!==undefined?a:b);if(!isObj(b))return a;const o={...b,...a};Object.keys(o).forEach(k=>{if(k in a&&k in b)o[k]=maxMerge(a[k],b[k])});return o}
+ function mergeG(base,oth){const g={...base.g},B=base.g,O=oth.g||{};
+  const seen=new Set((B.cm||[]).map(r=>r&&r.id));const extra=(O.cm||[]).filter(r=>r&&!seen.has(r.id));g.cm=[...(B.cm||[]),...extra].slice(0,400);
+  const Rb=B.rec||{},Ro=O.rec||{},hk=h=>h.s+'|'+h.t,hs=new Set((Rb.hof||[]).map(hk));
+  g.rec={...Rb,pl:maxMerge(Rb.pl||{},Ro.pl||{}),tm:maxMerge(Rb.tm||{},Ro.tm||{}),hof:[...(Rb.hof||[]),...(Ro.hof||[]).filter(h=>!hs.has(hk(h)))]};
+  return{...base,g,ts:Math.max(base.ts||0,oth.ts||0)}}
+ function mergeRoomRec(rem){try{const code=rem.roomCode||(rem.g&&rem.g.code);if(!code||!rem.g)return false;const loc=S.mem[code]||lsRead(code);let out=rem,changed=true;
+   if(loc&&loc.g){const rn=(rem.ts||0)>(loc.ts||0);out=rn?mergeG(rem,loc):mergeG(loc,rem);changed=rn||(out.g.cm||[]).length!==(loc.g.cm||[]).length||((out.g.rec.hof||[]).length!==((loc.g.rec&&loc.g.rec.hof)||[]).length);
+    if(!changed)return false}
+   out.roomCode=code;out.myTeam=out.me;S.mem[code]=out;S.lsOk=lsWrite(code,out);pend=out;flushIdb();emit();return true}catch(e){console.warn('[merge]',e);return false}}
+ function mergeBundle(b){let n=0;try{if(!b)return 0;(b.tournaments||[]).forEach(t=>{if(t&&t.g&&mergeRoomRec({g:t.g,me:t.me,myRole:t.myRole,roomCode:t.code,ts:t.ts}))n++});
+  (b.matchHistory||[]).forEach(m=>{if(m&&m.key&&!S.mh[m.key]){S.mh[m.key]=1;idbPut('matches',m).catch(()=>{});n++}});
+  const st=(b.profile&&b.profile.settings)||{};SET_KEYS.forEach(k=>{try{if(st[k]!=null&&!LSS.getItem(k))LSS.setItem(k,st[k])}catch(e){}});emit()}catch(e){console.warn('[mergeBundle]',e)}return n}
+ /* ---------- export / import (.json, optional passphrase encryption) ---------- */
+ const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)},unb64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};
+ async function kf(pass,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+ async function exportFile(){let pass='';try{pass=window.prompt('Optional: type a passphrase to encrypt this backup (leave empty for no encryption).','')||''}catch(e){}
+  const p=await IX.pack(await bundle());let out={v:2,app:'IPL2026',ts:Date.now(),enc:0,p};
+  if(pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await kf(pass,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(p)));out={v:2,app:'IPL2026',ts:Date.now(),enc:1,s:b64(salt),i:b64(iv),p:b64(ct)}}
+  const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='IPL2026-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);flash('💾 Backup file downloaded')}
+ async function importFile(file){try{const t=await file.text(),j=JSON.parse(t);if(!j||j.app!=='IPL2026'||!j.p)throw new Error('This is not an IPL 2026 save file.');let p=j.p;
+   if(j.enc){const pass=window.prompt('This backup is encrypted. Enter its passphrase:','');if(!pass)throw new Error('Passphrase required.');try{const k=await kf(pass,unb64(j.s));p=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(j.i)},k,unb64(j.p)))}catch(e){throw new Error('Wrong passphrase.')}}
+   const n=mergeBundle(await IX.unpack(p));flash('✅ Imported — '+n+' item(s) merged');try{rr()}catch(e){}return n}catch(e){S.err='';emit();window.alert('Import failed: '+((e&&e.message)||e));return -1}}
+ /* ---------- Firebase (Realtime Database REST + Identity Toolkit REST; no build tools) ---------- */
+ const fbOn=()=>{const c=(typeof CLOUD_CONFIG!=='undefined')?CLOUD_CONFIG:null;return !!(c&&c.apiKey&&c.databaseURL&&!/YOUR_|PASTE|XXXX/i.test(c.apiKey+c.databaseURL))};
+ const dbu=()=>String(CLOUD_CONFIG.databaseURL).replace(/\/+$/,'');
+ const fj=async(url,opt,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||15000);try{return await fetch(url,Object.assign({signal:c.signal},opt||{}))}finally{clearTimeout(t)}};
+ const fbEmail=u=>{u=String(u||'').trim().toLowerCase();return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)?u:(u.replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'player')+'@players.iplsim.app'};
+ async function fbAuth(mode,user,pw){const ep=mode==='up'?'accounts:signUp':'accounts:signInWithPassword';let r;try{r=await fj('https://identitytoolkit.googleapis.com/v1/'+ep+'?key='+encodeURIComponent(CLOUD_CONFIG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:fbEmail(user),password:pw,returnSecureToken:true})})}catch(e){throw new Error('Cloud is unreachable right now. Check your connection and try again.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok){const m=(j.error&&j.error.message)||'';throw new Error(/EMAIL_EXISTS/.test(m)?'That username/email is already registered. Try Login instead.':/EMAIL_NOT_FOUND|INVALID_LOGIN|INVALID_PASSWORD|INVALID_CREDENTIAL/.test(m)?'Wrong username/email or password.':/WEAK_PASSWORD/.test(m)?'Password must be at least 6 characters.':'Cloud sign-in failed: '+(m||r.status))}
+  return{uid:j.localId,rt:j.refreshToken,idt:j.idToken,exp:Date.now()+(parseInt(j.expiresIn,10)||3600)*1000}}
+ async function fbTok(a){const f=a.fb||(a.fb={});if(f.idt&&f.exp>Date.now()+60000)return f.idt;const r=await fj('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(CLOUD_CONFIG.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(f.rt)});if(!r.ok)throw new Error('Cloud session expired. Please log in again.');const j=await r.json();f.idt=j.id_token;f.rt=j.refresh_token||f.rt;f.exp=Date.now()+(parseInt(j.expires_in,10)||3600)*1000;try{LSS.setItem('ipl_acct',JSON.stringify(a))}catch(e){}return f.idt}
+ async function fbPull(a){const t=await fbTok(a),r=await fj(dbu()+'/users/'+a.fb.uid+'/save.json?auth='+encodeURIComponent(t));if(!r.ok)throw new Error('cloud '+r.status);const j=await r.json();if(!j||!j.p)return null;return await IX.unpack(j.p)}
+ async function cloudPush(a){try{const d=await fbPull(a);if(d)mergeBundle(d)}catch(e){if(/expired/i.test(String(e&&e.message)))throw e}
+  const t=await fbTok(a),b=await bundle(),body=JSON.stringify({v:2,ts:Date.now(),n:a.name||'',p:await IX.pack(b)}),r=await fj(dbu()+'/users/'+a.fb.uid+'/save.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body},40000);if(!r.ok)throw new Error('cloud '+r.status);
+  try{await fj(dbu()+'/users/'+a.fb.uid+'/profile.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify({name:a.name||''})})}catch(e){}}
+ async function fbName(fb){try{const r=await fj(dbu()+'/users/'+fb.uid+'/profile/name.json?auth='+encodeURIComponent(fb.idt));if(r.ok){const n=await r.json();if(n)return String(n)}}catch(e){}return ''}
+ async function fbVisits(first){if(first)await fj(dbu()+'/stats.json',{method:'PATCH',body:JSON.stringify({visits:{'.sv':{increment:1}}})},8000);const r=await fj(dbu()+'/stats/visits.json',{},8000);if(!r.ok)throw 0;const n=await r.json();return typeof n==='number'?n:null}
+ let pid=null;try{pid=sessionStorage.getItem('ipl_fbp')}catch(e){}if(!pid){pid=Math.random().toString(36).slice(2,12);try{sessionStorage.setItem('ipl_fbp',pid)}catch(e){}}
+ async function fbPresence(){try{const now=Date.now();await fj(dbu()+'/presence/'+pid+'.json',{method:'PUT',body:JSON.stringify({t:now})},6000);const r=await fj(dbu()+'/presence.json',{},6000);if(!r.ok)return;const o=await r.json()||{};let n=0;Object.keys(o).forEach(k=>{const t=o[k]&&o[k].t;if(t&&now-t<75000)n++;else if(t&&now-t>600000)fj(dbu()+'/presence/'+k+'.json',{method:'DELETE'},4000).catch(()=>{})});S.fbOnline=n;try{IX.emit()}catch(e){}}catch(e){}}
+ function startPresence(){if(!fbOn())return;fbPresence();setInterval(()=>{if(!document.hidden)fbPresence()},30000);window.addEventListener('pagehide',()=>{try{fetch(dbu()+'/presence/'+pid+'.json',{method:'DELETE',keepalive:true})}catch(e){}})}
+ /* ---------- cloud actions used by the header menu ---------- */
+ async function syncNow(){const a=IX.acct();if(!a){flash('Log in first to sync to the cloud');return}force();try{await IX.push(true);flash(IX.ST.state==='ok'?'☁️ Synced':'☁️ '+(IX.ST.msg||'Sync pending'))}catch(e){flash('⚠️ Sync failed')}}
+ async function restoreCloud(){const a=IX.acct();if(!a){flash('Log in first to restore from the cloud');return}try{const d=await IX.pull(a);if(!d){flash('No cloud save found yet');return}const n=IX.mergeIn(d);flash('☁️ Restored — '+n+' item(s) merged');try{rr()}catch(e){}}catch(e){flash('⚠️ Restore failed: '+((e&&e.message)||e),6000)}}
+ /* ---------- lifecycle ---------- */
+ let readyRes;const ready=new Promise(r=>{readyRes=r});
+ async function boot(){try{await open();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+   const rs=await idbAll('rooms');rs.forEach(r=>{if(r&&r.roomCode)S.mem[r.roomCode]=r});
+   try{(await idbAll('matches')).forEach(m=>{S.mh[m.key]=1})}catch(e){}
+   S.idbOk=true;S.err=''}catch(e){S.idbOk=false;S.err='IndexedDB unavailable — large saves may not persist. Use Export Save File.'}
+  readyRes();emit()}
+ const lsExtra=()=>{const o={};try{Object.values(S.mem).forEach(r=>{if(r&&r.g&&!LSS.getItem(SK+r.roomCode))o['ipl_saved_rooms_'+r.roomCode]=JSON.stringify(r)})}catch(e){}return o};
+ function extraRooms(o){Object.values(S.mem).forEach(r=>{if(!r||!r.g)return;const i=o.findIndex(x=>(x.roomCode||(x.g&&x.g.code))===r.roomCode);if(i<0)o.push(r);else if((r.ts||0)>(o[i].ts||0))o[i]=r})}
+ function delRoom(code){delete S.mem[code];idbDel('rooms',code).catch(()=>{});try{const ix=JSON.parse(LSS.getItem('ipl_sm_idx')||'{}');delete ix[code];LSS.setItem('ipl_sm_idx',JSON.stringify(ix))}catch(e){}}
+ function raw(code){const m=S.mem[code];let l=null;try{l=LSS.getItem(SK+code)}catch(e){}if(m&&m.g&&(!l||(m.ts||0)>=lsTs(l)))return JSON.stringify(m);return l}
+ function status(){if(S.err)return{k:'warn',msg:S.err};const a=IX.acct();if(a&&IX.ST.state==='ok')return{k:'cloud',msg:'Saved on this device and synced to your cloud account'};return{k:'saved',msg:'Saved on this device'+(S.lsTrim?' (full history in IndexedDB)':'')}}
+ try{document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(sched);force()}});window.addEventListener('pagehide',()=>{clearTimeout(sched);force()})}catch(e){}
+ setTimeout(boot,0);setTimeout(startPresence,1200);
+ setTimeout(()=>Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{},()=>{}),0);
+ return{S,subs,ready,prune,pruneLive,saveRoom,force,retry,onState,commitMatchRecord,buildRecord,bundle,mergeBundle,mergeRoomRec,exportFile,importFile,fbOn,fbAuth,fbName,fbPull,cloudPush,fbVisits,syncNow,restoreCloud,lsExtra,extraRooms,delRoom,raw,status,flash,get fbOnline(){return S.fbOnline}}
+})();
+window.SM=SM;
+function smRaw(code){try{return window.SM?SM.raw(code):localStorage.getItem(SK+code)}catch(e){return null}}
+function useSM(){const[,s]=React.useState(0);React.useEffect(()=>{const f=()=>s(x=>x+1);SM.subs.add(f);return()=>{SM.subs.delete(f)}},[]);IX.useX()}
+function SaveStatus(){useSM();const[open,setOpen]=React.useState(false),st=SM.status(),fl=SM.S.flash,cls=st.k==='warn'?'bg-red-900/80 text-red-200':st.k==='cloud'?'bg-sky-900/70 text-sky-300':'bg-emerald-900/70 text-emerald-300',lbl=fl||(st.k==='warn'?'⚠️ Save Warning':st.k==='cloud'?'☁️ Synced':'💾 Saved');
+ return<span className="relative inline-flex items-center gap-1"><button type="button" title={st.msg} onClick={()=>setOpen(!open)} className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold shrink-0 '+cls}>{lbl}</button>{st.k==='warn'&&<button type="button" onClick={()=>SM.retry()} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-red-600 text-white active:scale-95">Retry</button>}
+  {open&&<><div className="fixed inset-0 z-[70]" onClick={()=>setOpen(false)}/><div className="fixed left-2 top-14 z-[71] w-64 max-w-[90vw] rounded-xl bg-slate-900 p-3 space-y-2 shadow-2xl text-xs" style={{border:'2px solid var(--acc)'}}><div className="font-bold text-amber-300">💾 Save & Backup</div><div className="text-slate-300">{st.msg}</div><div className="text-slate-400">Rooms stored: {Object.keys(SM.S.mem).length} · Match records: {Object.keys(SM.S.mh).length}</div>
+   <button type="button" className="w-full rounded bg-slate-700 py-1.5 font-bold" onClick={()=>{SM.force();setOpen(false)}}>💾 Save now</button><button type="button" className="w-full rounded bg-indigo-700 py-1.5 font-bold" onClick={()=>{setOpen(false);SM.exportFile()}}>⬇️ Export Save File (.json)</button>
+   <label className="block w-full rounded bg-teal-700 py-1.5 text-center font-bold cursor-pointer">⬆️ Import Save File<input type="file" accept="application/json,.json" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setOpen(false);if(f)SM.importFile(f)}}/></label></div></>}</span>}
+function AccountChip(){useSM();const[open,setOpen]=React.useState(false),[auth,setAuth]=React.useState(false),a=IX.acct();
+ const item=(l,f,c)=><button type="button" className={'w-full text-left rounded px-3 py-2 font-bold text-white active:scale-95 '+(c||'bg-slate-700')} onClick={()=>{setOpen(false);f()}}>{l}</button>;
+ return<span className="relative inline-flex items-center">{a?<button type="button" onClick={()=>setOpen(!open)} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-700 text-white max-w-[170px] truncate">👤 {a.name||a.user||'Player'} ☁️</button>:<button type="button" onClick={()=>setAuth(true)} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-600 text-white">👤 Sign Up / Login</button>}
+  {open&&<><div className="fixed inset-0 z-[70]" onClick={()=>setOpen(false)}/><div className="fixed right-2 top-14 z-[71] w-64 max-w-[90vw] rounded-xl bg-slate-900 p-2 space-y-1 shadow-2xl text-sm" style={{border:'2px solid var(--acc)'}}>
+   {item('☁️ Sync Now',()=>SM.syncNow(),'bg-sky-700')}{item('⬇️ Restore from Cloud',()=>SM.restoreCloud())}{item('📤 Export Save File (.json)',()=>SM.exportFile())}
+   <label className="block w-full rounded bg-slate-700 px-3 py-2 font-bold text-white cursor-pointer">📥 Import Save File<input type="file" accept="application/json,.json" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setOpen(false);if(f)SM.importFile(f)}}/></label>
+   {item('🔑 Copy Cloud Sync ID',()=>{try{const k=IX.syncKey?IX.syncKey():'';if(k){navigator.clipboard.writeText(k);SM.flash('🔑 Sync ID copied')}else SM.flash('Sync once first')}catch(e){}})}
+   {item('🚪 Log Out',()=>{if(window.confirm('Log out? Your progress stays on this device.'))IX.logout()},'bg-red-800')}</div></>}
+  {auth&&<IX.AuthModal close={()=>setAuth(false)}/>}</span>}
+function VisitsTag(){IX.useX();const v=IX.M.visits;return<span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-slate-800 text-amber-300 shrink-0">👁️ {typeof v==='number'?v.toLocaleString():'—'} Total Visits</span>}
+
 function OnlineTag(){return IX.OnlineTag()}
 function HomeMeta(){return IX.HomeMeta()}
 function FooterVisits(){return IX.FooterVisits()}
