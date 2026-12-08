@@ -265,7 +265,14 @@ function rsTrim(g,T,ids){const C=RS(g);let sum=0;const out=[];for(const i of(ids
 let STK=[];const STKP=new Set(['ptr','ret','mret','apv','au','qtr','lead','mode','fix']);
 const PHN={lobby:'Lobby',ptr:'Pre-Auction Trade',ret:'Retention / RTM Setup',mret:'Retention / RTM Setup',apv:'Auction Sets Preview',au:'Live Auction',qtr:'Post-Auction Trade',lead:'Captain (C) & VC Selection',mode:'Match Mode Selection',fix:'Fixture Generation / Editor',hub:'Tournament Lobby',lg:'Tournament Lobby'};
 const phName=p=>PHN[p]||String(p);
-function stkPush(ph,snap){STK.push({ph,snap,t:Date.now()});if(STK.length>14)STK.shift()}
+let RETMEM=null;const RETKEY='ipl_ret_snap';
+function stkPush(ph,snap){if(ph==='ret'||ph==='mret'){RETMEM=snap;try{localStorage.setItem(RETKEY,snap)}catch(e){}}STK.push({ph,snap,t:Date.now()});if(STK.length>14)STK.shift()}
+/* v1.3.3 Host-only "Go Back to Retention" from the Auction Sets Preview: finds the saved Retention / RTM stage snapshot of this auction */
+function retSnapGet(g){try{if(!g||g.cf)return null;const ok=o=>o&&(o.ph==='ret'||o.ph==='mret')&&o.code===g.code&&(o.season||2026)===(g.season||2026)&&!(o.ph==='ret'&&o.rl!=null&&+o.rl===0)&&!(o.ph==='mret'&&o.sr&&o.sr.fmt==='mega'&&+o.sr.mr===0);
+ for(let k=STK.length-1;k>=0;k--){const e=STK[k];if(e&&(e.ph==='ret'||e.ph==='mret')){try{const o=JSON.parse(e.snap);if(ok(o))return{o,k}}catch(x){}}}
+ let s=RETMEM;if(!s){try{s=localStorage.getItem(RETKEY)}catch(x){}}
+ if(s){const o=JSON.parse(s);if(ok(o))return{o,k:-1}}}catch(e){}return null}
+function apvBackToRet(){if(!HOST||!G||G.ph!=='apv')return;if(!retSnapGet(G)){alert('The Retention / RTM stage is not available for this auction (retentions were skipped, or the room was restored after a refresh), so there is nothing to go back to.');return}if(confirm('Go back to Retention / RTM Setup?\n\nAll retentions and purses are kept and every player returns to the Retention screen. Any changes made to the auction sets will be reset.'))dispatch({k:'apvret'})}
 function canGoBack(){try{if(!HOST||!G)return false;if(toSetup())return true;if(!STK.length)return false;if(G.ph==='done'||G.ph==='lobby')return false;if((G.ph==='hub'||G.ph==='lg')&&((G.ms||[]).length||(G.dn||[]).length||(G.fi||0)>0))return false;return true}catch(e){return false}}
 function hostGoBack(){if(toSetup()){if(confirm('Go back to Season Auction Setup? This whole auction, including sales and retentions, will be undone.'))dispatch({k:'back',setup:1});return}const s0=STK[STK.length-1];if(!s0)return;if(!confirm('Go back to '+phName(s0.ph)+'? Changes made in the current stage will be reverted.'))return;dispatch({k:'back'})}
 function apvBuild(ids){const D=[['mq','⭐ Marquee'],['bat','🏏 Batters'],['wk','🧤 Wicketkeepers'],['ar','⚡ All-Rounders'],['fast','🔥 Fast Bowlers'],['spin','🌀 Spin Bowlers'],['unc','🌱 Uncapped / Emerging']],S={};D.forEach(([id,n])=>{S[id]={id,n,ids:[]}});
@@ -964,6 +971,10 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  case'back':{if(a.src)break;if((g.ph==='hub'||g.ph==='lg')&&((g.ms||[]).length||(g.dn||[]).length||(g.fi||0)>0))break;let s0=null,o=null;if(a.setup){o=setupSnap(g);if(o)STK.length=0}else while(STK.length){s0=STK.pop();try{o=JSON.parse(s0.snap)}catch(e){o=null;continue}if(o&&((o.ph==='ret'&&o.rl!=null&&+o.rl===0)||(o.ph==='mret'&&o.sr&&o.sr.fmt==='mega'&&+o.sr.mr===0))){o=null;continue}break}
   if(!o)break;const keep={};['code','rev','oh','mhid','rly','pub','npcOk','npcEnabled','lv','cq','n','at','nm','rn'].forEach(k=>{if(k in g)keep[k]=g[k]});const hb={};Object.keys(g.teams||{}).forEach(t=>{const T=g.teams[t];if(T)hb[t]={h:T.h,pid:T.pid,u:T.u,isPaused:T.isPaused,isSpectator:T.isSpectator}});
   Object.keys(g).forEach(k=>{delete g[k]});Object.assign(g,o,keep);Object.keys(hb).forEach(t=>{if(g.teams&&g.teams[t])Object.assign(g.teams[t],hb[t])});mxApplyRup(g);break}
+ case'apvret':{if(a.src||g.ph!=='apv')break;const rr0=retSnapGet(g);if(!rr0)break;const o=rr0.o;if(rr0.k>=0)STK.length=rr0.k;
+  const keep={};['code','rev','oh','mhid','rly','pub','npcOk','npcEnabled','lv','cq','n','at','nm','rn','pc','pn','cp'].forEach(k=>{if(k in g)keep[k]=g[k]});const hb={};Object.keys(g.teams||{}).forEach(t=>{const T=g.teams[t];if(T)hb[t]={h:T.h,pid:T.pid,u:T.u,isPaused:T.isPaused,isSpectator:T.isSpectator}});
+  Object.keys(g).forEach(k=>{delete g[k]});Object.assign(g,o,keep);Object.keys(hb).forEach(t=>{if(g.teams&&g.teams[t])Object.assign(g.teams[t],hb[t])});
+  AT(g).forEach(t=>{const T=g.teams[t];if(T)T.ok=0});g.rbk=g.season+':'+g.ph;mxApplyRup(g);break}
  case'au':startAu(g);break;
  case'pool':if(g.ph==='lobby'){g.pool=a.p;g.pn=null;g.pc=null}break;
  case'pcset':{if(a.src||!['lobby','ret','mret','ptr','apv'].includes(g.ph))break;const n=pcN(a.n);g.pc=n;g.pn=null;g.cp=[];if(g.ph==='apv'&&g.apv&&g.au)pcRebuild(g,n);break}
@@ -1148,7 +1159,7 @@ const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)retu
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
 function isMainHost(g=G){return !!(HOST&&isMainDevice(g))}
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['pcset','HOST_RATINGS_UPDATED','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fmove','fset']);
+const HOSTPOWER=new Set(['pcset','HOST_RATINGS_UPDATED','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fmove','fset']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -1547,7 +1558,7 @@ let HV_T=0;
 function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc()}catch(e){}rr();if(!HV_T)HV_T=setTimeout(()=>{HV_T=0;pubHeavy();rr()},300)}
 const dispatch=a=>{
  if(!a?.src&&GATEK.includes(a?.k)&&ME&&(G?.teams?.[ME]?.isPaused||G?.teams?.[ME]?.isSpectator))return;
- if(HOST){let sn=null;const b4=G.ph;try{if(a.k!=='back'&&STKP.has(b4)&&(b4!=='au'||a.k==='skip'||a.k==='autofill'))sn=JSON.stringify(G)}catch(e){}try{apply(G,a);G.rev=(G.rev||0)+1}catch(e){console.error(e)}try{if(a.k!=='back'&&G.ph!==b4){if(sn&&STKP.has(b4))stkPush(b4,sn);else if(!STKP.has(b4))STK=[]}}catch(e){}pubFast()}
+ if(HOST){let sn=null;const b4=G.ph;try{if(a.k!=='back'&&a.k!=='apvret'&&STKP.has(b4)&&(b4!=='au'||a.k==='skip'||a.k==='autofill'))sn=JSON.stringify(G)}catch(e){}try{apply(G,a);G.rev=(G.rev||0)+1}catch(e){console.error(e)}try{if(a.k!=='back'&&a.k!=='apvret'&&G.ph!==b4){if(sn&&STKP.has(b4))stkPush(b4,sn);else if(!STKP.has(b4))STK=[]}}catch(e){}pubFast()}
  else if(CONN&&CONN.open){try{CONN.send(a)}catch(e){queueOut(a)}}
  else{queueOut(a);if(G&&!LOST_T&&!LOST)markLost(G.code);if(G&&!HOST)setTimeout(()=>retry(G.code),0)}};
 function tick(){if(TK)return;TK=1;
@@ -1906,7 +1917,7 @@ function SetsPreview({g}){const[q,setQ]=useState(''),[op,setOp]=useState({}),A=g
    <span className="flex-1 min-w-0 truncate font-bold">{p.n}{p.o==='O'?' ✈️':''}</span><span className="text-slate-400 shrink-0">{rl(i)} {p.b}/{p.w}</span>
    {H&&<><button className="px-1" disabled={ix===0} onClick={()=>d({k:'apvpm',s:s.id,i,d:-1})}>⬆️</button><button className="px-1" disabled={ix===s.ids.length-1} onClick={()=>d({k:'apvpm',s:s.id,i,d:1})}>⬇️</button>
    <select value="" onChange={e=>{if(e.target.value)d({k:'apvto',i,to:e.target.value})}} className="bg-slate-700 rounded text-[10px] w-14"><option value="">Move to Set ▾</option>{A.sets.filter(x=>x.id!==s.id).map(x=><option key={x.id} value={x.id} disabled={x.ids.length>=apvMax(A)}>{x.n} ({x.ids.length}/{apvMax(A)})</option>)}</select></>}</div>})}</div>})}
- {H?<div className="sticky bottom-0 rounded-xl p-2 space-y-2 border" style={{background:'var(--bg1)',borderColor:'var(--acc)'}}><Btn c="bg-emerald-600 w-full" disabled={!sel&&tot>0} onClick={()=>d({k:'apvgo'})}>{tot===0?'▶️ Start / Continue (0 players · keep current squads)':'▶️ Start / Continue Auction ('+sel+' players · '+ns+' sets)'}</Btn><SkipBtns/></div>:<p className="text-center text-sm text-slate-400">Waiting for the host to start the auction…</p>}</div>}
+ {H?<div className="sticky bottom-0 rounded-xl p-2 space-y-2 border" style={{background:'var(--bg1)',borderColor:'var(--acc)'}}><div className="flex flex-wrap gap-2"><Btn c="bg-emerald-600 flex-1 min-w-[55%]" disabled={!sel&&tot>0} onClick={()=>d({k:'apvgo'})}>{tot===0?'▶️ Start / Continue (0 players · keep current squads)':'▶️ Start / Continue Auction ('+sel+' players · '+ns+' sets)'}</Btn><Btn c="bg-amber-600 flex-1 min-w-[35%]" onClick={apvBackToRet}>↩️ Go Back to Retention</Btn></div><SkipBtns/></div>:<p className="text-center text-sm text-slate-400">Waiting for the host to start the auction…</p>}</div>}
 
 function TradeWin({g,me}){const T=g.tr,[pt,setPt]=useState(''),[ty,setTy]=useState('swap'),[mg,setMg]=useState([]),[tg,setTg]=useState(''),[xc,setXc]=useState('');if(!T)return<div className="p-6 text-center">Loading trade window…</div>;
  const ts=AT(g),M=me&&g.teams[me],ot=ts.filter(t=>t!==me),P2=ot.includes(pt)?pt:ot[0],mine=M?M.sq.filter(i=>i<1000).sort((a,b)=>v(b)-v(a)):[],th=P2?g.teams[P2].sq.filter(i=>i<1000).sort((a,b)=>v(b)-v(a)):[];
@@ -1960,7 +1971,7 @@ function App(){
  useEffect(()=>{setFx(null)},[G&&G.ph]);
  useEffect(()=>{mxBallUnlock()},[M&&M.pd,M&&M.ins&&M.ins[M.inn]&&M.ins[M.inn].b,M&&M.inn,M&&M.done]);
  const ek=M?(M.done?'E':M.inn)+M.id:'';
- const MY=G&&G.ms&&ME?G.ms.find(x=>!x.done&&(x.a===ME||x.b===ME)):null;useEffect(()=>{if(MY)setVm(MY.id)},[MY&&MY.id]);useEffect(()=>{if(!G)setVm(null)},[!G]);useEffect(()=>{if(vm&&G&&!M)setVm(null)},[vm,!!M,G&&G.rev]);useEffect(()=>{window.__mxNavHub=()=>{try{setVm(null);setMd(null);setPgS('hub');try{sessionStorage.setItem('ipl_pg','hub')}catch(e){}}catch(e){}};return()=>{delete window.__mxNavHub}},[]);useEffect(()=>{setRs([])},[G&&G.ph]);
+ const MY=G&&G.ms&&ME?G.ms.find(x=>!x.done&&(x.a===ME||x.b===ME)):null;useEffect(()=>{if(MY)setVm(MY.id)},[MY&&MY.id]);useEffect(()=>{if(!G)setVm(null)},[!G]);useEffect(()=>{if(vm&&G&&!M)setVm(null)},[vm,!!M,G&&G.rev]);useEffect(()=>{window.__mxNavHub=()=>{try{setVm(null);setMd(null);setPgS('hub');try{sessionStorage.setItem('ipl_pg','hub')}catch(e){}}catch(e){}};return()=>{delete window.__mxNavHub}},[]);useEffect(()=>{let init=[];try{if(G&&G.rbk&&G.rbk===(G.season+':'+G.ph)&&(G.ph==='ret'||G.ph==='mret')&&ME&&G.teams[ME]){const T=G.teams[ME],rt=(T.rt||[]).filter(i=>i<1000);if(G.ph==='ret')init=rt.filter(i=>P[i]?.t===ME);else if(G.sr&&G.sr.fmt==='mini')init=[...(T.sq||[])].filter(i=>i<1000&&!rt.includes(i));else init=rt}}catch(e){init=[]}setRs(init)},[G&&G.ph]);
  useEffect(()=>{if(G&&M&&M.ins[0]&&(M.done||M.inn==1)&&ME&&(M.a===ME||M.b===ME))setMd('sc')},[ek]);
  useEffect(()=>{setXs(null);setOps(null)},[ek]);
  useEffect(()=>{document.documentElement.dataset.theme=th;try{localStorage.setItem('ipl_th',th)}catch(e){}},[th]);
