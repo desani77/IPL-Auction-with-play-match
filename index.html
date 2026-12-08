@@ -272,7 +272,32 @@ function retSnapGet(g){try{if(!g||g.cf)return null;const ok=o=>o&&(o.ph==='ret'|
  for(let k=STK.length-1;k>=0;k--){const e=STK[k];if(e&&(e.ph==='ret'||e.ph==='mret')){try{const o=JSON.parse(e.snap);if(ok(o))return{o,k}}catch(x){}}}
  let s=RETMEM;if(!s){try{s=localStorage.getItem(RETKEY)}catch(x){}}
  if(s){const o=JSON.parse(s);if(ok(o))return{o,k:-1}}}catch(e){}return null}
-function apvBackToRet(){if(!HOST||!G||G.ph!=='apv')return;if(!retSnapGet(G)){alert('The Retention / RTM stage is not available for this auction (retentions were skipped, or the room was restored after a refresh), so there is nothing to go back to.');return}if(confirm('Go back to Retention / RTM Setup?\n\nAll retentions and purses are kept and every player returns to the Retention screen. Any changes made to the auction sets will be reset.'))dispatch({k:'apvret'})}
+/* v1.3.4 FORCE-OPEN RETENTION: when no saved Retention snapshot exists (refresh / restored room / skipped retentions) rebuild the Retention / RTM setup state from the room's current teams */
+function retForce(g){try{
+ const ts=AT(g),isM=!!(g.sr&&typeof g.sr==='object');
+ if(isM){
+  const R=g.sr,prev=g.prev||{};if(!(+R.mr>0))R.mr=6;
+  ts.forEach(t=>{const T=g.teams[t];if(!T)return;
+   const fake=(T.sq||[]).filter(i=>i>=1000),kept=[...(T.rt&&T.rt.length?T.rt:(T.sq||[]))].filter(i=>i<1000);
+   const cost=kept.reduce((s,i)=>s+prT(T,i),0),rel=Object.keys(prev).map(Number).filter(i=>prev[i]===t&&!kept.includes(i)&&i<1000);
+   T.sq=[...new Set([...kept,...rel,...fake])];
+   T.purse=Math.max(0,+((+T.purse||0)+cost-(+R.top||0)).toFixed(2));   /* mrCalc re-adds the top-up, so the menu shows the same purse as before */
+   T.rt=kept;T.ok=0});
+  g.ph='mret';delete g.prev;
+ }else{
+  if(g.rl==null||!isFinite(+g.rl))g.rl=5;else if(Number(g.rl)===0)g.rl=6;
+  const C=RS(g);
+  ts.forEach(t=>{const T=g.teams[t];if(!T)return;
+   const kept=(T.rt&&T.rt.length?T.rt:(T.sq||[])).filter(i=>i<1000&&P[i]&&!P[i].x),cost=kept.reduce((s,i,k)=>s+(T.pr&&T.pr[i]!=null?+T.pr[i]:(C[k]!=null?C[k]:0)),0);
+   T.purse=Math.max(0,+((+T.purse||0)+cost).toFixed(2));   /* purse before retentions = purse now + retained cost */
+   T.sq=[];T.pr={};T.rt=kept.filter(i=>P[i]?.t===t);T.ok=0});
+  g.ph='ret';
+ }
+ delete g.au;delete g.apv;g.rt=null;
+ try{window.currentStage='retention'}catch(e){}
+ g.rbk=g.season+':'+g.ph;mxApplyRup(g);
+}catch(e){console.error('[retForce]',e)}}
+function apvBackToRet(){if(!HOST||!G||G.ph!=='apv')return;if(confirm('Go back to Retention / RTM Setup?\n\nAll retentions and purses are kept and every player returns to the Retention screen. Any changes made to the auction sets will be reset.'))dispatch({k:'apvret'})}
 function canGoBack(){try{if(!HOST||!G)return false;if(toSetup())return true;if(!STK.length)return false;if(G.ph==='done'||G.ph==='lobby')return false;if((G.ph==='hub'||G.ph==='lg')&&((G.ms||[]).length||(G.dn||[]).length||(G.fi||0)>0))return false;return true}catch(e){return false}}
 function hostGoBack(){if(toSetup()){if(confirm('Go back to Season Auction Setup? This whole auction, including sales and retentions, will be undone.'))dispatch({k:'back',setup:1});return}const s0=STK[STK.length-1];if(!s0)return;if(!confirm('Go back to '+phName(s0.ph)+'? Changes made in the current stage will be reverted.'))return;dispatch({k:'back'})}
 function apvBuild(ids){const D=[['mq','⭐ Marquee'],['bat','🏏 Batters'],['wk','🧤 Wicketkeepers'],['ar','⚡ All-Rounders'],['fast','🔥 Fast Bowlers'],['spin','🌀 Spin Bowlers'],['unc','🌱 Uncapped / Emerging']],S={};D.forEach(([id,n])=>{S[id]={id,n,ids:[]}});
@@ -971,7 +996,7 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  case'back':{if(a.src)break;if((g.ph==='hub'||g.ph==='lg')&&((g.ms||[]).length||(g.dn||[]).length||(g.fi||0)>0))break;let s0=null,o=null;if(a.setup){o=setupSnap(g);if(o)STK.length=0}else while(STK.length){s0=STK.pop();try{o=JSON.parse(s0.snap)}catch(e){o=null;continue}if(o&&((o.ph==='ret'&&o.rl!=null&&+o.rl===0)||(o.ph==='mret'&&o.sr&&o.sr.fmt==='mega'&&+o.sr.mr===0))){o=null;continue}break}
   if(!o)break;const keep={};['code','rev','oh','mhid','rly','pub','npcOk','npcEnabled','lv','cq','n','at','nm','rn'].forEach(k=>{if(k in g)keep[k]=g[k]});const hb={};Object.keys(g.teams||{}).forEach(t=>{const T=g.teams[t];if(T)hb[t]={h:T.h,pid:T.pid,u:T.u,isPaused:T.isPaused,isSpectator:T.isSpectator}});
   Object.keys(g).forEach(k=>{delete g[k]});Object.assign(g,o,keep);Object.keys(hb).forEach(t=>{if(g.teams&&g.teams[t])Object.assign(g.teams[t],hb[t])});mxApplyRup(g);break}
- case'apvret':{if(a.src||g.ph!=='apv')break;const rr0=retSnapGet(g);if(!rr0)break;const o=rr0.o;if(rr0.k>=0)STK.length=rr0.k;
+ case'apvret':{if(a.src||g.ph!=='apv')break;const rr0=retSnapGet(g);if(!rr0){retForce(g);break}const o=rr0.o;if(rr0.k>=0)STK.length=rr0.k;
   const keep={};['code','rev','oh','mhid','rly','pub','npcOk','npcEnabled','lv','cq','n','at','nm','rn','pc','pn','cp'].forEach(k=>{if(k in g)keep[k]=g[k]});const hb={};Object.keys(g.teams||{}).forEach(t=>{const T=g.teams[t];if(T)hb[t]={h:T.h,pid:T.pid,u:T.u,isPaused:T.isPaused,isSpectator:T.isSpectator}});
   Object.keys(g).forEach(k=>{delete g[k]});Object.assign(g,o,keep);Object.keys(hb).forEach(t=>{if(g.teams&&g.teams[t])Object.assign(g.teams[t],hb[t])});
   AT(g).forEach(t=>{const T=g.teams[t];if(T)T.ok=0});g.rbk=g.season+':'+g.ph;mxApplyRup(g);break}
