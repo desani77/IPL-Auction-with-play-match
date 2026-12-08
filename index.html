@@ -244,6 +244,9 @@ const WKS=new Set(['Phil Salt','Jitesh Sharma','Jordan Cox','Jos Buttler','Kumar
   if(r==='BOWL'||r==='AR'){if(R()<.35)SP.add(n)}if(r==='WK')WKS.add(n);
   out.push({n,b,w,o:ov?'O':'I',t:'UNS',k:0,r,gen:1,captaincy:10+Math.floor(R()*6)})}
  out.forEach(p=>P.push(p))}catch(e){console.error('[gen-fill]',e)}})();
+/* v1.3.5 BASE_PLAYERS_MASTER: read-only snapshot of the original pre-uploaded ratings. It is never mutated; every room evolves its OWN ratings in its own state (g.rup) */
+const BASE_PLAYERS_MASTER=Object.freeze(P.map(q=>Object.freeze({...q})));
+const baseRating=i=>{const m=BASE_PLAYERS_MASTER[i];return m?[m.b,m.w]:null};
 const rl=i=>{const p=pl(i);return p.r?p.r:WKS.has(p.n)?'WK':p.b-p.w>=30?'BAT':p.w-p.b>=30?'BOWL':'AR'};
 const grp=i=>{const r=rl(i);return r==='BAT'||r==='WK'?0:r==='AR'?1:2};
 function autoXI(sq){const by=(r,f)=>sq.filter(i=>rl(i)===r).sort((a,b)=>f(b)-f(a));let ids=[],o=0;const add=i=>{if(ids.includes(i)||(pl(i).o==='O'&&o>=4))return 0;ids.push(i);if(pl(i).o==='O')o++;return 1};const take=(l,n)=>{let c=0;l.forEach(i=>{if(c<n&&add(i))c++})};const sp=i=>SP.has(pl(i).n);
@@ -918,37 +921,14 @@ function MedPanel({g,me}){const[out,setOut]=useState(null),[inn,setInn]=useState
  {hurt.map(i=><div key={i} className="rounded-xl p-2 bg-slate-800 text-white flex flex-wrap items-center gap-2"><b className="flex-1">{pl(i).n} · {medTag(medOf(g,i))} · {medOf(g,i).n}</b>{medOf(g,i).t>=3&&(req.some(r=>r.out===i)?<span>⏳ Awaiting host</span>:<Btn c="bg-sky-700 text-xs" onClick={()=>{setOut(i);setInn('')}}>🚑 Request Replacement</Btn>)}</div>)}
  {out!=null&&hurt.includes(out)&&<div className="rounded-xl p-2 bg-slate-800 text-white space-y-2"><p className="text-xs">{pl(out).n} will be out for the rest of this season once replaced.</p><select value={inn} onChange={e=>setInn(e.target.value)} className="w-full bg-slate-700 rounded p-2"><option value="">Unsold pool ({pool.length} eligible)</option>{pool.map(i=><option key={i} value={i}>{pl(i).n} · {rl(i)} {pl(i).b}/{pl(i).w}{pl(i).o==='O'?' ✈️':''} · ₹{repPrice(i).toFixed(2)} Cr</option>)}</select><Btn c="bg-emerald-600 w-full" disabled={inn===''} onClick={()=>{dispatch({k:'INJURY_REPLACEMENT_REQUEST',t:me,out,in:+inn});setOut(null)}}>📩 Send Replacement Request to Host</Btn></div>}
  {(g.mlog||[]).length>0&&<details className="rounded-xl p-2 bg-slate-800 text-white"><summary>📋 Completed Transfers / Medical Log</summary>{g.mlog.map((s,k)=><div key={k} className="text-xs">{s}</div>)}</details>}</div>}
-/* ===== HOST RATING EDITOR ===== */
-const RM_KEY='ipl_rating_master';let CBASE=null;
-const rmLoad=()=>{try{return JSON.parse(localStorage.getItem(RM_KEY))||{}}catch(e){return{}}};
+/* ===== ROOM-ISOLATED RATINGS (v1.3.5) ===== */
+/* The Player Rating Editor and the global 'ipl_rating_master' localStorage master were removed: ratings come only from BASE_PLAYERS_MASTER + this room's own g.rup. */
+let CBASE=null;
 const clamp99=x=>Math.max(1,Math.min(99,Math.round(+x)||1));
-function rmSet(g,i,e,ts){(g.rup=g.rup||{})[i]=[e[0],e[1]];(g.rcap=g.rcap||{})[i]=e[2];(g.medit=g.medit||{})[i]=ts}
-/* newer master edits flow into a hosted room once, so later season progression is not overwritten */
-function rmMerge(g){const M=rmLoad();for(const i in M){const e=M[i];if(P[i]&&P[i].n===e[4]&&!((g.medit||{})[i]>=e[3]))rmSet(g,i,e,e[3])}}
-const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=P.map(q=>q.captaincy);else CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=c});if(g&&HOST)rmMerge(g);redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=c})};
-function ratingsUpdate(g,edits){const ts=Date.now();Object.entries(edits||{}).forEach(([i,e])=>{if(P[i]&&Array.isArray(e))rmSet(g,i,e.slice(0,3).map(clamp99),ts)});mxApplyRup(g)}
-function rmNow(g,i){const M=rmLoad()[i],b=(RBASE&&RBASE[i])||[P[i].b,P[i].w],c=(CBASE&&CBASE[i])??P[i].captaincy;if(!g)return M?M.slice(0,3):[b[0],b[1],c];const u=(g.rup||{})[i]||b;return[u[0],u[1],(g.rcap||{})[i]??c]}
-function RatingEditor(){const[open,setOpen]=useState(false),[q,setQ]=useState(''),[role,setRole]=useState('All'),[mine,setMine]=useState(false),[d,setD]=useState({}),[msg,setMsg]=useState('');
- const g=typeof G!=='undefined'&&G&&G.teams?G:null;if(g&&!HOST)return null;
- const team={};if(g)Object.entries(g.teams).forEach(([t,T])=>(T.sq||[]).forEach(i=>{team[i]=t}));
- const s=q.trim().toLowerCase(),list=!open?[]:P.map((p,i)=>i).filter(i=>{const p=P[i];if(p.gone||(p.x&&team[i]==null))return false;if(mine&&team[i]==null)return false;if(role!=='All'&&rl(i)!==role)return false;const t=team[i]||p.t||'';return!s||p.n.toLowerCase().includes(s)||t.toLowerCase().includes(s)||(!!team[i]&&String(TDn(t)).toLowerCase().includes(s))});
- const val=i=>d[i]||rmNow(g,i),put=(i,k,x)=>{const e=[...val(i)];e[k]=x;setD({...d,[i]:e});setMsg('')};
- const save=()=>{const M=rmLoad(),edits={},ts=Date.now();Object.entries(d).forEach(([i,e])=>{const c=e.map(clamp99),n=P[i].n;P.forEach((p,j)=>{if(p.n===n){edits[j]=c;M[j]=[...c,ts,n]}})});
-  try{localStorage.setItem(RM_KEY,JSON.stringify(M))}catch(e){setMsg('Could not save on this device');return}
-  if(g)dispatch({k:'HOST_RATINGS_UPDATED',edits});setD({});setMsg('Saved ✅')};
- return<div className="text-center my-1"><Btn c="bg-amber-600 text-white text-sm" onClick={()=>setOpen(true)}>⚙️ Edit Player Ratings</Btn>
- {open&&ReactDOM.createPortal(<div className="fixed inset-0 overflow-y-auto p-3" style={{zIndex:9999,background:'rgba(0,0,0,.85)'}}><div className="max-w-md mx-auto rounded-xl p-3 space-y-2 bg-slate-900 text-white text-sm">
-  <div className="flex justify-between items-center"><b>⚙️ Edit Player Ratings</b><Btn c="bg-slate-700" onClick={()=>{setOpen(false);setD({})}}>✕ Close</Btn></div>
-  <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search player or team" className="w-full bg-slate-700 rounded p-2"/>
-  <div className="flex flex-wrap gap-1">{['All','BAT','WK','AR','BOWL'].map(r=><Btn key={r} c={(role===r?'bg-amber-600':'bg-slate-700')+' text-xs'} onClick={()=>setRole(r)}>{r}</Btn>)}</div>
-  {g&&<label className="flex gap-2"><input type="checkbox" checked={mine} onChange={e=>setMine(e.target.checked)}/>Current Room Squads Only</label>}
-  <Btn c="bg-emerald-600 w-full" disabled={!Object.keys(d).length} onClick={save}>💾 Save & Apply Ratings ({Object.keys(d).length})</Btn>{msg&&<p>{msg}</p>}
-  {list.slice(0,40).map(i=><div key={i} className="rounded bg-slate-800 p-2"><b>{P[i].n}</b> <span className="text-xs text-slate-400">{rl(i)} · {team[i]||P[i].t}</span><div className="grid grid-cols-3 gap-1">{['Bat','Bowl','Cap'].map((l,k)=><div key={l} className="text-xs">{l}<div className="flex"><button className="px-2 bg-slate-700 rounded" onClick={()=>put(i,k,clamp99(val(i)[k]-1))}>-1</button><input type="number" min="1" max="99" value={val(i)[k]} onChange={e=>put(i,k,e.target.value)} onBlur={e=>d[i]&&put(i,k,clamp99(e.target.value))} className="w-full min-w-0 text-center bg-slate-700"/><button className="px-2 bg-slate-700 rounded" onClick={()=>put(i,k,clamp99(+val(i)[k]+1))}>+1</button></div></div>)}</div></div>)}
-  {list.length>40&&<p className="text-xs text-slate-400">Showing 40 of {list.length}. Search to narrow.</p>}
- </div></div>,document.body)}</div>}
+const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=BASE_PLAYERS_MASTER.map(q=>q.captaincy);CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=c});redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=c})};
 function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  try{if(a&&HOSTPOWER.has(a.k)){if(!a.src){if(HOST&&!isMainDevice(g))return}else if(isMainSrc(g,a.src)){a={...a,src:undefined}}}}catch(e){}try{if(GATEK.includes(a?.k)){const hid=a.src||(typeof PEER!=='undefined'&&PEER?.id)||null,tt=hid&&ATALL(g).find(t=>g.teams?.[t]?.h===hid),T0=tt&&g.teams[tt];if(T0&&(T0.isSpectator||T0.isPaused))return}}catch(e){}const m=fm(g,a.mid);if(m&&m.op&&!m.op.go&&['dl','run','bowl','over'].includes(a.k))return;
- if(a.k==='HOST_RATINGS_UPDATED'){if(!a.src)ratingsUpdate(g,a.edits);return}
+ if(a.k==='HOST_RATINGS_UPDATED')return;
  if(a.k==='expand'){if(!a.src)expandDo(g,a.ids,a.max);return}
  if(['injset','INJURY_REPLACEMENT_REQUEST','rdec'].includes(a.k)){medAct(g,a);return}
  switch(a.k){
@@ -1135,8 +1115,7 @@ function mxArchiveSeason(g){try{
  if(k>=0)R.seasonHistoryRecords[k]=ent;else R.seasonHistoryRecords.push(ent);
  R.seasonHistoryRecords.sort((a,b)=>a.s-b.s)}catch(e){console.error('[archive]',e)}}
 /* ===== Season-end rating upgrades ===== */
-let RBASE=null;
-function mxApplyRup(g){try{if(!RBASE)RBASE=P.map(q=>[q.b,q.w]);else RBASE.forEach((x,i)=>{if(P[i]){P[i].b=x[0];P[i].w=x[1]}});const u=g&&g.rup;if(!u)return;for(const k in u){const q=P[+k],v=u[k];if(q&&Array.isArray(v)){q.b=v[0];q.w=v[1]}}}catch(e){console.error(e)}}
+function mxApplyRup(g){try{BASE_PLAYERS_MASTER.forEach((x,i)=>{if(P[i]){P[i].b=x.b;P[i].w=x.w}});const u=g&&g.rup;if(!u)return;for(const k in u){const q=P[+k],v=u[k];if(q&&Array.isArray(v)){q.b=v[0];q.w=v[1]}}}catch(e){console.error(e)}}
 function applySeasonRatingUpgrades(g){try{
  /* v1.3.0 Dynamic end-of-season ratings: judged on the finished season, stored in g.rup (saved + synced) and applied to every future auction / match */
  const sn=g.season||2026,recs=(g.cm||[]).filter(c=>c&&!c.qx&&(c.season||2026)===sn),A={},ga=i=>A[i]||(A[i]={m:0,bi:0,no:0,r:0,bf:0,bb:0,bwr:0,bwk:0});
@@ -1149,7 +1128,7 @@ function applySeasonRatingUpgrades(g){try{
  const adj=(cur,d)=>d>0?Math.min(99,cur+d):d<0?Math.max(Math.min(cur,45),cur+d):cur;
  g.rup=g.rup||{};const ups=[],dns=[];
  Object.entries(A).forEach(([i,a])=>{const q=P[+i];if(!q||a.m<3)return;
-  const cur=(g.rup[i]&&g.rup[i].length>=2)?g.rup[i]:[q.b,q.w];let db=0,dw=0,yb=[],yw=[];
+  const cur=(g.rup[i]&&g.rup[i].length>=2)?g.rup[i]:(baseRating(+i)||[q.b,q.w]);let db=0,dw=0,yb=[],yw=[];
   const dis=a.bi-a.no,avg=dis>0?a.r/dis:a.r,sr=a.bf>0?a.r/a.bf*100:0,ov=a.bb/6,ec=ov>0?a.bwr/ov:0,rr=rl(+i),isBat=rr==='BAT'||rr==='WK'||(rr==='AR'&&q.b>=q.w-5);
   const bTxt=a.r+' runs · Avg '+avg.toFixed(1)+' · SR '+sr.toFixed(0),wTxt=a.bwk+' wkts · Econ '+ec.toFixed(1);
   /* batting */
@@ -1184,7 +1163,7 @@ const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)retu
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
 function isMainHost(g=G){return !!(HOST&&isMainDevice(g))}
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['pcset','HOST_RATINGS_UPDATED','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fmove','fset']);
+const HOSTPOWER=new Set(['pcset','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fmove','fset']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -1682,7 +1661,7 @@ const purgeRoomSession=()=>{
  try{LB&&LB.kill&&LB.kill()}catch(e){}try{typeof lbKill==='function'&&lbKill()}catch(e){}
  PEER=null;CONN=null;CONNS=[];
  /* b) reset runtime state (currentRoomCode == G.code, isUserRoomHost == HOST) */
- G=null;ME=null;HOST=false;LOST=false;LTRY=0;HERR=0;
+ G=null;ME=null;HOST=false;LOST=false;LTRY=0;HERR=0;try{mxApplyRup(null)}catch(e){}
  /* c) remove every persisted room marker (saved tournaments are kept so they can be resumed from Home) */
  try{['ipl_bk','ipl_host','ipl_join','ipl_me','IPL_SIM_ACTIVE_ROOM_CODE'].forEach(k=>localStorage.removeItem(k));
   Object.keys(localStorage).filter(k=>k.indexOf('ipl_me_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -1712,7 +1691,7 @@ function forcePurgeStaleRoomNetworkTokens(){
  try{purgeRoomSession()}catch(e){}
  try{['IPL_SIM_ACTIVE_ROOM_CODE','IPL_SIM_USER_IS_HOST','IPL_SIM_SELECTED_FRANCHISE','IPL_SIM_MATCH_STATE_BLOB'].forEach(k=>localStorage.removeItem(k));
   Object.keys(localStorage).filter(k=>k.indexOf('ipl_last_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
- G=null;HOST=false;LOST=false;LTRY=0;HERR=0;LRX=Date.now()}
+ G=null;HOST=false;LOST=false;LTRY=0;HERR=0;try{mxApplyRup(null)}catch(e){}LRX=Date.now()}
 /* Clears every remembered room (the 'Rejoin as Player' / 'Resume' cards) when ghost rooms block you */
 function clearAllSavedRooms(){try{localStorage.removeItem('daylight_cricket_room_backup')}catch(e){}forcePurgeStaleRoomNetworkTokens();try{Object.keys(localStorage).filter(k=>k.indexOf(SK)===0).forEach(k=>localStorage.removeItem(k))}catch(e){}}
 const home=executeSafeAppExitSequence;
@@ -2046,7 +2025,7 @@ function App(){
     {G&&<button type="button" className="text-left text-emerald-500 font-extrabold tracking-wider animate-pulse text-sm py-1.5" onClick={()=>setMd('live')}>📺 Live Matches ({(G.ms||[]).filter(x=>!x.done).length})</button>}
     {M&&<Pb onClick={()=>setMd('sc')}>📋 View Scorecard</Pb>}
     {G&&ME&&(G.ph==='lg'||G.ph==='hub')&&!G.qm&&<Pb onClick={()=>setMd('qmx')}>⚡ Quick Match</Pb>}
-    {G&&<div data-keep="1" className="rounded-lg border border-slate-600 p-2 space-y-1.5"><div className="text-[10px] text-slate-400">Season #{SN(G.season)}</div><div className="grid grid-cols-3 gap-1.5"><Pb disabled={G.ph==='lobby'} onClick={()=>{setMd('tb');setDr(false)}}>Tables</Pb><Pb disabled={!(G.fix&&G.fix.length)} onClick={()=>{setMd('fx');setDr(false)}}>Fixtures</Pb><Pb disabled={G.ph==='lobby'} onClick={()=>{setMd('sq');setDr(false)}}>Squads</Pb></div>{G.ph!=='lobby'&&<Pb onClick={()=>{setMd('cml');setDr(false)}}>🏁 Completed Matches</Pb>}{G.ph==='au'&&<Pb onClick={()=>{setMd('set');setDr(false)}}>Sets</Pb>}{HOST&&<MedSet g={G}/>}<PoolExpander g={G}/><RatingEditor/></div>}
+    {G&&<div data-keep="1" className="rounded-lg border border-slate-600 p-2 space-y-1.5"><div className="text-[10px] text-slate-400">Season #{SN(G.season)}</div><div className="grid grid-cols-3 gap-1.5"><Pb disabled={G.ph==='lobby'} onClick={()=>{setMd('tb');setDr(false)}}>Tables</Pb><Pb disabled={!(G.fix&&G.fix.length)} onClick={()=>{setMd('fx');setDr(false)}}>Fixtures</Pb><Pb disabled={G.ph==='lobby'} onClick={()=>{setMd('sq');setDr(false)}}>Squads</Pb></div>{G.ph!=='lobby'&&<Pb onClick={()=>{setMd('cml');setDr(false)}}>🏁 Completed Matches</Pb>}{G.ph==='au'&&<Pb onClick={()=>{setMd('set');setDr(false)}}>Sets</Pb>}{HOST&&<MedSet g={G}/>}<PoolExpander g={G}/></div>}
     {G&&G.ph!=='lobby'&&<Pb style={{background:'#059669'}} onClick={()=>setRc(true)}>📊 Records</Pb>}
     {G&&ME&&<div data-keep="1" className="rounded-lg bg-slate-800 p-1.5 space-y-1.5"><Pb style={{background:'#059669'}} onClick={()=>setFso(x=>!x)}>⚙️ Franchise Settings {fso?'▲':'▼'}</Pb>{fso&&<div className="flex flex-col gap-1.5 pl-2 border-l-2" style={{borderColor:'#059669'}}><Pb onClick={()=>{setMd('cust');setDr(false)}}>✏️ Edit Franchise Brand</Pb><Pb onClick={()=>{setMd('own');setDr(false)}}>👤 Edit Owner Name</Pb><Pb onClick={()=>{setMd('chf');setDr(false)}}>🔄 Change Franchise</Pb></div>}</div>}
     {G&&<InviteBtn code={G.code}/>}
@@ -2082,7 +2061,6 @@ function App(){
   <div className="rounded-xl border-2 border-slate-600 p-2 space-y-2"><div className="font-bold">🔑 Enter Room Code</div><div className="flex gap-2"><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Room code" className="flex-1 px-3 rounded bg-slate-800"/><Btn disabled={!mgr.trim()||!code} onClick={()=>code&&join(code)}>Join room</Btn></div>{!mgr.trim()&&<div className="text-[11px] text-amber-300">Type your name in Step A below first.</div>}</div>
   {SavedUI}
   <div className="rounded-xl border-2 p-3 space-y-3" style={{borderColor:'var(--acc)'}}>
-   <RatingEditor/>
    <div className="hd text-lg" style={{color:'var(--acc)'}}>🆕 Create New Room</div>
    <label className="block text-sm">A · Manager / Owner Name<input value={mgr} maxLength={24} onChange={e=>{setMgr(e.target.value);try{localStorage.setItem('ipl_mgr',e.target.value)}catch(x){}}} placeholder="Your name" className="w-full mt-1 px-3 py-2 rounded bg-slate-800"/>{ownerErr&&!mgr.trim()&&<div role="alert" className="text-xs text-red-400 mt-1">⚠️ Owner Name is required before you can enter a room.</div>}</label>
    <div className="text-sm">B · Room type</div>
