@@ -169,9 +169,10 @@ const CLOUD_CONFIG={
   databaseURL:'https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com',
   projectId:'YOUR_PROJECT_ID'
 };
-const APP_VERSION="v1.3.4";
+const APP_VERSION="v1.3.5";
 const CHANGELOG_HISTORY=[
-{v:'v1.3.4',tag:'🆕 Latest Update',items:['🏟️ Host can change the stadium of any unplayed fixture (16 IPL and international venues) next to the pitch selector; everyone sees the stadium badge, Match Info and the live match bar show it','📤 Share Fixtures: upcoming matches as a PNG poster (download or share) or as text (copy or .txt)','🔗 Share Website Link at the bottom of the ⋮ menu','❌ Void / Abort Match in Fixtures is now visible to the Host only']},
+{v:'v1.3.5',tag:'🆕 Latest Update',items:['✏️ Fixture Edit Mode (Host only, ⋮ menu → Host Controls): move unplayed matches ⬆️ / ⬇️ (match numbers renumber automatically, played matches never move), change Pitch and Stadium per match, then 💾 Save Fixture Changes to save and sync to every player; the normal 📅 Fixtures view is now clean','📋 Auction Sets are now sorted Highest Rated → Lowest Rated (best of BAT / BOWL), including 0–500 pool expansions and the unsold round; the Host can still move players ⬆️ / ⬇️','📈 New season rating rules: 90+ gain +1 only; 80–89 gain +1 to +3; 70–79 gain +3 to +5; under 70 breakout +8 to +12. Poor seasons (4+ matches) drop 90+ by −1 to −3 and 80–89 by −1 to −2; players under 80 never lose rating','🔒 Strict maximum rating of 96 for Batting, Bowling and Captaincy across the whole player database and every future rating change']},
+{v:'v1.3.4',tag:'📜 Previous Update',items:['🏟️ Host can change the stadium of any unplayed fixture (16 IPL and international venues) next to the pitch selector; everyone sees the stadium badge, Match Info and the live match bar show it','📤 Share Fixtures: upcoming matches as a PNG poster (download or share) or as text (copy or .txt)','🔗 Share Website Link at the bottom of the ⋮ menu','❌ Void / Abort Match in Fixtures is now visible to the Host only']},
 {v:'v1.3.3',tag:'📜 Previous Update',items:['👑 Season MVP Leaders is now a compact card in 📊 Stats (top 3, View Top 10); the MVP list is removed from Records','🏟️ Player career card shows every team a player has represented, in order','⚡ Powerplay: pace bowlers get new-ball help, fewer 2s and 3s, slightly more 4s and 6s','🌀 Middle overs: spinners get extra grip, turn and wickets','🌱 Host can change any unplayed fixture pitch (Flat, Balanced, Dry, Green) from 📅 Fixtures, with pitch physics in Pro Tactical and Classic','🔒 Each room keeps its own player ratings; new rooms always start from the original ratings; Player Rating Editor removed','↩️ Go Back to Retention now rebuilds the Retention menu from the current teams when no snapshot exists']},
 {v:'v1.3.2',tag:'📜 Previous Update',items:['🎯 Host-only Auction Pool Size Controller (0–500 players): presets 0 / 80 / 150 / 250 / 300 / 400 / 500, −50 −25 −10 −1 and +1 +10 +25 +50 steps and a direct number box, available only to the Host before the live auction (Lobby, Retention setup and Auction Sets Preview)','🧩 Above the named players, the pool is auto-filled with realistic T20 players and balanced uncapped Indian prospects (BAT / WK / AR / BOWL, 68–82) and organised into sets of 15 or 20','0️⃣ Setting 0 players skips the auction and continues with the existing squads','🔄 Changing the size on the Sets Preview instantly rebuilds the sets and syncs every connected player; other players only see a read-only Total Auction Players badge']},
 {v:'v1.3.1',tag:'Previous Update',items:['📈 Tiered season rating growth: 90+ players gain at most +2, 82-89 gain +1 to +3, under-82 breakout players jump +3 to +7','📅 All-Seasons Archive in 📊 Records: final points table, Champion / Runner-Up, Orange Cap and Purple Cap of every season with a Season selector','(C) Captain badge replaces the crown icon everywhere','🌱 Host can change the pitch of any unplayed fixture (Fixture Editor and Host panel); Match Info and the match engine use it']},
@@ -249,6 +250,9 @@ const WKS=new Set(['Phil Salt','Jitesh Sharma','Jordan Cox','Jos Buttler','Kumar
   if(r==='BOWL'||r==='AR'){if(R()<.35)SP.add(n)}if(r==='WK')WKS.add(n);
   out.push({n,b,w,o:ov?'O':'I',t:'UNS',k:0,r,gen:1,captaincy:10+Math.floor(R()*6)})}
  out.forEach(p=>P.push(p))}catch(e){console.error('[gen-fill]',e)}})();
+/* v1.3.6 HARD CAP: no Batting, Bowling or Captaincy rating may ever exceed 96 (applied before the master snapshot, so every room starts capped) */
+const MAX_RATING=96;
+P.forEach(q=>{if(!q)return;if(q.b>MAX_RATING)q.b=MAX_RATING;if(q.w>MAX_RATING)q.w=MAX_RATING;if(q.captaincy>MAX_RATING)q.captaincy=MAX_RATING});
 /* v1.3.5 BASE_PLAYERS_MASTER: read-only snapshot of the original pre-uploaded ratings. It is never mutated; every room evolves its OWN ratings in its own state (g.rup) */
 const BASE_PLAYERS_MASTER=Object.freeze(P.map(q=>Object.freeze({...q})));
 const baseRating=i=>{const m=BASE_PLAYERS_MASTER[i];return m?[m.b,m.w]:null};
@@ -308,10 +312,13 @@ function retForce(g){try{
 function apvBackToRet(){if(!HOST||!G||G.ph!=='apv')return;if(confirm('Go back to Retention / RTM Setup?\n\nAll retentions and purses are kept and every player returns to the Retention screen. Any changes made to the auction sets will be reset.'))dispatch({k:'apvret'})}
 function canGoBack(){try{if(!HOST||!G)return false;if(toSetup())return true;if(!STK.length)return false;if(G.ph==='done'||G.ph==='lobby')return false;if((G.ph==='hub'||G.ph==='lg')&&((G.ms||[]).length||(G.dn||[]).length||(G.fi||0)>0))return false;return true}catch(e){return false}}
 function hostGoBack(){if(toSetup()){if(confirm('Go back to Season Auction Setup? This whole auction, including sales and retentions, will be undone.'))dispatch({k:'back',setup:1});return}const s0=STK[STK.length-1];if(!s0)return;if(!confirm('Go back to '+phName(s0.ph)+'? Changes made in the current stage will be reverted.'))return;dispatch({k:'back'})}
+/* v1.3.6 auction sets are always ordered Highest Rated -> Lowest Rated by the player's primary skill (max of BAT / BOWL); host can still reorder manually */
+function apvRt(i){const p=pl(i);return Math.max(p.b||0,p.w||0)}
+function apvSort(ids){return ids.sort((x,y)=>apvRt(y)-apvRt(x)||x-y)}
 function apvBuild(ids){const D=[['mq','⭐ Marquee'],['bat','🏏 Batters'],['wk','🧤 Wicketkeepers'],['ar','⚡ All-Rounders'],['fast','🔥 Fast Bowlers'],['spin','🌀 Spin Bowlers'],['unc','🌱 Uncapped / Emerging']],S={};D.forEach(([id,n])=>{S[id]={id,n,ids:[]}});
  const pool=[...new Set(ids)].filter(vOK).sort((x,y)=>v(y)-v(x));let mq=0;
  pool.forEach(i=>{const r=rl(i),val=v(i);let k;if(val>=88&&mq<12){k='mq';mq++}else if(val<68)k='unc';else if(r==='WK')k='wk';else if(r==='BAT')k='bat';else if(r==='AR')k='ar';else k=mdk(pl(i).n)==='F'?'fast':'spin';S[k].ids.push(i)});
- Object.keys(S).forEach(k=>{if(k!=='mq')S[k].ids.sort(()=>Math.random()-.5)});return D.map(([id])=>S[id]).filter(x=>x.ids.length)}
+ Object.keys(S).forEach(k=>{apvSort(S[k].ids)});return D.map(([id])=>S[id]).filter(x=>x.ids.length)}
 function apvSplit(sets,max){const out=[],used=new Set(sets.map(x=>x.id));sets.forEach(x=>{out.push({...x,ids:x.ids.slice(0,max)});for(let k=max,n=2;k<x.ids.length;k+=max){while(used.has(x.id+'_'+n))n++;const id=x.id+'_'+n;used.add(id);out.push({id,n:x.n+' · Part '+n,ids:x.ids.slice(k,k+max)})}});return out}
 const apvMax=a=>a&&a.max===20?20:15;
 function apvInit(g){try{g.apv={sets:apvSplit(apvBuild(g.au.q||[]),15),off:[],max:15};g.ph='apv'}catch(e){console.error('[apvInit]',e);g.ph='au'}}
@@ -327,7 +334,7 @@ function startAu(g){verifyAndInjectAuctionPool(g);const C=RS(g),ret=new Set(),RL
  AT(g).forEach(t=>{const T=g.teams[t];if(!T.ok&&!T.h){let o=0;T.rt=P.map((_,i)=>i).filter(i=>P[i]?.t===t).sort((a,b)=>v(b)-v(a)).filter(i=>P[i]?.o==='I'||o++<2).slice(0,RLM);T.rt=rsTrim(g,T,T.rt)}
   T.rt.forEach((i,k)=>{T.purse-=C[k];T.sq.push(i);T.pr[i]=C[k];ret.add(i)});T.rtm=(g.rtmx!=null&&isFinite(+g.rtmx))?Math.max(0,Math.floor(+g.rtmx)):(3-T.rt.length)});
  const top=new Set(poolIds(g)),pool0=P.map((_,i)=>i).filter(i=>vOK(i)&&!ret.has(i)&&top.has(i)),pool=(g.pc!=null&&isFinite(+g.pc))?pcSel(g,g.pc,ret):pool0.length?pool0:P.map((_,i)=>i).filter(i=>vOK(i)&&!ret.has(i)).sort((a,b)=>v(b)-v(a)).slice(0,poolN(g)),r3=i=>{const r=rl(i);return r==='WK'?'BAT':r},R3=aucOrder(g),st=R3.map(r=>pool.filter(i=>v(i)>=84&&r3(i)===r)),rest=pool.filter(i=>!st.some(s=>s.includes(i)));
- const gr=R3.map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(s=>s.sort(()=>Math.random()-.5));
+ const gr=R3.map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(s=>apvSort(s));
  g.ph='au';g.fd=[];g.au={q:sets.flat().filter(vOK),sets:sets.map(x=>x.filter(vOK)),i:0,bid:.25,by:null,t:g.tm||10,ps:0,tu:0,u:[],rd:1,po:{},res:{}};apvInit(g)}
 const pl=i=>i>=1000?{n:'Squad Player '+(i-999),b:[62,30,58][i%3],w:[25,62,58][i%3],o:'I',captaincy:12}:(P?.[i]||{n:'Unknown Player',b:0,w:0,o:'I',v:0,captaincy:0});
 /* v1.2.5 Orange / Purple Cap tracking: recomputed from tournament stats on every render and every host publish */
@@ -840,7 +847,7 @@ function startMini(g){const R=g.sr,prev={},rel=[],un=Object.keys((g.au&&g.au.res
  AT(g).forEach(t=>{const T=g.teams[t];if(!T.ok)T.rt=mrCalc(g,T,[...T.sq].filter(i=>i<1000).sort((x,y)=>v(y)-v(x))).keep;const c=mrCalc(g,T,T.rt),np={};c.keep.forEach(i=>{np[i]=c.pr[i]});T.sq.forEach(i=>{if(!c.keep.includes(i)&&i<1000){prev[i]=t;rel.push(i)}});T.sq=[...c.keep];T.pr=np;T.purse=c.purse;T.rtm=R.rtm;T.rt=c.keep;T.ok=1});
  const taken=new Set();AT(g).forEach(t=>g.teams[t].sq.forEach(i=>taken.add(i)));let pool=[...new Set([...rel,...un])].filter(i=>i<1000&&!taken.has(i));
  const PLT=R?.pl||40;if(pool.length<PLT)P.map((_,i)=>i).filter(i=>!P[i]?.x&&!P[i]?.gen&&!taken.has(i)&&!pool.includes(i)).sort((a,b)=>v(b)-v(a)).slice(0,PLT-pool.length).forEach(i=>pool.push(i));if(R?.fmt==='mega'&&R?.pl&&R.pl<9999&&pool.length>R.pl)pool=[...pool].sort((x,y)=>v(y)-v(x)).slice(0,R.pl);
- const r3=i=>{const r=rl(i);return r==='WK'?'BAT':r},gr=['BAT','AR','BOWL'].map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(x=>x.sort(()=>Math.random()-.5));
+ const r3=i=>{const r=rl(i);return r==='WK'?'BAT':r},gr=['BAT','AR','BOWL'].map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(x=>apvSort(x));
  g.ph='au';g.fd=[];g.prev=prev;g.rt=null;g.au={q:sets.flat().filter(vOK),sets:sets.map(x=>x.filter(vOK)),i:0,bid:.25,by:null,t:g.tm||10,ps:0,tu:0,u:[],rd:1,po:{},res:{}};apvInit(g)}
 function draft(g){if(!npcOn(g))return;const used=new Set();AT(g).forEach(t=>g.teams[t].sq.forEach(i=>used.add(i)));
  const Q={WK:3,BAT:6,AR:5,BOWL:6},pool=P.map((_,i)=>i).filter(i=>!P[i]?.x&&!P[i]?.gen&&!used.has(i)).sort((a,b)=>v(b)-v(a));
@@ -899,7 +906,7 @@ const applyHist=apply;apply=function(g,a){const out=applyHist(g,a);try{if(HOST&&
 const applyBase=apply;apply=function(g,a){const ph=g.ph,snap=ph==='lobby'||ph==='done'?JSON.stringify(g):null;const out=applyBase(g,a);if(snap&&g.ph!==ph&&g.ph!=='lobby'&&g.ph!=='done'){SETUP_MEM=snap;try{localStorage.setItem(SETUP_KEY,snap)}catch(e){}}return out};
 function expandLeft(g){const A=g.au;if(!A||(g.ph!=='au'&&g.ph!=='apv'))return{left:[],size:0};const inPool=new Set(g.ph==='apv'?g.apv.sets.flatMap(x=>x.ids):[...(A.q||[]),...(A.u||[]),...Object.keys(A.res||{}).map(Number)]),names=new Set([...inPool,...Object.values(g.teams).flatMap(T=>T.sq||[])].map(i=>pl(i).n));
  const left=P.map((q,i)=>i).filter(i=>{if(!vOK(i)||P[i].gen||inPool.has(i)||names.has(pl(i).n))return false;names.add(pl(i).n);return true}).sort((a,b)=>v(b)-v(a));return{left,size:inPool.size}}
-function expandDo(g,ids,max){const ok=new Set(expandLeft(g).left),add=[...new Set(ids||[])].filter(i=>ok.has(i)).sort((a,b)=>v(b)-v(a));if(!add.length)return;const n=max===20?20:15,chunks=[];for(let k=0;k<add.length;k+=n)chunks.push(add.slice(k,k+n));const A=g.au;
+function expandDo(g,ids,max){const ok=new Set(expandLeft(g).left),add=apvSort([...new Set(ids||[])].filter(i=>ok.has(i)));if(!add.length)return;const n=max===20?20:15,chunks=[];for(let k=0;k<add.length;k+=n)chunks.push(add.slice(k,k+n));const A=g.au;
  if(g.ph==='apv'){chunks.forEach((c,k)=>g.apv.sets.push({id:'x'+Date.now().toString(36)+k,n:'➕ Added Set '+(g.apv.sets.length+1),ids:c}));return}
  const end=A.q.length;A.q=[...A.q,...add];A.sets=[...(A.sets||[]),...chunks];if(A.wait)Object.assign(A,{wait:0,i:end,bid:.25,by:null,po:{},rd:1,t:g.tm||10})}
 function PoolExpander({g}){const[open,setOpen]=useState(false),[sel,setSel]=useState([]),[max,setMax]=useState(15),[q,setQ]=useState('');if(!HOST||!g||(g.ph!=='au'&&g.ph!=='apv'))return null;
@@ -954,7 +961,7 @@ function MedPanel({g,me}){const[out,setOut]=useState(null),[inn,setInn]=useState
 /* The Player Rating Editor and the global 'ipl_rating_master' localStorage master were removed: ratings come only from BASE_PLAYERS_MASTER + this room's own g.rup. */
 let CBASE=null;
 const clamp99=x=>Math.max(1,Math.min(99,Math.round(+x)||1));
-const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=BASE_PLAYERS_MASTER.map(q=>q.captaincy);CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=c});redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=c})};
+const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=BASE_PLAYERS_MASTER.map(q=>q.captaincy);CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=Math.min(MAX_RATING,c)});redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=Math.min(MAX_RATING,c)})};
 function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  try{if(a&&HOSTPOWER.has(a.k)){if(!a.src){if(HOST&&!isMainDevice(g))return}else if(isMainSrc(g,a.src)){a={...a,src:undefined}}}}catch(e){}try{if(GATEK.includes(a?.k)){const hid=a.src||(typeof PEER!=='undefined'&&PEER?.id)||null,tt=hid&&ATALL(g).find(t=>g.teams?.[t]?.h===hid),T0=tt&&g.teams[tt];if(T0&&(T0.isSpectator||T0.isPaused))return}}catch(e){}const m=fm(g,a.mid);if(m&&m.op&&!m.op.go&&['dl','run','bowl','over'].includes(a.k))return;
  if(a.k==='HOST_RATINGS_UPDATED')return;
@@ -975,6 +982,13 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
   const F0=g.fix?.[mm.fi];if(F0){F0[4]=mm.msg;F0[5]=0;F0[6]='ABANDONED'}g.fi=(g.fix||[]).filter(x=>x?.[4]).length;
   [mm.a,mm.b].forEach(t=>{const T=g.tb?.[t];if(T){T.pts=(T.pts||0)+1;T.nr=(T.nr||0)+1}});/* no recM/finish: career stats, W/L and leaderboards untouched; rf/bf/ra/ba untouched so NRR delta = 0 */
   g.ms=g.ms.filter(x=>x!==mm);g.dn=[mm,...(g.dn||[])].slice(0,8);try{adv(g)}catch(e){}break}
+ case'fxsave':{if(a.src||!Array.isArray(g.fix)||!['fix','lg','hub'].includes(g.ph))break;
+  /* v1.3.6 Fixture Edit Mode: only UNPLAYED, non-live slots are permuted among themselves; played / live matches never move. Match numbers are simply slot positions, so #1, #2, #3... renumber automatically. */
+  const lock=new Set((g.ms||[]).filter(m=>m&&!m.done).map(m=>m.fi)),idx=[];g.fix.forEach((f,i)=>{if(f&&!f[4]&&!lock.has(i))idx.push(i)});
+  const rows=Array.isArray(a.rows)?a.rows:[],ids=rows.map(r=>+(r&&r.i));
+  if(ids.length!==idx.length||new Set(ids).size!==ids.length||!ids.every(i=>idx.includes(i)))break;
+  const old=g.fix.slice(),nf=rows.map(r=>{const o=old[+r.i],n=o.slice(),vv=String(r.v==null?'':r.v).slice(0,70);if(PK.includes(r.p))n[3]=r.p;if(vv&&(STADIUMS.includes(vv)||Object.values(VN).includes(vv)||vv===o[2]))n[2]=vv;return n});
+  idx.forEach((pos,k)=>{g.fix[pos]=nf[k]});break}
  case'fvenue':{if(a.src||!Array.isArray(g.fix))break;const i=+a.i,F=g.fix?.[i],v=String(a.v==null?'':a.v).slice(0,70);if(!F||F[4]||!v||(g.ms||[]).some(x=>!x.done&&x.fi===i)||!(STADIUMS.includes(v)||Object.values(VN).includes(v)||v===F[2]))break;const n=F.slice();n[2]=v;g.fix[i]=n;break}
   case'fpitch':{if(a.src||!Array.isArray(g.fix))break;const i=+a.i,F=g.fix?.[i];if(!F||F[4]||(g.ms||[]).some(x=>!x.done&&x.fi===i)||!PK.includes(a.p))break;const n=F.slice();n[3]=a.p;g.fix[i]=n;break}
   case'fxrm':{if(a.src||!['fix','lg','hub'].includes(g.ph))break;const i=+a.i,F=g.fix?.[i];if(!F||F[4]||(g.ms||[]).some(x=>!x.done&&x.fi===i))break;g.fix.splice(i,1);(g.ms||[]).forEach(x=>{if(x.fi!=null&&x.fi>i)x.fi--});g.fi=g.fix.filter(x=>x?.[4]).length;break}
@@ -999,7 +1013,7 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  case'apvmax':{if(a.src||g.ph!=='apv'||!g.apv)break;g.apv.max=+a.v===20?20:15;g.apv.sets=apvSplit(g.apv.sets,g.apv.max);break}
  case'apvadd':{if(a.src||g.ph!=='apv'||!g.apv)break;const n=String(a.n||'').replace(/[<>]/g,'').trim().slice(0,40);g.apv.sets.push({id:'c'+Date.now().toString(36),n:n||'Custom Set',ids:[]});break}
  case'apvdel':{if(a.src||g.ph!=='apv'||!g.apv||g.apv.sets.length<2)break;const S=g.apv.sets,k=S.findIndex(x=>x.id===a.s);if(k<0)break;const mx=apvMax(g.apv),gone=S.splice(k,1)[0],order=[...S.slice(0,k).reverse(),...S.slice(k)],left=[];gone.ids.forEach(i=>{const to=order.find(x=>x.ids.length<mx);if(to)to.ids.push(i);else left.push(i)});if(left.length)g.apv.sets=apvSplit([...S,{id:'un'+Date.now().toString(36),n:'Unassigned',ids:left}],mx);break}
- case'unsgo':{const A=g.au;if(a.src||g.ph!=='au'||!A||!A.wait)break;const pick=new Set(a.ids||[]),q=(A.u||[]).filter(i=>pick.has(i)&&vOK(i));A.wait=0;if(q.length){Object.assign(A,{q,u:[],i:0,bid:.25,by:null,po:{},rd:2,tu:1,t:5,ps:0})}else{fill(g);trInit(g,'post')}break}
+ case'unsgo':{const A=g.au;if(a.src||g.ph!=='au'||!A||!A.wait)break;const pick=new Set(a.ids||[]),q=apvSort((A.u||[]).filter(i=>pick.has(i)&&vOK(i)));A.wait=0;if(q.length){Object.assign(A,{q,u:[],i:0,bid:.25,by:null,po:{},rd:2,tu:1,t:5,ps:0})}else{fill(g);trInit(g,'post')}break}
  case'apvrs':{if(a.src||g.ph!=='apv'||!g.apv)break;const mx=apvMax(g.apv);g.apv={sets:apvSplit(apvBuild(g.apv.sets.flatMap(x=>x.ids)),mx),off:[],max:mx};break}
  case'apvgo':{if(a.src||g.ph!=='apv'||!g.apv||!g.au)break;const off=new Set(g.apv.off||[]),sets=g.apv.sets.map(x=>x.ids.filter(i=>!off.has(i)&&vOK(i))).filter(x=>x.length),q=sets.flat();if(!q.length){if(g.apv.sets.every(x=>!x.ids.length)){g.rt=null;g.au.q=[];g.au.i=0;g.au.by=null;g.au.po={};try{purgeFakeSquadPlayers(g)}catch(e){}trInit(g,'post')}break}Object.assign(g.au,{q,sets,top:[],wait:0,i:0,bid:.25,by:null,t:g.tm||10,ps:0,u:[],rd:1,po:{},res:{}});g.ph='au';g.fd=[];g.rt=null;break}
  case'autofill':{if(a.src||!['ret','apv','au'].includes(g.ph))break;if(g.ph==='ret')startAu(g);const A=g.au;if(!A)break;const ids=g.ph==='apv'&&g.apv?apvSel(g):[...(A.sets||[]).flat(),...(A.q||[]),...(A.u||[])];afFill(g,ids);g.rt=null;A.i=(A.q||[]).length;A.by=null;A.po={};try{purgeFakeSquadPlayers(g)}catch(e){}g.apv=null;trInit(g,'post');break}
@@ -1145,7 +1159,7 @@ function mxArchiveSeason(g){try{
  if(k>=0)R.seasonHistoryRecords[k]=ent;else R.seasonHistoryRecords.push(ent);
  R.seasonHistoryRecords.sort((a,b)=>a.s-b.s)}catch(e){console.error('[archive]',e)}}
 /* ===== Season-end rating upgrades ===== */
-function mxApplyRup(g){try{BASE_PLAYERS_MASTER.forEach((x,i)=>{if(P[i]){P[i].b=x.b;P[i].w=x.w}});const u=g&&g.rup;if(!u)return;for(const k in u){const q=P[+k],v=u[k];if(q&&Array.isArray(v)){q.b=v[0];q.w=v[1]}}}catch(e){console.error(e)}}
+function mxApplyRup(g){try{BASE_PLAYERS_MASTER.forEach((x,i)=>{if(P[i]){P[i].b=x.b;P[i].w=x.w}});const u=g&&g.rup;if(!u)return;for(const k in u){const q=P[+k],v=u[k];if(q&&Array.isArray(v)){q.b=Math.min(MAX_RATING,v[0]);q.w=Math.min(MAX_RATING,v[1])}}}catch(e){console.error(e)}}
 function applySeasonRatingUpgrades(g){try{
  /* v1.3.0 Dynamic end-of-season ratings: judged on the finished season, stored in g.rup (saved + synced) and applied to every future auction / match */
  const sn=g.season||2026,recs=(g.cm||[]).filter(c=>c&&!c.qx&&(c.season||2026)===sn),A={},ga=i=>A[i]||(A[i]={m:0,bi:0,no:0,r:0,bf:0,bb:0,bwr:0,bwk:0});
@@ -1155,7 +1169,7 @@ function applySeasonRatingUpgrades(g){try{
  if(!recs.length)Object.entries(g.st||{}).forEach(([i,s])=>{if(!s||+i>=1000)return;const a=ga(i);a.m=3;a.r=s.r||0;a.bf=s.b||0;a.bi=(s.b||0)>0?Math.max(3,Math.ceil((s.b||0)/14)):0;a.bb=s.bw||0;a.bwr=s.rc||0;a.bwk=s.w||0});
  let oc=null,ob=0,pc=null,pb=0;Object.entries(A).forEach(([i,a])=>{if(a.m<3)return;if(a.r>ob){ob=a.r;oc=i}if(a.bwk>pb){pb=a.bwk;pc=i}});
  const mvp=Object.entries(g.mvp||{}).filter(([i,e])=>+i<1000&&e).map(([i,e])=>[i,(e.b||0)+(e.w||0)+(e.f||0)+(e.x||0)]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
- const adj=(cur,d)=>d>0?Math.min(99,cur+d):d<0?Math.max(Math.min(cur,45),cur+d):cur;
+ const adj=(cur,d)=>d>0?Math.min(MAX_RATING,cur+d):d<0?Math.max(Math.min(cur,45),cur+d):Math.min(MAX_RATING,cur);
  g.rup=g.rup||{};const ups=[],dns=[];
  Object.entries(A).forEach(([i,a])=>{const q=P[+i];if(!q||a.m<3)return;
   const cur=(g.rup[i]&&g.rup[i].length>=2)?g.rup[i]:(baseRating(+i)||[q.b,q.w]);let db=0,dw=0,yb=[],yw=[];
@@ -1172,10 +1186,12 @@ function applySeasonRatingUpgrades(g){try{
   else if(a.m>=4&&ov>=8&&ec>=9.5&&a.bwk<=3){dw=-1;yw.push('Expensive season · '+wTxt)}
   /* top-5 MVP bonus goes to the primary skill */
   if(mvp.includes(i)){const E=(g.mvp&&g.mvp[i])||{},toW=(E.w||0)>(E.b||0)||((E.w||0)===(E.b||0)&&cur[1]>cur[0]);if(toW){dw+=1;yw.push('👑 Top-5 MVP')}else{db+=1;yb.push('👑 Top-5 MVP')}}
-  const tier=(c,d)=>d>0?(Math.max(cur[0],cur[1])>=90?1:c>=82?Math.min(3,d):d+2):d;/* 90+: +1 only | 82-89: +1..+3 | <82: good +3..+4, elite +5..+7 */
-  const tdb=tier(cur[0],db),tdw=tier(cur[1],dw);
-  if(tdb>0){if(cur[0]>=90)yb.push('🔒 90+ cap (max +1)');else if(cur[0]<82)yb.push('🚀 Breakout jump')}
-  if(tdw>0){if(cur[1]>=90)yw.push('🔒 90+ cap (max +1)');else if(cur[1]<82)yw.push('🚀 Breakout jump')}
+  /* v1.3.6 tiers. UP (good/elite season): 90+ = +1 | 80-89 = +1..+3 | 70-79 = +3..+5 | <70 = +8..+12. DOWN (bad season, 4+ matches): 90+ = -1..-3 | 80-89 = -1..-2 | <80 = never reduced. Hard cap 96. */
+  const rI=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1)),roll=(el,lo,hi)=>el?Math.max(rI(lo,hi),rI(lo,hi)):rI(lo,hi);
+  const tier=(c,d,mt)=>{if(d>0){const el=d>=3;if(c>=90)return 1;if(c>=80)return roll(el,1,3);if(c>=70)return roll(el,3,5);return roll(el,8,12)}if(d<0){if(mt<4||c<80)return 0;return c>=90?-Math.min(3,-d):-Math.min(2,-d)}return 0};
+  const tdb=tier(cur[0],db,a.m),tdw=tier(cur[1],dw,a.m);
+  if(tdb>0){if(cur[0]>=90)yb.push('🔒 90+ cap (max +1)');else if(cur[0]<70)yb.push('🚀 Breakout jump')}
+  if(tdw>0){if(cur[1]>=90)yw.push('🔒 90+ cap (max +1)');else if(cur[1]<70)yw.push('🚀 Breakout jump')}
   const nb=adj(cur[0],tdb),nw=adj(cur[1],tdw);
   if(nb!==cur[0]||nw!==cur[1])g.rup[i]=[nb,nw];
   const rec=(k,f,to,y)=>{const d=to-f;if(!d)return;(d>0?ups:dns).push({i:+i,k,f,t:to,d,y:y.join(' · ')})};
@@ -1193,7 +1209,7 @@ const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)retu
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
 function isMainHost(g=G){return !!(HOST&&isMainDevice(g))}
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['pcset','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset']);
+const HOSTPOWER=new Set(['pcset','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -1751,7 +1767,7 @@ function RatingChangesModal({g}){const R=g&&g.rch,key='ipl_rch_'+(g&&g.code);con
   <span className="shrink-0 font-black text-base" style={{color:up?'#4ade80':'#f87171'}}>{up?'▲ +':'▼ −'}{Math.abs(x.d)}</span></div>};
  return<div className="fixed inset-0 z-[95] bg-black/85 overflow-auto p-4"><div className="max-w-xl mx-auto bg-slate-900 rounded-xl p-4 text-sm space-y-3" style={{border:'2px solid var(--acc)'}}>
   <div className="font-extrabold text-lg">📈 Season {SN(R.s)} Rating Changes</div>
-  <div className="text-xs text-slate-400">Ratings evolve with performance: great seasons rise, flop seasons fall (players with 3+ matches). New ratings apply to every future auction and match.</div>
+  <div className="text-xs text-slate-400">Ratings evolve with performance: great seasons rise (3+ matches), flop seasons fall (4+ matches, only 80+ rated players ever drop). Max rating is 96. New ratings apply to every future auction and match.</div>
   <div className="space-y-1"><b className="hd" style={{color:'#4ade80'}}>▲ Top Upgraded Players ({R.nu||(R.up||[]).length})</b>{(R.up||[]).length?R.up.slice(0,20).map((x,k)=>row(x,'u'+k)):<div className="text-xs text-slate-400">No upgrades this season</div>}</div>
   <div className="space-y-1"><b className="hd" style={{color:'#f87171'}}>▼ Downgraded Players ({R.nd||(R.dn||[]).length})</b>{(R.dn||[]).length?R.dn.slice(0,20).map((x,k)=>row(x,'d'+k)):<div className="text-xs text-slate-400">No downgrades this season</div>}</div>
   <button type="button" className="w-full rounded-lg py-3 font-black bg-amber-400 text-black" onClick={done}>Continue to Season {SN(R.s)+1} →</button></div></div>}
@@ -2032,7 +2048,7 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
    <select className={S} value={f[3]} onChange={e=>dispatch({k:'fset',i,j:3,v:e.target.value})}>{PK.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <button className="px-2 bg-slate-600 rounded" disabled={i==0} onClick={()=>dispatch({k:'fmove',i,d:-1})}>▲</button><button className="px-2 bg-slate-600 rounded" disabled={i==g.fix.length-1} onClick={()=>dispatch({k:'fmove',i,d:1})}>▼</button></>
   :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-sky-300 font-bold break-words">🏟️ {f[2]}</span> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-emerald-300 font-bold" title={PTD[ptKey(f[3])]}>{PTB[ptKey(f[3])]}</span>{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}{!edit&&hx&&<button className="text-rose-500 font-extrabold tracking-wide border border-rose-200 bg-rose-50/60 rounded px-2 py-1 ml-3 hover:bg-rose-100 transition-colors" onClick={()=>{const lv=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i),r=fxMatchRec(g,i);voidAndPurgeMatch(lv?lv.id:r?r.id:'fx'+i)}}>❌ Void/Abort Match</button>}
-  {!edit&&!f[4]&&hx&&!(g.ms||[]).some(x=>x&&!x.done&&x.fi===i)&&<div className="w-full flex flex-wrap items-center gap-1 pl-12" role="group" aria-label="Pitch and stadium selector"><span className="text-[11px] text-slate-300 mr-1">🌱 Pitch</span>{PK.map(x=>{const on=ptKey(f[3])===x;return<button type="button" key={x} title={PTD[x]} aria-pressed={on} onClick={()=>{if(!on)dispatch({k:'fpitch',i,p:x})}} className={'px-2 py-1 rounded-full text-[11px] font-bold '+(on?'bg-emerald-600 text-white':'bg-slate-700 text-slate-200')}>{PTB[x]}</button>})}<span className="text-[11px] text-slate-300 ml-2 mr-1">🏟️ Stadium</span><select aria-label="Stadium" className="bg-slate-700 rounded px-1 py-1 text-[11px] max-w-full" value={f[2]} onChange={e=>dispatch({k:'fvenue',i,v:e.target.value})}>{(STADIUMS.includes(f[2])?STADIUMS:[f[2],...STADIUMS]).map(x=><option key={x} value={x}>{x}</option>)}</select></div>}</div>})}
+  </div>})}
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 
@@ -2113,6 +2129,7 @@ function App(){
      {isMainHost()&&<NpcToggleCard/>}
      <Pb c="bg-red-700 text-white" disabled={!(isMainHost()||isVice)} onClick={()=>{setDr(false);mxCancelFlow(G,vm,setMd)}}>🚫 Cancel Active Match</Pb>
      <Pb onClick={()=>dispatch({k:'pubset',v:!G.pub,t:HOST?undefined:ME})}>🌐 Room Privacy: {G.pub?'Public':'Private'}</Pb>
+     {isMainHost()&&<Pb c="bg-sky-700 text-white" disabled={!(G.fix&&G.fix.length)} onClick={()=>{setDr(false);try{window.__openFixEdit&&window.__openFixEdit()}catch(e){}}}>✏️ Fixture Edit Mode</Pb>}
      <Pb onClick={()=>setRnmOpen(true)}>✏️ Edit Room Name</Pb></div>}
     <Pb style={{background:'#059669'}} onClick={()=>{if(G)setXo(true);else goPg('hub')}}>🏠 Go to Home</Pb>
     <div data-keep="1" className="flex items-center gap-2"><span className="text-xs font-bold shrink-0">🎨 Change Theme</span><select value={th} onChange={e=>setTh(e.target.value)} className="bg-slate-700 rounded-lg py-1.5 text-xs font-bold min-w-0 flex-1 truncate"><option value="aaa">🏆 AAA Official Console Cricket</option><option value="ipl">📺 Official IPL TV Broadcast</option><option value="neon">⚡ Neon Esports Stadium</option><option value="vip">👑 VIP Obsidian & Gold</option><option value="ice">❄️ Ice Blue & Platinum</option><option value="day">☀️ Daylight Cricket Pro</option><option value="espn">🤍 ESPNcricinfo / Apple Sports Clean</option><option value="sonyliv">📺 Sony LIV / JioCinema Match Center</option><option value="fut">🎮 EA Sports FC Ultimate Team HUD</option></select></div>
@@ -3027,8 +3044,31 @@ function FixtureEditor({onClose}){
  <div className="flex flex-wrap items-center gap-1.5"><Btn c="bg-emerald-600 flex-1 min-w-[28%] text-xs text-center px-1" onClick={apply}>✅ Apply &amp; Broadcast</Btn><Btn c="bg-amber-600 flex-1 min-w-[28%] text-xs text-center px-1" onClick={()=>{setDraft(d=>{const fixed=meta.filter(x=>x.locked).map(x=>[x.f[0],x.f[1]]),out=[];for(let i=0;i<d.length;i++){const pp=pickPair(ts,fixed.concat(out))||d[i];out.push([pp[0],pp[1],d[i]&&d[i][2]])}return out.sort(()=>Math.random()-.5)})}}>🔀 Auto-fill slots</Btn></div>{msg&&<div className="text-xs text-amber-300">{msg}</div>}</div>
  <div className="space-y-1.5">{meta.map(({i,f,locked:lk})=>{if(lk)return<div key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-800/60 px-2 py-1.5 text-xs opacity-80"><b className="w-20 shrink-0">Match #{i+1}</b><span className="flex-1 min-w-0 truncate">{TDn(f[0])} vs {TDn(f[1])}</span><span className="shrink-0">{f[4]?'✅ played':'🔴 live'}</span></div>;ei++;const r=ei,d=draft[r];if(!d)return null;const bad=d[0]===d[1];return<div key={i} className={'flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs border '+(bad?'bg-red-950 border-red-500':'bg-slate-800 border-slate-600')}><b className="w-20 shrink-0">Match #{i+1}</b><select value={d[0]} onChange={e=>setTeam(r,0,e.target.value)} className="flex-1 min-w-[28%] bg-slate-700 rounded px-1 py-2 text-xs truncate">{ts.map(t=><option key={t} value={t}>{TDn(t)}</option>)}</select><span className="shrink-0">vs</span><select value={d[1]} onChange={e=>setTeam(r,1,e.target.value)} className="flex-1 min-w-[28%] bg-slate-700 rounded px-1 py-2 text-xs truncate">{ts.map(t=><option key={t} value={t}>{TDn(t)}</option>)}</select><div className="w-full flex flex-wrap items-center gap-1"><span className="text-[11px] text-slate-300 mr-1">🌱 Pitch</span>{PK.map(x=><button type="button" key={x} onClick={()=>setPitch(r,x)} className={'px-2 py-1 rounded-full text-[11px] font-bold '+(d[2]===x?'bg-emerald-600 text-white':'bg-slate-700 text-slate-200')}>{PTL[x]}</button>)}{!PK.includes(d[2])&&<span className="text-[10px] text-slate-400">random unless chosen</span>}</div></div>})}
  {!meta.length&&<div className="text-sm text-slate-400">No fixtures yet — start the tournament schedule first.</div>}</div></div></div>}
+/* v1.3.6 Fixture Edit Mode (Host only, opened from ⋮ menu -> Host Controls): reorder unplayed matches, change pitch + stadium, save & broadcast */
+function FixtureEditMode({onClose}){
+ const busy=new Set((G?.ms||[]).filter(x=>x&&!x.done).map(x=>x.fi)),meta=(G?.fix||[]).map((f,i)=>({i,f,locked:!f||!!f[4]||busy.has(i)}));
+ const[draft,setDraft]=React.useState(()=>meta.filter(x=>!x.locked).map(x=>({i:x.i,a:x.f[0],b:x.f[1],p:ptKey(x.f[3]),v:x.f[2]}))),[dirty,setDirty]=React.useState(false);
+ const upd=fn=>{setDirty(true);setDraft(fn)},move=(k,d)=>upd(dr=>{const j=k+d;if(j<0||j>=dr.length)return dr;const n=dr.slice(),t=n[k];n[k]=n[j];n[j]=t;return n}),
+  setP=(k,p)=>upd(dr=>dr.map((r,x)=>x===k?{...r,p}:r)),setV=(k,v)=>upd(dr=>dr.map((r,x)=>x===k?{...r,v}:r));
+ const save=()=>{try{dispatch({k:'fxsave',rows:draft.map(r=>({i:r.i,p:r.p,v:r.v}))});try{saveRoom(G,ME)}catch(e){}try{mxBroadcastG()}catch(e){}showToast('✅ Fixture changes saved & broadcast to all players')}catch(e){console.error(e)}onClose()};
+ const close=()=>{if(dirty&&!window.confirm('Discard unsaved fixture changes?'))return;onClose()};
+ let k=-1;
+ return<div className="fixed inset-0 z-[75] overflow-y-auto bg-slate-950/95 text-white" role="dialog" aria-label="Fixture Edit Mode"><div className="w-full max-w-3xl max-w-full mx-auto p-3 box-border space-y-3">
+  <div className="sticky top-0 z-10 -mx-3 px-3 py-2 bg-slate-900 border-b-2 border-emerald-500 space-y-2"><div className="flex flex-wrap items-center justify-between gap-1.5"><h2 className="text-lg font-extrabold break-words">✏️ Fixture Edit Mode</h2><Btn c="bg-slate-700" onClick={close}>✖ Close</Btn></div>
+   <div className="text-[11px] text-slate-300">Move unplayed matches up or down, then pick the pitch and stadium for each. Played and live matches stay locked in place; match numbers renumber automatically.</div>
+   <Btn c="bg-emerald-600 w-full" onClick={save}>💾 Save Fixture Changes{dirty?' •':''}</Btn></div>
+  <div className="space-y-1.5">{meta.map(({i,f,locked})=>{if(!f||!G.teams?.[f[0]]||!G.teams?.[f[1]])return null;
+   if(locked)return<div key={'l'+i} className="flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-800/60 px-2 py-1.5 text-xs opacity-80"><b className="w-14 shrink-0">#{i+1}</b><span className="flex-1 min-w-0 truncate">{TDn(f[0])} vs {TDn(f[1])}</span><span className="shrink-0">{f[4]?'✅ played':'🔴 live'}</span></div>;
+   k++;const r=k,d=draft[r];if(!d)return null;
+   return<div key={'u'+d.i} className="rounded-lg bg-slate-800 border border-slate-600 px-2 py-2 text-xs space-y-1.5">
+    <div className="flex flex-wrap items-center gap-1.5"><b className="w-14 shrink-0 text-amber-300">#{i+1}</b><span className="inline-flex items-center gap-1 flex-1 min-w-0"><TeamLogo teamId={d.a} size={22}/><b className="truncate" style={{color:TC[d.a]}}>{TDn(d.a)}</b><span className="text-slate-400">v</span><TeamLogo teamId={d.b} size={22}/><b className="truncate" style={{color:TC[d.b]}}>{TDn(d.b)}</b></span>
+     <Btn c="bg-slate-700 px-2 py-1 text-[11px]" disabled={r===0} onClick={()=>move(r,-1)}>⬆️ Move Up</Btn><Btn c="bg-slate-700 px-2 py-1 text-[11px]" disabled={r===draft.length-1} onClick={()=>move(r,1)}>⬇️ Move Down</Btn></div>
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Pitch type"><span className="text-[11px] text-slate-300 mr-1">🌱 Pitch</span>{PK.map(x=>{const on=d.p===x;return<button type="button" key={x} title={PTD[x]} aria-pressed={on} onClick={()=>setP(r,x)} className={'px-2 py-1 rounded-full text-[11px] font-bold '+(on?'bg-emerald-600 text-white':'bg-slate-700 text-slate-200')}>{PTB[x]}</button>})}</div>
+    <div className="flex flex-wrap items-center gap-1"><span className="text-[11px] text-slate-300 mr-1">🏟️ Stadium</span><select aria-label="Stadium" className="bg-slate-700 rounded px-1 py-1 text-[11px] max-w-full min-w-0 flex-1" value={d.v} onChange={e=>setV(r,e.target.value)}>{(STADIUMS.includes(d.v)?STADIUMS:[d.v,...STADIUMS]).map(x=><option key={x} value={x}>{x}</option>)}</select></div></div>})}
+   {!meta.length&&<div className="text-sm text-slate-400">No fixtures yet — start the tournament schedule first.</div>}
+   {meta.length>0&&draft.length===0&&<div className="text-sm text-slate-400">No unplayed matches left to edit.</div>}</div></div></div>}
 function LiveTeamAdmin(){const[o,setO]=React.useState(false),[nt,setNt]=React.useState(''),[fa,setFa]=React.useState(''),[fb,setFb]=React.useState(''),[ed,setEd]=React.useState(false);
- React.useEffect(()=>{window.__openTeamAdmin=()=>setO(true);return()=>{window.__openTeamAdmin=null}},[]);
+ const[fe,setFe]=React.useState(false);React.useEffect(()=>{window.__openTeamAdmin=()=>setO(true);window.__openFixEdit=()=>setFe(true);return()=>{window.__openTeamAdmin=null;window.__openFixEdit=null}},[]);
  if(!HOST||!G)return null;
  const ph=G?.ph,all=ATALL(G),at=AT(G),unused=TN.filter(t=>!all.includes(t)),addOk=['au','mode','fix','lg','hub','done'].includes(ph),lgPh=['fix','lg','hub'].includes(ph),busy=new Set((G.ms||[]).filter(x=>!x.done).map(x=>x.fi));
  const slots=lgPh?(G.fix||[]).map((f,i)=>({f,i})).filter(x=>!x.f?.[4]&&!busy.has(x.i)).slice(0,14):[];
@@ -3038,7 +3078,7 @@ function LiveTeamAdmin(){const[o,setO]=React.useState(false),[nt,setNt]=React.us
  {addOk&&<div className="flex flex-wrap gap-2 items-center"><select value={nt} onChange={e=>setNt(e.target.value)} className="bg-slate-800 rounded px-2 py-2"><option value="">Next free franchise</option>{unused.map(u=><option key={u} value={u}>{TDn(u)}</option>)}</select><Btn c="bg-emerald-700" disabled={all.length>=10||!unused.length} onClick={()=>{dispatch({k:'addteam',t:nt||unused[0]});setNt('')}}>➕ Add Team Now</Btn></div>}
  {lgPh&&<div className="space-y-2"><Btn c="bg-sky-700 w-full" onClick={()=>setEd(true)}>🔧 Advanced Fixture Editor Layout</Btn><div className="flex flex-wrap gap-2 items-center"><select value={fa} onChange={e=>setFa(e.target.value)} className="bg-slate-800 rounded px-2 py-2"><option value="">Team A (auto)</option>{at.map(t=><option key={t} value={t}>{TDn(t)}</option>)}</select><span>vs</span><select value={fb} onChange={e=>setFb(e.target.value)} className="bg-slate-800 rounded px-2 py-2"><option value="">Team B (auto)</option>{at.map(t=><option key={t} value={t}>{TDn(t)}</option>)}</select><Btn c="bg-indigo-600" disabled={!!fa&&fa===fb} onClick={()=>{dispatch({k:'fxadd',x:fa,y:fb});setFa('');setFb('')}}>➕ Add Match Slot</Btn><Btn c="bg-amber-600" onClick={()=>dispatch({k:'refix'})}>🔄 Regenerate Remaining Fixtures</Btn></div>
  <div className="space-y-1">{slots.length?slots.map(({f,i})=><div key={i} className="flex items-center gap-2 rounded bg-slate-800 px-2 py-1 text-xs"><span className="flex-1 truncate">#{i+1} {TDn(f[0])} vs {TDn(f[1])}</span><select value={f[3]} onChange={e=>dispatch({k:'fpitch',i,p:e.target.value})} className="bg-slate-700 rounded px-1 py-1 text-xs max-w-[9rem]" aria-label="Pitch type">{PK.map(x=><option key={x} value={x}>{PTL[x]}</option>)}</select><Btn c="bg-red-800" onClick={()=>dispatch({k:'fxrm',i})}>➖ Remove Slot</Btn></div>):<div className="text-xs text-slate-400">No unplayed slots to remove.</div>}</div></div>}
- </div></details>{ed&&<FixtureEditor onClose={()=>setEd(false)}/>}</>}
+ </div></details>{ed&&<FixtureEditor onClose={()=>setEd(false)}/>}{fe&&<FixtureEditMode onClose={()=>setFe(false)}/>}</>}
 class ErrorBoundary extends React.Component{constructor(p){super(p);this.state={e:null}}static getDerivedStateFromError(e){return{e}}componentDidCatch(e){console.error(e)}render(){if(this.state.e)return<div style={{padding:16,margin:16,background:'#7f1d1d',color:'#fff',borderRadius:12,fontFamily:'system-ui'}}><h2 style={{fontWeight:800,fontSize:20}}>⚠️ Something went wrong</h2><pre style={{whiteSpace:'pre-wrap',fontSize:12,margin:'8px 0'}}>{String(this.state.e&&(this.state.e.stack||this.state.e.message||this.state.e)).slice(0,700)}</pre><button style={{padding:'8px 14px',background:'#fbbf24',color:'#000',borderRadius:8,fontWeight:700,marginRight:8}} onClick={()=>this.setState({e:null})}>↩️ Try Again</button><button style={{padding:'8px 14px',background:'#fff',color:'#000',borderRadius:8,fontWeight:700}} onClick={()=>{try{Object.keys(localStorage).forEach(k=>{if(/^(ipl_g|ipl_bk|ipl_host|ipl_join|ipl_me|ipl_me_.+|ipl_last_.+|ipl_saved_rooms_.+|IPL_SIM_.+)$/.test(k))localStorage.removeItem(k)});sessionStorage.removeItem('ipl_pg')}catch(e){}location.replace(location.pathname)}}>Reset &amp; Reload</button></div>;return this.props.children}}
 ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App/></ErrorBoundary>);
 </script>
