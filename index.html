@@ -175,7 +175,7 @@ const CLOUD_CONFIG={
   databaseURL:'https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com',
   projectId:'YOUR_PROJECT_ID'
 };
-const APP_VERSION="v1.3.9";
+const APP_VERSION="v1.4.0";
 const CHANGELOG_HISTORY=[
 {v:'v1.3.9',tag:'🆕 Latest Update',items:['👔 All 5 coaching roles now change live matches and the season: Head Coach clutch cohesion (+1 / +2) and +2 Brand Value, Batting Coach (+1 / +2 batting, ~5% fewer mistimed-shot wickets), Bowling Coach (+1 / +2 bowling, Yorker slot-ball misses 18% to 12%, sharper spin and slower balls), Fielding Coach (catch drops roughly halved, more run-outs and boundary saves) and Mentor (+1 end-of-season growth for sub-80 players with 3+ matches, ❄️ Out-of-Form recovers 1 match faster)','👔 New Active Coaching Boosts pill inside Team Info and the Playing XI overlay','🎩 Hat-Trick fix: wicket streaks are now tracked per bowler across overs, never shared between different bowlers. Run-outs no longer count. New 🎯 On a Hat-Trick! badge','⚡ Interactive Super Over replaces the auto-simulated one: 2nd-batting team bats first, 3 nominated batters + 1 nominated bowler, 1 over, 2 wickets = all out, repeated Super Overs on a tie, season stats untouched, works in Pro Tactical and Classic and over PeerJS multiplayer']},{v:'v1.3.8',tag:'Previous Update',items:['🏟️ New Team Info card on the Tournament Hub with a team selector (defaults to your team): Points Table place, Pts and NRR, Captain (C), Home Ground, 🩺 injury updates, ✅ completed matches with scorecard shortcut, 📅 upcoming matches (stadium, pitch, slot) and the 👥 full squad with role, ratings, (C), ✈️, form, injury and sold / retention price','👕 Player career stats now show a Previous Franchises strip with the short names of every franchise the player has represented, e.g. RCB • MI • GT']},
 {v:'v1.3.7',tag:'Previous Update',items:['🔘 Three equal-width buttons above the live scoreboard: ℹ️ Match Info, 👥 Playing XI and 📋 Scoreboard','ℹ️ Match Info is now clean: Match number / title, Toss Update, Stadium and Pitch Type (plus the Match Slot when set)','👥 Playing XI opens both teams side by side with (C), 🧤 WK, ✈️ overseas, 🔥 in-form and injury / niggle badges','🏟️ Stadium name and 🌿 Pitch type now sit in small letters in the scorecard header (live and completed matches)','🏏 Yet to Bat list under Fall of Wickets in every innings (hidden when all 11 have batted)','🎳 Select Next Bowler now shows each bowler’s O-M-R-W for the current innings and a Max Overs Reached tag']},
@@ -2064,14 +2064,66 @@ function FixShare({g}){const[open,setOpen]=useState(false),[cp,setCp]=useState(f
   <div className="grid grid-cols-2 gap-2"><Btn c={cp?'bg-emerald-700':'bg-slate-700'} onClick={copy}>{cp?'✅ Copied!':'📋 Copy Fixture Text'}</Btn><Btn c="bg-slate-700" onClick={txtDl}>📄 Download .txt</Btn></div>
   {msg&&<div className="text-xs text-emerald-300" role="status">{msg}</div>}
   <Btn c="bg-slate-700 w-full" onClick={()=>setOpen(false)}>Close</Btn></div></div>}</>}
+
+/* Host-awarded result: deliberately bypasses finish()/recM()/recForm()/cmRec() so no player or career statistics are written. */
+function declareHostWinner(g,matchId,winner){
+ if(!isMainHost(g)||!g||!g.code)return false;
+ const m=(g.ms||[]).find(x=>x&&!x.done&&String(x.id)===String(matchId));
+ if(!m||![m.a,m.b].includes(winner))return false;
+ const loser=winner===m.a?m.b:m.a;
+ try{
+  if(m.po!=null){
+   const po=g.po&&g.po[m.po];if(!po||po.w)return false;
+   po.w=winner;po.l=loser;po.lv=0;
+  }else{
+   const F=g.fix&&g.fix[m.fi];if(!F||F[4])return false;
+   F[4]=TDn(winner)+' won (Awarded by Host)';F[5]=0;F[6]='AWARDED_BY_HOST';F[7]='Awarded by Host';
+   const A=g.tb[winner]||(g.tb[winner]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0});
+   const B=g.tb[loser]||(g.tb[loser]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0});
+   A.p=(A.p||0)+1;A.w=(A.w||0)+1;A.pts=(A.pts||0)+2;
+   B.p=(B.p||0)+1;B.l=(B.l||0)+1;
+   /* rf/bf/ra/ba intentionally unchanged: incomplete overs do not affect NRR. */
+   g.fi=(g.fix||[]).filter(x=>x&&x[4]).length;
+  }
+  m.done=true;m.status='AWARDED_BY_HOST';m.win=winner;m.msg=TDn(winner)+' won (Awarded by Host)';
+  g.ms=(g.ms||[]).filter(x=>x!==m);
+  /* Do not add to dn/cm, player records, form, caps, MVP or match-history records. */
+  try{adv(g)}catch(e){console.warn('[Awarded match progression]',e)}
+  try{if(g.m===m.id||g.m===m)g.m=null}catch(e){}
+  try{saveRoom(g,ME,'host')}catch(e){console.warn('[Award save]',e)}
+  try{if(window.SM){SM.force();if(typeof SM.syncNow==='function')SM.syncNow();else if(typeof SM.cloudPush==='function')SM.cloudPush()}}catch(e){}
+  try{mxBroadcastG()}catch(e){console.warn('[Award broadcast]',e)}
+  try{backupTournamentRoomState(true)}catch(e){}
+  return true;
+ }catch(e){console.error('[Declare Winner]',e);return false}
+}
+function DeclareWinnerControl({g,match,onDone,compact=false}){
+ const[open,setOpen]=React.useState(false);
+ if(!isMainHost(g)||!match||match.done)return null;
+ const choose=t=>{
+  if(!window.confirm('Declare '+TDn(t)+' the winner? This ends the match without recording any player statistics.'))return;
+  if(declareHostWinner(g,match.id,t)){setOpen(false);if(onDone)onDone();try{window.__mxNavHub&&window.__mxNavHub()}catch(e){}try{showToast('🏆 '+TDn(t)+' declared winner')}catch(e){}}
+ };
+ return <>{<button type="button" className={(compact?'':'w-full ')+'rounded-lg px-3 py-2 text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300'} onClick={()=>setOpen(true)}>🏆 Declare Winner</button>}
+ {open&&<div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3" role="dialog" aria-modal="true" aria-label="Declare match winner">
+  <div className="w-full max-w-md rounded-2xl border-2 border-amber-400 bg-slate-900 p-4 text-white shadow-2xl space-y-3">
+   <div className="text-center"><div className="text-2xl">🏆</div><h2 className="text-xl font-extrabold">Declare Match Winner</h2><p className="text-xs text-slate-300 mt-1">{TDn(match.a)} vs {TDn(match.b)}</p></div>
+   <button type="button" className="w-full rounded-lg bg-emerald-700 hover:bg-emerald-600 p-3 font-extrabold" onClick={()=>choose(match.a)}>🏆 Declare {TDn(match.a)} Winner</button>
+   <button type="button" className="w-full rounded-lg bg-blue-700 hover:bg-blue-600 p-3 font-extrabold" onClick={()=>choose(match.b)}>🏆 Declare {TDn(match.b)} Winner</button>
+   <p className="rounded-lg bg-amber-950/70 border border-amber-700 p-3 text-[11px] leading-relaxed text-amber-100">{match.po!=null?'The winner advances in the playoff bracket.':'The winner receives 2 league points and the result is added to the Points Table.'} No player batting, bowling, fielding, career, or MVP statistics will be recorded.</p>
+   <button type="button" className="w-full rounded-lg bg-slate-700 p-2 text-sm font-bold" onClick={()=>setOpen(false)}>Cancel</button>
+  </div></div>}
+ </>;
+}
 function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='bg-slate-700 rounded px-1 py-1',hx=fxIsHost(g);
- return<div className="space-y-1 text-xs">{(g.fix||[]).map((f,i)=>{if(!f||!(g.teams||{})[f[0]]||!(g.teams||{})[f[1]])return null;const cur=!edit&&f[5]&&!f[4];
+ return<div className="space-y-1 text-xs">{(g.fix||[]).map((f,i)=>{if(!f||!(g.teams||{})[f[0]]||!(g.teams||{})[f[1]])return null;const cur=!!f[5]&&!f[4];
   return<div key={i} className={`flex flex-wrap items-center gap-1 rounded p-1 ${cur?'bg-amber-500/30':'bg-slate-800'}`}><b className="w-12">M{i+1}</b>
   {edit?<><TeamLogo teamId={f[0]} size={22}/><select className={S} value={f[0]} onChange={e=>dispatch({k:'fset',i,j:0,v:e.target.value})}>{T.map(t=><option key={t}>{TDn(t)}</option>)}</select>v<TeamLogo teamId={f[1]} size={22}/><select className={S} value={f[1]} onChange={e=>dispatch({k:'fset',i,j:1,v:e.target.value})}>{T.map(t=><option key={t}>{TDn(t)}</option>)}</select>
    <select className={S} value={f[2]} onChange={e=>dispatch({k:'fset',i,j:2,v:e.target.value})}>{VS.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <select className={S} value={f[3]} onChange={e=>dispatch({k:'fset',i,j:3,v:e.target.value})}>{PK.map(x=><option key={x}>{TDn(x)}</option>)}</select>
    <button className="px-2 bg-slate-600 rounded" disabled={i==0} onClick={()=>dispatch({k:'fmove',i,d:-1})}>▲</button><button className="px-2 bg-slate-600 rounded" disabled={i==g.fix.length-1} onClick={()=>dispatch({k:'fmove',i,d:1})}>▼</button></>
-  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-sky-300 font-bold break-words">🏟️ {f[2]}</span> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-emerald-300 font-bold" title={PTD[ptKey(f[3])]}>{PTB[ptKey(f[3])]}</span>{f[8]&&<> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-amber-300 font-bold break-words">{f[8]}</span></>}{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>}{!edit&&hx&&<button className="text-rose-500 font-extrabold tracking-wide border border-rose-200 bg-rose-50/60 rounded px-2 py-1 ml-3 hover:bg-rose-100 transition-colors" onClick={()=>{const lv=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i),r=fxMatchRec(g,i);voidAndPurgeMatch(lv?lv.id:r?r.id:'fx'+i)}}>❌ Void/Abort Match</button>}
+  :<span className="inline-flex items-center gap-1"><TeamLogo teamId={f[0]} size={24}/><b style={{color:TC[f[0]]}}>{TDn(f[0])}</b> v <TeamLogo teamId={f[1]} size={24}/><b style={{color:TC[f[1]]}}>{TDn(f[1])}</b> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-sky-300 font-bold break-words">🏟️ {f[2]}</span> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-emerald-300 font-bold" title={PTD[ptKey(f[3])]}>{PTB[ptKey(f[3])]}</span>{f[8]&&<> · <span className="rounded-full px-2 py-0.5 bg-slate-700 text-amber-300 font-bold break-words">{f[8]}</span></>}{f[4]&&<span className="text-emerald-400"> · {f[4]}</span>}</span>} {hx&&cur&&(()=>{const lv=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i);return lv?<DeclareWinnerControl g={g} match={lv} compact/>:null})()}
+  {!edit&&hx&&<button className="text-rose-500 font-extrabold tracking-wide border border-rose-200 bg-rose-50/60 rounded px-2 py-1 ml-3 hover:bg-rose-100 transition-colors" onClick={()=>{const lv=(g.ms||[]).find(x=>x&&!x.done&&x.fi===i),r=fxMatchRec(g,i);voidAndPurgeMatch(lv?lv.id:r?r.id:'fx'+i)}}>❌ Void/Abort Match</button>}
   </div>})}
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
@@ -2089,7 +2141,7 @@ function App(){
  useEffect(()=>{setFx(null)},[G&&G.ph]);
  useEffect(()=>{mxBallUnlock()},[M&&M.pd,M&&M.ins&&M.ins[M.inn]&&M.ins[M.inn].b,M&&M.inn,M&&M.done]);
  const ek=M?(M.done?'E':M.inn)+M.id:'';
- const MY=G&&G.ms&&ME?G.ms.find(x=>!x.done&&(x.a===ME||x.b===ME)):null;useEffect(()=>{if(MY)setVm(MY.id)},[MY&&MY.id]);useEffect(()=>{if(!G)setVm(null)},[!G]);useEffect(()=>{if(vm&&G&&!M)setVm(null)},[vm,!!M,G&&G.rev]);useEffect(()=>{window.__mxNavHub=()=>{try{setVm(null);setMd(null);setPgS('hub');try{sessionStorage.setItem('ipl_pg','hub')}catch(e){}}catch(e){}};return()=>{delete window.__mxNavHub}},[]);useEffect(()=>{let init=[];try{if(G&&G.rbk&&G.rbk===(G.season+':'+G.ph)&&(G.ph==='ret'||G.ph==='mret')&&ME&&G.teams[ME]){const T=G.teams[ME],rt=(T.rt||[]).filter(i=>i<1000);if(G.ph==='ret')init=rt.filter(i=>P[i]?.t===ME);else if(G.sr&&G.sr.fmt==='mini')init=[...(T.sq||[])].filter(i=>i<1000&&!rt.includes(i));else init=rt}}catch(e){init=[]}setRs(init)},[G&&G.ph]);
+ const MY=G&&G.ms&&ME?G.ms.find(x=>!x.done&&(x.a===ME||x.b===ME)):null;useEffect(()=>{if(MY)setVm(MY.id)},[MY&&MY.id]);useEffect(()=>{if(!G)setVm(null)},[!G]);useEffect(()=>{if(vm&&G&&!M)setVm(null)},[vm,!!M,G&&G.rev]);useEffect(()=>{window.__mxNavHub=()=>{try{setDr(false);setVm(null);setMd(null);setPgS('hub');try{sessionStorage.setItem('ipl_pg','hub')}catch(e){}try{rr()}catch(e){}}catch(e){}};return()=>{delete window.__mxNavHub}},[]);useEffect(()=>{let init=[];try{if(G&&G.rbk&&G.rbk===(G.season+':'+G.ph)&&(G.ph==='ret'||G.ph==='mret')&&ME&&G.teams[ME]){const T=G.teams[ME],rt=(T.rt||[]).filter(i=>i<1000);if(G.ph==='ret')init=rt.filter(i=>P[i]?.t===ME);else if(G.sr&&G.sr.fmt==='mini')init=[...(T.sq||[])].filter(i=>i<1000&&!rt.includes(i));else init=rt}}catch(e){init=[]}setRs(init)},[G&&G.ph]);
  useEffect(()=>{if(G&&M&&M.ins[0]&&(M.done||M.inn==1)&&ME&&(M.a===ME||M.b===ME))setMd('sc')},[ek]);
  useEffect(()=>{setXs(null);setOps(null)},[ek]);
  useEffect(()=>{document.documentElement.dataset.theme=th;try{localStorage.setItem('ipl_th',th)}catch(e){}},[th]);
@@ -2153,6 +2205,7 @@ function App(){
      {isMainHost()&&<NpcToggleCard/>}
      {HOST&&frOn(G)&&G.ph!=='au'&&<Pb c="bg-amber-700 text-white" disabled={!csMarket(G).fin||csStarted(G)} title={csStarted(G)?'Unavailable once matches have started':!csMarket(G).fin?'Coach deals are not finalized yet':''} onClick={()=>{if(confirm('Re-open coach deals? Signed coaches are released, salaries are refunded and every team gets its offers back to edit.')){dispatch({k:'frreopen'});setDr(false)}}}>🔓 Re-Open Coach Deals</Pb>}
      <Pb c="bg-red-700 text-white" disabled={!(isMainHost()||isVice)} onClick={()=>{setDr(false);mxCancelFlow(G,vm,setMd)}}>🚫 Cancel Active Match</Pb>
+     {isMainHost()&&(G.ms||[]).filter(x=>x&&!x.done).map(x=><DeclareWinnerControl key={x.id} g={G} match={x} compact/>)}
      <Pb onClick={()=>dispatch({k:'pubset',v:!G.pub,t:HOST?undefined:ME})}>🌐 Room Privacy: {G.pub?'Public':'Private'}</Pb>
      {isMainHost()&&<Pb c="bg-emerald-700 text-white" onClick={()=>{setDr(false);try{window.__openTeamsMgmt&&window.__openTeamsMgmt()}catch(e){}}}>🛡️ TEAMs Management</Pb>}
      {isMainHost()&&<Pb c="bg-sky-700 text-white" disabled={!(G.fix&&G.fix.length)} onClick={()=>{setDr(false);try{window.__openFixEdit&&window.__openFixEdit()}catch(e){}}}>✏️ Fixture Edit Mode</Pb>}
