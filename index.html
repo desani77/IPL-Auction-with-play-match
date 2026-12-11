@@ -1220,8 +1220,8 @@ function applySeasonRatingUpgrades(g){try{
  ups.sort((a,b)=>b.d-a.d||b.t-a.t);dns.sort((a,b)=>a.d-b.d||a.t-b.t);
  g.rch={id:Date.now(),s:sn,up:ups.slice(0,40),dn:dns.slice(0,40),nu:ups.length,nd:dns.length};
  mxApplyRup(g)}catch(e){console.error('[ratings]',e)}}
-function mxFullTo(c,cur){cur=cur||mxSnapG();const q=((c.__gs&&c.__gs.seq)||0)+1;c.__gs={snap:cur,seq:q};c.send({g:G,gq:q})}
-function mxBroadcastG(){const cur=mxSnapG();CONNS.forEach(c=>{try{if(!c.open)return;const s=c.__gs;if(!s){mxFullTo(c,cur);return}const ch={},gx=[];let n=0;for(const k in cur)if(cur[k]!==s.snap[k]){ch[k]=G[k];n++}for(const k in s.snap)if(!(k in cur))gx.push(k);if(!n&&!gx.length)return;const q=s.seq+1;c.send({gd:ch,gx,gp:s.seq,gq:q});c.__gs={snap:cur,seq:q}}catch(e){}})}
+function mxFullTo(c,cur){cur=cur||mxSnapG();const q=((c.__gs&&c.__gs.seq)||0)+1;c.__gs={snap:cur,seq:q};c.send({g:csWireG(c),gq:q})}
+function mxBroadcastG(){const cur=mxSnapG();CONNS.forEach(c=>{try{if(!c.open)return;const s=c.__gs;if(!s){mxFullTo(c,cur);return}const ch={},gx=[];let n=0;for(const k in cur)if(cur[k]!==s.snap[k]){ch[k]=k==='cs'?csWireCs(c):G[k];n++}for(const k in s.snap)if(!(k in cur))gx.push(k);if(!n&&!gx.length)return;const q=s.seq+1;c.send({gd:ch,gx,gp:s.seq,gq:q});c.__gs={snap:cur,seq:q}}catch(e){}})}
 window.isBallProcessingLock=false;let isProcessingAction=false,IPA_T=0,BLK_T=0;window.currentBallNetworkState='waiting_for_inputs';let WD_T=0;const mxBallUnlock=()=>{window.isBallProcessingLock=false;window.currentBallNetworkState='waiting_for_inputs';clearTimeout(BLK_T);clearTimeout(WD_T)};
 function runAction(fn){if(isProcessingAction)return false;isProcessingAction=true;clearTimeout(IPA_T);IPA_T=setTimeout(()=>{isProcessingAction=false},350);try{fn()}catch(e){console.error(e)}finally{setTimeout(()=>{isProcessingAction=false;clearTimeout(IPA_T)},120)}return true}
 /* pointer-up tap: no 300 ms delay, auto-cancelled when the page scrolls, instant DOM highlight, keyboard still works through click */
@@ -2148,6 +2148,7 @@ function App(){
      {HOST&&<Pb c="bg-amber-600 text-white" disabled={!canGoBack()} onClick={()=>{setDr(false);hostGoBack()}}>↩️ Go Back{toSetup()?': Season Auction Setup':STK.length?': '+phName(STK[STK.length-1].ph):''}</Pb>}
      <Pb onClick={()=>dispatch({k:'npcset',v:!G.npcOk,t:HOST?undefined:ME})}>🤖 NPC Engine Control: {G.npcOk?'Enabled':'Disabled'}</Pb>
      {isMainHost()&&<NpcToggleCard/>}
+     {HOST&&frOn(G)&&G.ph!=='au'&&<Pb c="bg-amber-700 text-white" disabled={!csMarket(G).fin||csStarted(G)} title={csStarted(G)?'Unavailable once matches have started':!csMarket(G).fin?'Coach deals are not finalized yet':''} onClick={()=>{if(confirm('Re-open coach deals? Signed coaches are released, salaries are refunded and every team gets its offers back to edit.')){dispatch({k:'frreopen'});setDr(false)}}}>🔓 Re-Open Coach Deals</Pb>}
      <Pb c="bg-red-700 text-white" disabled={!(isMainHost()||isVice)} onClick={()=>{setDr(false);mxCancelFlow(G,vm,setMd)}}>🚫 Cancel Active Match</Pb>
      <Pb onClick={()=>dispatch({k:'pubset',v:!G.pub,t:HOST?undefined:ME})}>🌐 Room Privacy: {G.pub?'Public':'Private'}</Pb>
      {isMainHost()&&<Pb c="bg-emerald-700 text-white" onClick={()=>{setDr(false);try{window.__openTeamsMgmt&&window.__openTeamsMgmt()}catch(e){}}}>🛡️ TEAMs Management</Pb>}
@@ -3242,20 +3243,58 @@ const frOpen=g=>frOn(g)&&g.ph!=='done'&&g.frS!==SN(g.season);
 function frSign(g,t,k,type){if(!frOpen(g)||!g.teams[t]||!FRS[k])return;const f=frGet(g,t),id=FRS[k][0],s=SN(g.season);if(f.deals[id]&&f.deals[id].s===s)return;
  const o=frOffers(g,t,k).find(o=>o.id===type);if(!o)return;f.deals[id]={...o,s};f.tr+=o.up}
 const frNpc=(g,t)=>!g.teams[t].h&&t!==ME;
-const frAuto=(g,t)=>FRS.forEach((S,k)=>frSign(g,t,k,frInfo(g,t).bv>=65?'o1':'o0'));
-const csMarket=g=>g.cs&&g.cs.s===SN(g.season)?g.cs:{s:SN(g.season),bids:{},taken:{},news:[],n:0};
+/* NPC guard: NPC teams may hire brands/coaches ONLY while the Host's NPC Engine Control is Enabled and the NPC master switch is ON */
+const frNpcOk=g=>!!(g&&g.npcOk===true&&npcOn(g));
+const frAuto=(g,t)=>{if(!frNpcOk(g)||!frNpc(g,t))return;FRS.forEach((S,k)=>frSign(g,t,k,frInfo(g,t).bv>=65?'o1':'o0'))};
+const csMarket=g=>{const M=g.cs&&g.cs.s===SN(g.season)?g.cs:null;if(M){if(M.fin===undefined)M.fin=!!M.n;return M}return{s:SN(g.season),bids:{},taken:{},news:[],n:0,fin:false}};
 const csOf=(g,t,r)=>{const x=g&&g.fr&&g.fr[t]&&g.fr[t].staff&&g.fr[t].staff[r];return x&&x.s===SN(g.season)?x:null};
 const csPending=(g,t,skip)=>Object.entries(csMarket(g).bids[t]||{}).reduce((n,[r,b])=>n+(r===skip?0:b.amt),0);
-function csCan(g,t,r,c,amt){const R=CR.find(x=>x[0]===r);return!!(R&&frOpen(g)&&g.teams[t]&&!csOf(g,t,r)&&R[5].split(',').includes(c)&&!csTaken(csMarket(g),c)&&amt>=R[2]&&amt<=R[3]&&amt+csPending(g,t,r)<=frInfo(g,t).f.tr)}
+/* offers stay open until the Host clicks Finalize Coach Deals */
+const csOpen=g=>frOn(g)&&g.ph!=='done'&&g.frS!==SN(g.season)&&!csMarket(g).fin;
+const csStarted=g=>(g.fi||0)>0||(g.ms||[]).some(m=>m&&!m.qx);
+/* live offer badge: the Host counts real bids, peers receive counts only (rival amounts never leave the Host) */
+const csCount=(M,r,c)=>{const k=r+':'+c;if(!HOST&&M.cnt)return M.cnt[k]||0;let n=0;Object.values(M.bids||{}).forEach(b=>{if(b&&b[r]&&b[r].c===c)n++});return n};
+function csSealFor(M,team){if(!M)return M;const cnt={};Object.values(M.bids||{}).forEach(b=>Object.keys(b||{}).forEach(r=>{const k=r+':'+b[r].c;cnt[k]=(cnt[k]||0)+1}));
+ const rest={...M};delete rest.prev;rest.cnt=cnt;rest.bids=team&&M.bids&&M.bids[team]?{[team]:M.bids[team]}:{};return rest}
+const csPeerTeam=c=>{try{return ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer)||null}catch(e){return null}};
+function csWireCs(c){return G.cs?csSealFor(G.cs,csPeerTeam(c)):G.cs}
+function csWireG(c){return G.cs?{...G,cs:csWireCs(c)}:G}
+/* committed-treasury guard: one active offer per role per team, and all active offers together can never exceed the treasury */
+function csCan(g,t,r,c,amt){const R=CR.find(x=>x[0]===r);return!!(R&&csOpen(g)&&g.teams[t]&&!csOf(g,t,r)&&R[5].split(',').includes(c)&&!csTaken(csMarket(g),c)&&amt>=R[2]&&amt<=R[3]&&amt+csPending(g,t,r)<=frInfo(g,t).f.tr+1e-9)}
 function csBid(g,t,r,c,amt){amt=+(+amt).toFixed(2);if(!csCan(g,t,r,c,amt))return;const M=g.cs=csMarket(g);(M.bids[t]=M.bids[t]||{})[r]={c,amt}}
-function csFinal(g){if(!frOpen(g))return;const M=g.cs=csMarket(g),ts=AT(g);
- ts.filter(t=>frNpc(g,t)).forEach(t=>{frAuto(g,t);let left=frGet(g,t).tr-1;delete M.bids[t];CR.forEach(([r,,lo,hi,,names])=>{const free=names.split(',').filter(c=>!csTaken(M,c));if(csOf(g,t,r)||!free.length||left<lo)return;
-  let amt=Math.round((lo+Math.random()*(hi-lo)*.7)*4)/4;if(amt>left)amt=lo;left-=amt;(M.bids[t]=M.bids[t]||{})[r]={c:free[Math.random()*free.length|0],amt}})});
- const news=[];CR.forEach(([r,label,,,,names])=>names.split(',').forEach(c=>{const all=ts.map(t=>({t,b:M.bids[t]&&M.bids[t][r]})).filter(x=>x.b&&x.b.c===c&&!csOf(g,x.t,r)&&frGet(g,x.t).tr>=x.b.amt);if(csTaken(M,c)||!all.length)return;
+function csCancel(g,t,r){if(!csOpen(g))return;const M=csMarket(g);if(M.bids[t]&&M.bids[t][r]){g.cs=M;delete M.bids[t][r];if(!Object.keys(M.bids[t]).length)delete M.bids[t]}}
+/* NPC teams place realistic offers while the window is open, only when NPC control is ON */
+function csNpcOffers(g){if(!csOpen(g)||!frNpcOk(g))return;const M=csMarket(g),todo=AT(g).filter(t=>frNpc(g,t)&&!(M.np&&M.np[t]));if(!todo.length)return;g.cs=M;M.np=M.np||{};
+ todo.forEach(t=>{M.np[t]=1;const I=frInfo(g,t),q=frCl(I.bv/100,0,1);let left=I.f.tr;delete M.bids[t];
+  CR.forEach(([r,,lo,hi,,names])=>{if(csOf(g,t,r)||left<lo)return;
+   const pool=names.split(',').filter(c=>!csTaken(M,c)).map(c=>({c,rt:coachInfo(c,M.s,r).rt})).sort((a,b)=>b.rt-a.rt).slice(0,6);if(!pool.length)return;
+   const pk=pool[Math.floor(Math.random()*Math.random()*pool.length)],top=frCl((pk.rt-80)/15,0,1);
+   let amt=Math.round((lo+(hi-lo)*frCl(.15+.45*q+.25*top*Math.random()+.15*Math.random(),0,1))*4)/4;amt=frCl(amt,lo,hi);if(amt>left)amt=lo;left-=amt;
+   (M.bids[t]=M.bids[t]||{})[r]={c:pk.c,amt}})})}
+function csNpcPurge(g){const M=g.cs;if(!M||M.s!==SN(g.season)||M.fin)return;let ch=false;Object.keys(M.bids||{}).forEach(t=>{if(g.teams[t]&&frNpc(g,t)){delete M.bids[t];ch=true}});if(ch||(M.np&&Object.keys(M.np).length))M.np={}}
+/* fallback: any team with an empty slot may claim an unsigned coach at the minimum base salary */
+function csClaim(g,t,r,c){const M=csMarket(g),R=CR.find(x=>x[0]===r);if(!R||!frOn(g)||g.ph==='done'||!M.fin||!g.teams[t]||csOf(g,t,r)||!R[5].split(',').includes(c)||csTaken(M,c))return false;
+ const f=frGet(g,t);if(f.tr<R[2])return false;g.cs=M;f.tr-=R[2];(f.staff=f.staff||{})[r]={c,amt:R[2],s:M.s,fb:1};M.taken[r+':'+c]=t;return true}
+function csNpcFallback(g){if(!frNpcOk(g))return;const M=csMarket(g);if(!M.fin)return;
+ AT(g).filter(t=>frNpc(g,t)).forEach(t=>CR.forEach(R=>{const r=R[0];if(csOf(g,t,r))return;
+  const c=R[5].split(',').filter(n=>!csTaken(M,n)).sort((a,b)=>coachInfo(b,M.s,r).rt-coachInfo(a,M.s,r).rt)[0];if(c)csClaim(g,t,r,c)}))}
+function csFinal(g){if(!csOpen(g))return;const M=g.cs=csMarket(g),ts=AT(g);
+ if(frNpcOk(g)){ts.filter(t=>frNpc(g,t)).forEach(t=>frAuto(g,t));csNpcOffers(g)}else csNpcPurge(g);
+ const cand=[];CR.forEach(([r,label,,,,names])=>names.split(',').forEach(c=>{const hit=ts.filter(t=>M.bids[t]&&M.bids[t][r]&&M.bids[t][r].c===c);
+  if(hit.length)cand.push({r,label,c,top:Math.max(...hit.map(t=>M.bids[t][r].amt)),k:Math.random()})}));
+ cand.sort((a,b)=>b.top-a.top||a.k-b.k);
+ const news=[];cand.forEach(({r,label,c})=>{if(csTaken(M,c))return;
+  const all=ts.map(t=>({t,b:M.bids[t]&&M.bids[t][r]})).filter(x=>x.b&&x.b.c===c&&!csOf(g,x.t,r)&&frGet(g,x.t).tr>=x.b.amt);if(!all.length)return;
   const top=Math.max(...all.map(x=>x.b.amt)),tied=all.filter(x=>x.b.amt===top),w=tied[Math.random()*tied.length|0].t,f=frGet(g,w);
   f.tr-=top;(f.staff=f.staff||{})[r]={c,amt:top,s:M.s};M.taken[r+':'+c]=w;
-  news.push(c+' joins '+w+' as '+label.slice(label.indexOf(' ')+1)+' for '+frCr(top)+(tied.length>1?' (random tie-break: '+tied.map(x=>x.t).join(', ')+')':''))}));
- M.bids={};M.n++;M.news=news;if(news.length)rainLog(g,'👔 '+news.length+' coaching deals signed. '+news[0])}
+  news.push(c+' joins '+TDn(w)+' as '+label.slice(label.indexOf(' ')+1)+' for '+frCr(top)+(tied.length>1?' (random tie-break: '+tied.map(x=>TDn(x.t)).join(', ')+')':''))});
+ M.prev=M.bids;M.bids={};M.fin=true;M.n++;M.news=news;csNpcFallback(g);
+ rainLog(g,'👔 Host finalized coach deals: '+news.length+' coaches signed.'+(news[0]?' '+news[0]:''))}
+/* Host can unlock offers again until the first match starts: salaries are refunded and every team gets its offers back */
+function csReopen(g){if(!frOn(g)||g.ph==='done')return;const M=csMarket(g);if(!M.fin||csStarted(g))return;g.cs=M;
+ AT(g).forEach(t=>{const f=frGet(g,t);Object.keys(f.staff||{}).forEach(r=>{const x=f.staff[r];if(x&&x.s===M.s){f.tr+=x.amt;delete f.staff[r]}})});
+ M.taken={};M.bids=M.prev||{};delete M.prev;M.fin=false;M.news=[];
+ rainLog(g,'🔓 Host re-opened coach deals. Offers are open again.')}
 const CITY={Chennai:[13.08,80.27],Mumbai:[19.08,72.88],Bengaluru:[12.97,77.59],Kolkata:[22.57,88.36],Hyderabad:[17.39,78.49],Jaipur:[26.91,75.79],Delhi:[28.61,77.21],Chandigarh:[30.73,76.78],Ahmedabad:[23.02,72.57],Lucknow:[26.85,80.95]};
 const cityOf=v=>Object.keys(CITY).find(c=>String(v).includes(c));
 function travelCost(from,to){const a=CITY[cityOf(from)],b=CITY[cityOf(to)];if(!a||!b)return .075;const km=111*Math.hypot(a[0]-b[0],(a[1]-b[1])*.93);return+((3+Math.min(1,km/2000)*9)/100).toFixed(4)}
@@ -3264,7 +3303,7 @@ const cityName=ve=>cityOf(ve)||String(ve);
 const venueOf=(g,e)=>e.po!=null?((g.po[e.po]&&g.po[e.po].v)||VN[e.a]||VN[e.b]):((g.fix[e.fi]&&g.fix[e.fi][2])||VN[e.a]);
 const needsTrip=(g,t,ve)=>!!(frOn(g)&&VN[t]&&ve&&cityName(locOf(g,t))!==cityName(ve));
 function trvDo(g,t,ve){if(!needsTrip(g,t,ve))return;const f=frGet(g,t),s=SN(g.season),c=travelCost(locOf(g,t),ve);f.tr-=c;f.loc={s,ve};f.travel=[{k:s+':'+Date.now()+t,s,c,to:cityName(ve)},...(f.travel||[])].slice(0,40)}
-const startEco=startM;startM=function(g,e){try{if(frOn(g)&&!e.qx){if(!csMarket(g).n)csFinal(g);const ve=venueOf(g,e);[e.a,e.b].forEach(t=>trvDo(g,t,ve))}}catch(x){console.error('[travel]',x)}return startEco(g,e)};
+const startEco=startM;startM=function(g,e){try{if(frOn(g)&&!e.qx){const ve=venueOf(g,e);[e.a,e.b].forEach(t=>trvDo(g,t,ve))}}catch(x){console.error('[travel]',x)}return startEco(g,e)};
 const LocLine=({g,t=ME})=>frOn(g)&&t&&locOf(g,t)?<div className="rounded bg-slate-800 px-2 py-1 text-sm font-bold text-sky-300">📍 Current Location: {locOf(g,t)}</div>:null;
 function PlayGate({g,e}){const[fly,setFly]=useState(null),ve=venueOf(g,e),city=cityName(ve),sides=[e.a,e.b].filter(t=>hum(g,t)),wait=sides.filter(t=>needsTrip(g,t,ve));
  const go=t=>{setFly(t);try{showToast('✈️ Flying to '+city+'…')}catch(x){}setTimeout(()=>{setFly(null);dispatch({k:'frgo',t,key:e.key})},900)};
@@ -3276,10 +3315,22 @@ const phaseDry=phaseFx;phaseFx=function(m,I,bn,rc){const R=phaseDry(m,I,bn,rc);t
  const hot=t=>G.fr[t].streak>=2?1:.5;if(has(I.bt,'head'))R.dp+=hot(I.bt)*has(I.bt,'head');if(has(I.bw,'head'))R.dp-=hot(I.bw)*has(I.bw,'head');
  if(death&&m.inn===1){if(has(I.bt,'mentor'))R.dp+=has(I.bt,'mentor');if(has(I.bw,'mentor'))R.dp-=has(I.bw,'mentor')}}catch(e){}return R};
 const rupDry=applySeasonRatingUpgrades;applySeasonRatingUpgrades=function(g){const out=rupDry(g);try{const s=SN(g.season);if(frOn(g)&&g.mentorS!==s){g.mentorS=s;g.rup=g.rup||{};AT(g).filter(t=>csOf(g,t,'mentor')).forEach(t=>g.teams[t].sq.forEach(i=>{if(i>=1000)return;const c=[...(g.rup[i]||baseRating(i)||[P[i].b,P[i].w])],k=c[0]>=c[1]?0:1;if(c[k]<80){c[k]++;g.rup[i]=c}}));mxApplyRup(g)}}catch(e){console.error(e)}return out};
-function CoachRow({g,t,R}){const[r,label,lo,hi,fx,names]=R,M=csMarket(g),mine=csOf(g,t,r),bid=t===ME&&M.bids[t]&&M.bids[t][r],free=names.split(',').filter(c=>!csTaken(M,c)).sort((a,b)=>csHash(a+M.s)-csHash(b+M.s));
- const[c,setC]=useState(''),[amt,setAmt]=useState(lo),pick=free.includes(c)?c:free[0],ok=t===ME&&csCan(g,t,r,pick,+amt);
- return<div className="rounded-lg bg-slate-800 p-2 text-xs space-y-1"><b className="text-sm">{label}</b> <span className="text-slate-400">{fx} • ₹{lo}–{hi} Cr</span>
-  {mine?<div>✅ {mine.c}, {frCr(mine.amt)}</div>:frOpen(g)&&<><div className="flex gap-1"><select aria-label={label} className="flex-1 min-w-0 bg-slate-700 rounded p-1" value={pick} onChange={e=>setC(e.target.value)}>{free.map(n=>{const x=coachInfo(n,M.s,r);return<option key={n} value={n}>{n} ★{x.rt} · {x.tag}</option>})}</select><input aria-label="Offer in crore" type="number" step="0.25" min={lo} max={hi} className="w-16 bg-slate-700 rounded p-1" value={amt} onChange={e=>setAmt(e.target.value)}/><button type="button" disabled={!ok} className="px-2 rounded bg-emerald-700 disabled:opacity-40" onClick={()=>dispatch({k:'frbid',t,role:r,c:pick,amt:+amt})}>Offer</button></div>{bid&&<div className="text-amber-300">Your offer: {bid.c}, {frCr(bid.amt)}</div>}</>}</div>}
+function CoachRow({g,t,R}){const[r,label,lo,hi,fx,names]=R,M=csMarket(g),mine=csOf(g,t,r),bid=t===ME&&M.bids[t]&&M.bids[t][r],open=csOpen(g),tr=frRead(g,t).tr,
+ list=names.split(',').sort((a,b)=>csHash(a+M.s)-csHash(b+M.s)),free=list.filter(n=>!csTaken(M,n));
+ const[c,setC]=useState(''),[amt,setAmt]=useState(lo),pick=free.includes(c)?c:(bid&&free.includes(bid.c)?bid.c:free[0]),
+  ok=t===ME&&csCan(g,t,r,pick,+amt),over=+amt+csPending(g,t,r)>tr+1e-9,canClaim=t===ME&&!open&&M.fin&&!mine&&!!pick&&tr>=lo,
+  who=n=>{const e=Object.entries(M.taken).find(([k])=>k.split(':')[1]===n);return e?TDn(e[1]):''};
+ return<div className="rounded-lg bg-slate-800 p-2 text-xs space-y-1"><div><b className="text-sm">{label}</b> <span className="text-slate-400">{fx} • ₹{lo}–{hi} Cr</span></div>
+  {mine?<div className="text-emerald-300 font-bold">✅ {mine.c}, {frCr(mine.amt)}{mine.fb?' (base-salary fallback)':''}</div>
+  :<div className="max-h-44 overflow-y-auto space-y-1 pr-1">{list.map(n=>{const x=coachInfo(n,M.s,r),taken=csTaken(M,n),cnt=csCount(M,r,n),sel=!taken&&n===pick,mineOffer=bid&&bid.c===n;
+   return<button type="button" key={n} disabled={taken||t!==ME} onClick={()=>setC(n)} className={'block w-full text-left rounded p-1.5 border '+(sel?'border-amber-400 bg-slate-700':'border-slate-600 bg-slate-900')+(taken?' opacity-50':'')}>
+    <div className="flex justify-between gap-2"><b className="truncate">{n}</b><span className="text-amber-300">★{x.rt}</span></div>
+    <div className="flex justify-between gap-2 text-slate-400"><span className="truncate">{x.tag}</span>{taken?<span className="text-emerald-300 whitespace-nowrap">✅ Signed · {who(n)}</span>:open?<span className={'whitespace-nowrap '+(cnt>1?'text-orange-300 font-bold':'text-sky-300')}>📩 {cnt} Offers Placed</span>:<span className="whitespace-nowrap">Unsigned</span>}</div>
+    {mineOffer&&<div className="text-amber-300">Your offer: {frCr(bid.amt)}</div>}</button>})}</div>}
+  {!mine&&open&&t===ME&&<div className="space-y-1"><div className="flex gap-1 items-center"><span className="flex-1 min-w-0 truncate text-slate-300">{pick?'Offer for '+pick:'No coach free'}</span><input aria-label="Offer in crore" type="number" step="0.25" min={lo} max={hi} className="w-16 bg-slate-700 rounded p-1" value={amt} onChange={e=>setAmt(e.target.value)}/><button type="button" disabled={!ok} className="px-2 py-1 rounded bg-emerald-700 disabled:opacity-40" onClick={()=>dispatch({k:'frbid',t,role:r,c:pick,amt:+amt})}>Offer</button>{bid&&<button type="button" className="px-2 py-1 rounded bg-rose-800" onClick={()=>dispatch({k:'frcancel',t,role:r})}>Withdraw</button>}</div>
+   {over&&<div className="text-rose-300">Over budget: this offer plus your other active offers would exceed your treasury.</div>}{bid&&<div className="text-amber-300">Active offer: {bid.c}, {frCr(bid.amt)}</div>}</div>}
+  {canClaim&&<button type="button" className="w-full rounded bg-sky-700 py-1.5 font-bold" onClick={()=>dispatch({k:'frclaim',t,role:r,c:pick})}>🆘 Claim {pick} at base salary {frCr(lo)}</button>}
+  {!mine&&!open&&M.fin&&t===ME&&!canClaim&&<div className="text-slate-400">{!pick?'No unsigned coach left.':'Treasury is below the base salary.'}</div>}</div>}
 const frDeal=d=>d.co+' ('+((FRT.find(x=>x[0]===d.type)||[])[1]||'Earlier deal')+'), '+frCr(d.up)+(d.po?' + '+frCr(d.po)+' playoffs, '+frCr(d.ch)+' title':'');
 function FrCard({g,t}){if(!frOn(g))return null;const I=frInfo(g,t),s=SN(g.season),L=(I.f.travel||[]).filter(x=>x.s===s),lakh=c=>'₹'+(c*100).toFixed(2)+' Lakh';
  return<div className="rounded-xl bg-slate-800 p-3 text-xs text-white space-y-1"><div className="font-bold text-sm">💼 Franchise Treasury, Sponsors & Staff</div><LocLine g={g} t={t}/>
@@ -3293,7 +3344,7 @@ function frSync(g){try{if(!frOn(g))return;const ts=AT(g),s=SN(g.season);ts.forEa
    Object.values(I.f.deals).forEach(d=>{if(d.s===s)add+=(q?d.po:0)+(champ?d.ch:0)});
    return[t,I.tr+add,frCl(I.f.perf+I.live+(champ?12:0)-(t===last?3:0),-20,20)]});
   done.forEach(([t,tr,perf])=>Object.assign(g.fr[t],{tr,perf,streak:0}));g.frS=s;g.frHold=true}
- else if(g.ph==='hub'||g.ph==='lg')ts.filter(t=>frNpc(g,t)).forEach(t=>frAuto(g,t))
+ else if(g.ph==='hub'||g.ph==='lg'){if(frNpcOk(g)){ts.filter(t=>frNpc(g,t)).forEach(t=>frAuto(g,t));csNpcOffers(g);csNpcFallback(g)}else csNpcPurge(g)}
 }catch(e){console.error('[franchise]',e)}}
 const finEco=finish;finish=function(g,m){const out=finEco(g,m);try{if(frOn(g)&&!m.qx&&m.win){const w=m.win,l=w===m.a?m.b:m.a,f=frGet(g,w);f.streak++;frGet(g,l).streak=0;
  f.fan=Math.min(10,f.fan+(f.streak>=4?2:f.streak>=2?1:0)+(m.ve&&m.ve===VN[w]?1:0));frSync(g)}}catch(e){console.error(e)}return out};
@@ -3301,7 +3352,10 @@ const applyEco=apply;apply=function(g,a){if(a&&a.k==='frbid'){if(!a.src||(g.team
  if(a&&(a.k==='frgo'||a.k==='play')&&g.ph==='hub'&&frOn(g)){const e=elig(g).find(x=>x.key===a.key);
   if(a.k==='frgo'){if(e&&(a.t===e.a||a.t===e.b)&&(!a.src||g.teams[a.t].h===a.src))trvDo(g,a.t,venueOf(g,e));return}
   if(e&&[e.a,e.b].some(t=>hum(g,t)&&needsTrip(g,t,venueOf(g,e))))return}
- if(a&&a.k==='frfin'){if(!a.src)csFinal(g);return}if(a&&a.k==='frsign'){if(!a.src||(g.teams[a.t]&&g.teams[a.t].h===a.src))frSign(g,a.t,a.slot,a.type);return}
+ if(a&&a.k==='frfin'){if(!a.src)csFinal(g);return}
+ if(a&&a.k==='frreopen'){if(!a.src)csReopen(g);return}
+ if(a&&a.k==='frcancel'){if(!a.src||(g.teams[a.t]&&g.teams[a.t].h===a.src))csCancel(g,a.t,a.role);return}
+ if(a&&a.k==='frclaim'){if(!a.src||(g.teams[a.t]&&g.teams[a.t].h===a.src))csClaim(g,a.t,a.role,a.c);return}if(a&&a.k==='frsign'){if(!a.src||(g.teams[a.t]&&g.teams[a.t].h===a.src))frSign(g,a.t,a.slot,a.type);return}
  const out=applyEco(g,a);if(a&&a.k==='fstart')g.frHold=false;if(HOST)frSync(g);return out};
 function FrHub({g}){const[open,setOpen]=useState(false),[sel,setSel]=useState(null);if(!frOn(g)||g.ph==='au')return null;
  const ts=AT(g),t=sel&&ts.includes(sel)?sel:ts.includes(ME)?ME:ts[0];if(!t)return null;
@@ -3317,8 +3371,11 @@ function FrHub({g}){const[open,setOpen]=useState(false),[sel,setSel]=useState(nu
    {on?<div className="text-sm">✅ {frDeal(d)}</div>:!frOpen(g)?<div className="text-xs text-slate-400">Offers reopen next season.</div>
    :<div className="grid grid-cols-3 gap-1">{frOffers(g,t,k).map(o=><button type="button" key={o.id} disabled={t!==ME} className="text-left text-xs rounded bg-slate-700 p-2 disabled:opacity-60" onClick={()=>dispatch({k:'frsign',t,slot:k,type:o.id})}>{FRT.find(x=>x[0]===o.type)[1]}<br/><b>{o.co}</b><br/>{o.po?'🔥 Bonus':'🛡️ Safe'}: {frCr(o.up)}{o.po?<><br/>+{frCr(o.po)} playoffs<br/>+{frCr(o.ch)} title</>:null}</button>)}</div>}</div>})}
   <b className="block">👔 Coaching Staff Market</b>
+  <div className={'rounded px-2 py-1 text-xs font-bold '+(csOpen(g)?'bg-emerald-900 text-emerald-200':'bg-slate-700 text-amber-200')}>{csOpen(g)?'🟢 Offers open: rival offer amounts stay sealed until the Host finalizes':csMarket(g).fin?'🔒 Coach deals finalized for this season':'Coach offers are closed'}</div>
+  {!frNpcOk(g)&&<div className="text-xs text-slate-400">🤖 NPC control is off: NPC teams do not sign sponsors or hire coaches.</div>}
+  {csOpen(g)&&t===ME&&<div className="text-xs text-slate-300">Committed in active offers: {frCr(csPending(g,t))} of {frCr(I.f.tr)} treasury</div>}
   {CR.map(R=><CoachRow key={t+R[0]} g={g} t={t} R={R}/>)}
-  {HOST&&frOpen(g)&&<button type="button" className="w-full rounded bg-amber-500 text-black font-bold py-2 text-sm" onClick={()=>dispatch({k:'frfin'})}>Finalize coaching deals</button>}
+  {HOST&&csOpen(g)&&<button type="button" className="w-full rounded bg-amber-500 text-black font-bold py-2 text-sm" onClick={()=>dispatch({k:'frfin'})}>✅ Finalize Coach Deals</button>}
   {csMarket(g).news.map(n=><div key={n} className="text-xs text-amber-200">👔 {n}</div>)}
   <div className="rounded-lg border border-dashed border-slate-500 p-3 text-sm text-slate-300"><b>🏗️ Training Camps & Stadium Tickets</b><div className="my-1"><span className="bg-amber-400 text-black font-bold rounded px-2">🚧 Coming Soon in Next Update</span></div>Player Training Camps & Stadium Ticket Pricing</div>
  </div></div>}</>}
