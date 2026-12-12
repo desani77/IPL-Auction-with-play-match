@@ -266,15 +266,34 @@ function AuthGate({ children }) {
           // Pull all saved tournaments from Firebase into localStorage before the game loads
           const snap = await firebase.database().ref('users/' + u.uid + '/rooms').once('value');
           const cloudRooms = snap.val() || {};
+const getProg = (raw) => {
+            try {
+              const o = JSON.parse(raw);
+              const g = (o && o.g) ? o.g : o;
+              if (!g) return 0;
+              const done = (g.dn && g.dn.length) || g.fi || (g.completedMatches && g.completedMatches.length) || 0;
+              const liveBalls = (g.ms || []).reduce((s, m) => s + (m.ins || []).reduce((a, i) => a + (i.b || 0), 0), 0);
+              return done * 10000 + liveBalls;
+            } catch (e) { return 0; }
+          };
           Object.entries(cloudRooms).forEach(([code, rec]) => {
             if (!rec || !rec.data) return;
             const localRaw = localStorage.getItem('ipl_saved_rooms_' + code);
-            const localTs = localRaw ? (JSON.parse(localRaw).ts || 0) : 0;
-            if ((rec.ts || 0) >= localTs) {
+            if (!localRaw) {
+              localStorage.setItem('ipl_saved_rooms_' + code, rec.data);
+              return;
+            }
+            const localProg = getProg(localRaw);
+            const cloudProg = getProg(rec.data);
+            if (localProg > cloudProg) {
+              // Local has more matches/balls -> keep local and update Firebase
+              firebase.database().ref('users/' + u.uid + '/rooms/' + code).set({ code, ts: Date.now(), data: localRaw });
+            } else if (cloudProg > localProg) {
+              // Cloud has more matches/balls -> back up local first, then update
+              try { localStorage.setItem('ipl_backup_before_sync_' + code, localRaw); } catch (e) {}
               localStorage.setItem('ipl_saved_rooms_' + code, rec.data);
             }
-          });
-        } catch (e) { console.warn('[cloud restore]', e); }
+          });        } catch (e) { console.warn('[cloud restore]', e); }
         setUser(u);
       } else {
         setUser(null);
