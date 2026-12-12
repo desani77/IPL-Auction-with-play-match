@@ -43,6 +43,10 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body,#root{overflow-x:hidden;max-width:100%;width:100%}body{overscroll-behavior-x:none}.tb button,.tb select{clip-path:none!important;padding-left:.625rem!important;padding-right:.625rem!important;border-radius:.5rem!important}.tb .exit{padding-left:.625rem!important}.ftr{padding-bottom:env(safe-area-inset-bottom,0px)}.cred{background:linear-gradient(90deg,transparent,rgba(245,197,24,.18),transparent);border:1px solid var(--acc);color:var(--acc)}[data-theme=espn] .cred{color:#0F172A;background:#fff;border-color:#E2E8F0}:root{--bg1:#060B19;--bg2:#0F1B3D;--card:#0d1630;--card2:#16244d;--acc:#F5C518;--acc2:#D4AF37}[data-theme=aaa]{--bg1:#050811;--bg2:#0B132B;--card:#0c1430;--card2:#16244a;--acc:#F5C518;--acc2:#8fa0c4}
 [data-theme=ice]{--bg1:#081421;--bg2:#0f2740;--card:#0d2036;--card2:#163352;--acc:#38BDF8;--acc2:#E2E8F0}
@@ -155,6 +159,19 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .nwt:hover .nwt-track{animation-play-state:paused}
 @keyframes nwtScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.nwt-track{animation:none;white-space:normal}.nwt-seg[aria-hidden="true"]{display:none}.nwt-seg{min-width:0}}</style>
+<style>
+  @media (min-width: 768px) {
+    /* Push the Game Guide and footer to the bottom on laptop/desktop */
+    #root {
+      min-height: 92vh;
+      padding-bottom: 56px;
+    }
+  }
+  /* Keep the bottom footer below all game popups/modals */
+  footer {
+    z-index: 40 !important;
+  }
+</style>
 </head>
 <body class="overflow-x-hidden max-w-full w-full"><div id="root" class="overflow-x-hidden max-w-full w-full"></div><script>window.addEventListener('error',function(e){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>Load error</b><br>'+String(e.message||'A script failed to load (check your internet connection) and reload.')+(e.filename?'<div style=\"font-size:11px;opacity:.8;margin-top:6px\">'+String(e.filename).split('/').pop().slice(0,60)+':'+(e.lineno||0)+':'+(e.colno||0)+'</div>':'')+(String(e.message||'')==='Script error.'?'<div style=\"font-size:11px;opacity:.8;margin-top:6px\">A script from another site failed or was blocked. Check your connection, disable content blockers, then reload.</div>':'')+'</div>'},true);setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>The game did not start.</b><br>A script may have failed to load. Check your connection and reload.</div>'},8000)</script>
 
@@ -171,10 +188,286 @@ html,body,#root{max-width:100%;overflow-x:hidden}
    the Cloud Sync ID / Sync Key and downloadable .json backups. Nothing is lost either way.
    ===================================================================================== */
 const CLOUD_CONFIG={
-  apiKey:'YOUR_FIREBASE_API_KEY',
-  databaseURL:'https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com',
-  projectId:'YOUR_PROJECT_ID'
+  apiKey:'AIzaSyDyKqJhkbsV6LTUEJBYUorGu9f_yUIobns',
+  authDomain: 'ipl-auction-sim-ced4f.firebaseapp.com',
+  databaseURL:'https://ipl-auction-sim-ced4f-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:'ipl-auction-sim-ced4f'
 };
+
+/* ===== FULL-SCREEN COMPULSORY LOGIN GATE (Google + Username/Password + Clean Logout Redirect) ===== */
+if (typeof firebase !== 'undefined' && !firebase.apps.length && CLOUD_CONFIG.apiKey !== 'YOUR_FIREBASE_API_KEY') {
+  firebase.initializeApp(CLOUD_CONFIG);
+}
+
+function AuthGate({ children }) {
+  const [user, setUser] = React.useState(undefined); // undefined = checking, null = logged out
+  const [mode, setMode] = React.useState('login');   // 'login' | 'signup'
+  const [username, setUsername] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [err, setErr] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [countdown, setCountdown] = React.useState(null);     // null | 3 | 2 | 1
+  React.useEffect(() => {
+    let hideTimer, cdTimer;
+    const onSaveEvent = (e) => {
+      const { status, showCountdown } = e.detail || {};
+      setSaveStatus(status || 'idle');
+      clearTimeout(hideTimer);
+
+      if (status === 'saving' && showCountdown) {
+        setCountdown(3);
+        clearInterval(cdTimer);
+        cdTimer = setInterval(() => {
+          setCountdown((prev) => {
+            if (prev === null || prev <= 1) { clearInterval(cdTimer); return null; }
+            return prev - 1;
+          });
+        }, 1000);
+      }
+
+      if (status === 'saved') {
+        hideTimer = setTimeout(() => setSaveStatus('idle'), 3000);
+      }
+    };
+
+    const warnBeforeClose = (e) => {
+      if (saveStatus === 'saving' || countdown !== null) {
+        e.preventDefault();
+        e.returnValue = 'Saving your match data to cloud. Please do not close the browser.';
+      }
+    };
+
+    window.addEventListener('ipl-cloud-save', onSaveEvent);
+    window.addEventListener('beforeunload', warnBeforeClose);
+    return () => {
+      window.removeEventListener('ipl-cloud-save', onSaveEvent);
+      window.removeEventListener('beforeunload', warnBeforeClose);
+      clearTimeout(hideTimer);
+      clearInterval(cdTimer);
+    };
+  }, [saveStatus, countdown]);
+  React.useEffect(() => {
+    // Compulsory login: never allow guest bypass if Firebase isn't loaded
+    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+      setErr('Authentication service failed to load. Please check your internet connection and reload.');
+      setUser(null);
+      return;
+    }
+    return firebase.auth().onAuthStateChanged(async (u) => {
+    if (u) {
+        const name = u.displayName || (u.email ? u.email.split('@')[0] : 'Player');
+        try { localStorage.setItem('ipl_mgr', name); } catch (e) {}
+        try {
+          await firebase.database().ref('users/' + u.uid + '/profile').update({
+            username: name,
+            lastLogin: Date.now()
+          });
+          // Pull all saved tournaments from Firebase into localStorage before the game loads
+          const snap = await firebase.database().ref('users/' + u.uid + '/rooms').once('value');
+          const cloudRooms = snap.val() || {};
+          Object.entries(cloudRooms).forEach(([code, rec]) => {
+            if (!rec || !rec.data) return;
+            const localRaw = localStorage.getItem('ipl_saved_rooms_' + code);
+            const localTs = localRaw ? (JSON.parse(localRaw).ts || 0) : 0;
+            if ((rec.ts || 0) >= localTs) {
+              localStorage.setItem('ipl_saved_rooms_' + code, rec.data);
+            }
+          });
+        } catch (e) { console.warn('[cloud restore]', e); }
+        setUser(u);
+      } else {
+        setUser(null);
+      }
+    });
+  }, []);
+
+const cleanId = (u) => u.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const toEmail = (u) => cleanId(u) + '@iplsim.local';
+
+  const friendlyError = (ex) => {
+    const code = ex?.code || '';
+    const map = {
+      'auth/email-already-in-use': 'This username is already registered. Please Login instead.',
+      'auth/weak-password': 'Password is too weak. Use at least 6 characters.',
+      'auth/wrong-password': 'Incorrect password. Please try again.',
+      'auth/invalid-credential': 'Incorrect username or password. Please check and try again.',
+      'auth/user-not-found': 'No account found with this username. Please Sign Up (Register) first!',
+      'auth/too-many-requests': 'Too many failed attempts. Please wait a minute and try again.',
+      'auth/network-request-failed': 'No internet connection. Please check your network.',
+      'auth/popup-closed-by-user': 'Google sign-in was cancelled. Try again when ready.',
+      'auth/popup-blocked': 'Pop-up was blocked by your browser. Please allow pop-ups and try again.'
+    };
+    return map[code] || 'Something went wrong. Please check your details and try again.';
+  };
+
+  const handleUsernameAuth = async (e) => {
+    e.preventDefault();
+    setErr('');
+    const rawUser = username.trim();
+    const id = cleanId(rawUser);
+
+    if (id.length < 3) return setErr('Username must be at least 3 letters or numbers.');
+    if (password.length < 6) return setErr('Password must be at least 6 characters.');
+
+    setBusy(true);
+    try {
+      const fakeEmail = toEmail(rawUser);
+      const userRef = firebase.database().ref('usernames/' + id);
+
+      if (mode === 'signup') {
+        const snap = await userRef.once('value');
+        if (snap.exists()) {
+          setErr('This username is already taken. Please Login or pick another.');
+          setBusy(false);
+          return;
+        }
+        const cred = await firebase.auth().createUserWithEmailAndPassword(fakeEmail, password);
+        await cred.user.updateProfile({ displayName: rawUser });
+        await userRef.set(true);
+      } else {
+        const snap = await userRef.once('value');
+        const isRegistered = snap.exists();
+
+        try {
+          await firebase.auth().signInWithEmailAndPassword(fakeEmail, password);
+          // Backfill older accounts created before this update
+          if (!isRegistered) await userRef.set(true);
+        } catch (loginErr) {
+          if (!isRegistered) {
+            setErr('Account not found! Please register (Sign Up) first before logging in.');
+          } else {
+            setErr('Incorrect password. Please try again.');
+          }
+        }
+      }
+    } catch (ex) {
+      setErr(friendlyError(ex));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setErr('');
+    setBusy(true);
+    try {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      await firebase.auth().signInWithPopup(provider);
+    } catch (ex) {
+      setErr(friendlyError(ex));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      // 1. Sign out of Firebase first
+      await firebase.auth().signOut();
+      // 2. Cleanly close any active PeerJS / room session so it doesn't stay open
+      if (typeof purgeRoomSession === 'function') purgeRoomSession();
+      localStorage.removeItem('ipl_mgr');
+    } catch (e) {
+      console.error('[logout]', e);
+    } finally {
+      // 3. Force immediate redirect to the clean full-page login screen
+      setUser(null);
+      window.location.replace(window.location.pathname);
+    }
+  };
+
+  if (user === undefined) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-amber-400 font-bold text-lg">
+        🏏 Verifying account...
+      </div>
+    );
+  }
+
+  // Compulsory full-page login gate: <App/> is never mounted until user is authenticated
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4 text-white">
+        <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-amber-400/50 p-6 shadow-2xl space-y-4">
+          <div className="text-center space-y-1">
+            <div className="text-4xl">🏆</div>
+            <h1 className="text-2xl font-extrabold text-amber-400 tracking-wide">IPL 2026 SIMULATOR</h1>
+            <p className="text-xs text-slate-400">Login is required to play and save your squads, auctions & career stats</p>
+          </div>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleGoogle}
+            className="w-full py-2.5 px-4 rounded-xl bg-white text-slate-900 font-bold text-sm flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 disabled:opacity-50"
+          >
+            <span>🔵</span> Continue with Google
+          </button>
+
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex-1 h-px bg-slate-700" /><span>OR USE USERNAME</span><div className="flex-1 h-px bg-slate-700" />
+          </div>
+
+          <form onSubmit={handleUsernameAuth} className="space-y-3">
+            <input
+              type="text"
+              placeholder="Username (e.g. rohit45)"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400"
+              required
+            />
+            <input
+              type="password"
+              placeholder="Password (min 6 chars)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400"
+              required
+            />
+            {err && <div className="text-xs text-rose-400 font-semibold">{err}</div>}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm hover:bg-amber-300 active:scale-95 disabled:opacity-50"
+            >
+              {busy ? 'Please wait...' : mode === 'login' ? '🔓 Login to Play' : '✨ Create Account'}
+            </button>
+          </form>
+
+          <div className="text-center text-xs text-slate-400">
+            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+            <button
+              type="button"
+              onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr(''); }}
+              className="text-amber-400 font-bold underline"
+            >
+              {mode === 'login' ? 'Sign Up' : 'Login'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="fixed bottom-2 left-2 z-[90] flex items-center gap-2 rounded-full bg-slate-900/90 border border-slate-700 px-3 py-1 text-[11px] text-slate-200 shadow-lg">
+        <span>👤 {user.displayName || user.email?.split('@')[0]}</span>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="text-rose-400 font-bold hover:underline"
+        >
+          Logout
+        </button>
+      </div>
+      {children}
+    </>
+  );
+}
+
 const APP_VERSION="v1.3.9";
 const CHANGELOG_HISTORY=[
 {v:'v1.3.9',tag:'🆕 Latest Update',items:['👔 All 5 coaching roles now change live matches and the season: Head Coach clutch cohesion (+1 / +2) and +2 Brand Value, Batting Coach (+1 / +2 batting, ~5% fewer mistimed-shot wickets), Bowling Coach (+1 / +2 bowling, Yorker slot-ball misses 18% to 12%, sharper spin and slower balls), Fielding Coach (catch drops roughly halved, more run-outs and boundary saves) and Mentor (+1 end-of-season growth for sub-80 players with 3+ matches, ❄️ Out-of-Form recovers 1 match faster)','👔 New Active Coaching Boosts pill inside Team Info and the Playing XI overlay','🎩 Hat-Trick fix: wicket streaks are now tracked per bowler across overs, never shared between different bowlers. Run-outs no longer count. New 🎯 On a Hat-Trick! badge','⚡ Interactive Super Over replaces the auto-simulated one: 2nd-batting team bats first, 3 nominated batters + 1 nominated bowler, 1 over, 2 wickets = all out, repeated Super Overs on a tie, season stats untouched, works in Pro Tactical and Classic and over PeerJS multiplayer']},{v:'v1.3.8',tag:'Previous Update',items:['🏟️ New Team Info card on the Tournament Hub with a team selector (defaults to your team): Points Table place, Pts and NRR, Captain (C), Home Ground, 🩺 injury updates, ✅ completed matches with scorecard shortcut, 📅 upcoming matches (stadium, pitch, slot) and the 👥 full squad with role, ratings, (C), ✈️, form, injury and sold / retention price','👕 Player career stats now show a Previous Franchises strip with the short names of every franchise the player has represented, e.g. RCB • MI • GT']},
@@ -1575,7 +1868,39 @@ function armPeer(p){try{if(!p||p.__arm)return p;p.__arm=1;p.on('disconnected',()
  const relayout=()=>{mark();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{rr()}catch(x){}})};
  mark();mq?.addEventListener?.('change',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,150));window.visualViewport?.addEventListener?.('resize',mark)}catch(x){}})();
 function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=HOST?'host':'player';if(!HOST&&t)try{localStorage.setItem('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
+const __origSaveRoom = saveRoom;
+saveRoom = function(g, me) {
+  __origSaveRoom(g, me);
+  if (typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser && g && g.code) {
+    const now = Date.now();
+    // Detect if a match just finished so we save immediately & show the countdown
+    const isMatchEnd = !!(
+      g.phase === 'result' || g.phase === 'scorecard' || g.phase === 'postmatch' ||
+      (g.match && (g.match.done || g.match.winner || g.match.status === 'completed'))
+    );
+    const matchKey = isMatchEnd ? (g.code + '_' + (g.completedMatches?.length || g.match?.id || now)) : '';
+    const isNewMatchEnd = isMatchEnd && window.__lastMatchSaveKey !== matchKey;
 
+    if (isNewMatchEnd || !window.__fbSv || now - window.__fbSv > 3000) {
+      window.__fbSv = now;
+      if (isNewMatchEnd) window.__lastMatchSaveKey = matchKey;
+      const raw = localStorage.getItem('ipl_saved_rooms_' + g.code);
+      if (raw) {
+        window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saving', showCountdown: isNewMatchEnd } }));
+        firebase.database()
+          .ref('users/' + firebase.auth().currentUser.uid + '/rooms/' + g.code)
+          .set({ code: g.code, ts: now, data: raw })
+          .then(() => {
+            window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saved', showCountdown: isNewMatchEnd } }));
+          })
+          .catch((e) => {
+            console.warn('[cloud save]', e);
+            window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
+          });
+      }
+    }
+  }
+};
 /* ===== v1.2.8 TOURNAMENT ROOM BACKUP & AUTO-RECOVERY ===== */
 window.projectOwnerEmail='desani1000@gmail.com';
 const BK_KEY='daylight_cricket_room_backup';let BKT=0,BKL=0;
@@ -2307,8 +2632,7 @@ function App(){
   {bo?box(WT,false,<div className="flex items-center gap-1.5 min-w-0"><span className="text-sm">🎯</span>{nm(I.bo,WT.ink)}</div>,<div className="text-right leading-none"><div className="font-black text-base tabular-nums whitespace-nowrap" style={{color:'#0F172A'}}>{ov(bw.b)}-{bw.m||0}-{bw.r}-{bw.w}</div><div className="text-[9px] font-bold tracking-widest" style={{color:'#475569'}}>O-M-R-W</div></div>):box(WT,false,<span className="font-bold text-sm" style={{color:'#0F172A'}}>🎯 Choosing bowler…</span>,null)}
  </div>})()}
     {m.sup&&<SuperOverPanel m={m}/>}{I.bo!=null&&!m.done&&((I.bws||{})[I.bo]||0)===2&&(I.cw||0)!==2&&<div className="rounded border border-orange-400 bg-orange-500/20 text-orange-200 text-xs font-bold text-center py-1">🎯 On a Hat-Trick! {pl(I.bo).n}</div>}{(I.cw||0)===2&&<div className="rounded bg-orange-600 text-white font-bold text-center p-2 animate-pulse">🔥 ON A HAT-TRICK!</div>}{(I.cw||0)>=3&&<div className="rounded bg-amber-400 text-black font-bold text-center p-2 animate-bounce">🎩 HAT-TRICK HERO! {pl(I.cb).n}{capSpans(I.cb)}</div>}
-  {m.tm&&!m.done&&(()=>{const tb=m.tb||0,d=Math.min(5,Math.floor(tb/540)+1),ov=Math.floor((tb%540)/6),se=ov<30?'Morning':ov<60?'Afternoon':'Evening',ld=tTot(m,I.bt)-tTot(m,I.bw);return<div className="rounded bg-slate-800 p-2 text-center text-sm space-y-1"><div>📅 Day {d} · {se} session · Over {ov}/90 · {Math.max(0,450-Math.floor(tb/6))} overs left</div>{m.inn>=1&&m.inn<3&&<div className="font-bold">{ld>=0?TDn(I.bt)+' lead by '+ld+' runs':TDn(I.bt)+' trail by '+(-ld)+' runs'}</div>}{m.fol&&<div className="text-amber-300">Follow-on enforced</div>}</div>})()}
-  {m.fop&&ME===m.ins[0].bt&&<div className="rounded bg-amber-400 text-black p-2 text-center space-y-1"><div className="font-bold">You lead by {m.fop.lead} runs. Enforce the follow-on?</div><div className="flex gap-2 justify-center"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'qfo',id:m.id,y:1})}>Enforce Follow-On</Btn><Btn c="bg-slate-700" onClick={()=>dispatch({k:'qfo',id:m.id,y:0})}>Bat Again</Btn></div></div>}
+{!m.nbp&&I.bo==null&&bowlMine&&!m.done&&!m.sup&&ReactDOM.createPortal(<div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4"><div className="w-full max-w-sm max-h-[82vh] flex flex-col rounded-xl p-3 bg-slate-900 text-white border border-slate-600 shadow-2xl"><div className="text-base font-black mb-1 shrink-0">🎳 Select Next Bowler</div><div className="text-xs text-slate-300 mb-2 shrink-0">{(I.bq||24)>=99999?"No over limit":Math.round((I.bq||24)/6)+" overs max"} · no back-to-back overs · any player in your XI can bowl</div><Btn c="bg-emerald-600 w-full py-2.5 mb-2 shrink-0" disabled={sbo==null||!okBo(I,sbo)} onClick={()=>{const p=sbo;setSbo(null);DM({k:'pickbo',p})}}>✅ Confirm Bowler</Btn><div className="flex flex-col gap-1 overflow-y-auto flex-1 pr-1">{bowlers(m,I).map(p=>{const q=pl(p)||{n:String(p),w:0},bx=((I.bl||{})[p])||{b:0,m:0,r:0,w:0},bb=bx.b||0,mx=bb>=(I.bq||24)&&p!==I.lb,ok=okBo(I,p),on=sbo===p&&ok;return<button key={p} disabled={!ok} onClick={()=>setSbo(p)} className={"flex flex-wrap items-center gap-x-2 gap-y-0.5 w-full text-left rounded p-2 disabled:opacity-40 active:scale-95 "+(on?"bg-emerald-700 ring-2 ring-emerald-300":"bg-slate-800")}><span className="flex-1 text-sm font-bold min-w-0 truncate">{q.n}{q.o==='O'?' ✈️':''}<span className="ml-1 text-[10px] text-slate-400">{rl(p)==='AR'?'AL':rl(p)}</span>{((I.bws||{})[p]||0)===2&&<span className="ml-1 text-[10px] px-1 rounded bg-orange-500 text-white">🎯 On a Hat-Trick!</span>}</span><span className="shrink-0 px-1.5 rounded bg-rose-700 text-white text-[10px] font-bold">BOWL: {q.w||0}</span><span className="shrink-0 text-xs">{SP.has(q.n)?'🌀 Spin':'⚡ Fast'}</span><span className="shrink-0 text-xs text-amber-300">{ov(bb)} / {Math.round((I.bq||24)/6)<1000?Math.round((I.bq||24)/6):'∞'} Overs</span><span className="basis-full text-[11px] font-bold text-slate-200 tabular-nums">O-M-R-W: <span className="text-emerald-300">{ov(bb)}-{bx.m||0}-{bx.r||0}-{bx.w||0}</span>{mx&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Max Overs Reached</span>}{p===I.lb&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Bowled last over</span>}</span></button>})}</div></div></div>,document.body)}  {m.fop&&ME===m.ins[0].bt&&<div className="rounded bg-amber-400 text-black p-2 text-center space-y-1"><div className="font-bold">You lead by {m.fop.lead} runs. Enforce the follow-on?</div><div className="flex gap-2 justify-center"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'qfo',id:m.id,y:1})}>Enforce Follow-On</Btn><Btn c="bg-slate-700" onClick={()=>dispatch({k:'qfo',id:m.id,y:0})}>Bat Again</Btn></div></div>}
   {m.tm&&!m.done&&ME===I.bw&&hum(G,I.bw)&&I.b>=480&&I.nbt==null&&<Btn c="bg-red-700 w-full" onClick={()=>dispatch({k:'qnb',id:m.id})}>🔴 Take New Ball (80 overs)</Btn>}
   {m.tm&&!m.done&&I.nbt!=null&&I.b-I.nbt<36&&<div className="text-xs text-center text-red-300">🔴 New ball in play</div>}
   {m.tm&&!m.done&&m.inn<3&&ME===I.bt&&hum(G,I.bt)&&<Btn c="bg-red-700 w-full" onClick={()=>dispatch({k:'qdec',id:m.id})}>📢 Declare Innings</Btn>}
@@ -2320,14 +2644,12 @@ function App(){
    {!m.done&&!m.qx&&ME&&hum(G,ME)&&(ME===I.bt||ME===I.bw)&&!(m.ip||{})[ME]&&(()=>{const x=m.xi[ME]||[],bn=subs(G,m,ME);const S='bg-slate-700 rounded px-1 py-1';return<div className="flex gap-1 flex-wrap text-xs items-center"><span className="font-bold">⚡ Use Impact Player (1 Left):</span><select className={S} value={ip.o} onChange={e=>setIp({...ip,o:e.target.value})}><option value="">Out…</option>{x.filter(i=>ME===I.bt?(i!==I.s&&i!==I.n):i!==I.bo).map(i=><option key={i} value={i}>{pl(i).n}{I.bs[i]&&I.bs[i].o?' (out)':''}{I.bl[i]&&I.bl[i].b>=(I.bq||24)?' ('+((I.bq||24)/6)+' ov done)':''}</option>)}</select><select className={S} value={ip.i} onChange={e=>setIp({...ip,i:e.target.value})}><option value="">In…</option>{bn.map(i=><option key={i} value={i}>{pl(i).n} ({rl(i)} {pl(i).b}/{pl(i).w}{pl(i).o==='O'?' ✈️':''})</option>)}</select><Btn disabled={ip.o===''||ip.i===''} onClick={()=>{DM({k:'imp',t:ME,out:+ip.o,in:+ip.i});setIp({o:'',i:''})}}>Swap</Btn></div>})()}
    {m.nbp&&(batMine?<div className="fixed inset-0 z-[88] flex items-center justify-center bg-black/70 p-3"><div className="w-full max-w-sm max-h-[80vh] overflow-y-auto rounded-xl p-3 bg-amber-500 text-black"><b>Wicket! Choose the next batter</b><div className="flex flex-wrap gap-2 mt-2">{m.xi[I.bt].slice(I.nx-1).map(i=><Btn key={i} c="bg-slate-900 text-white" onClick={()=>DM({k:'nextbat',i})}>{pl(i).n}{capSpans(i)} ({pl(i).b})</Btn>)}</div></div></div>:<div className="text-amber-300 text-sm">Wicket! Waiting for {I.bt} to choose the next batter…</div>)}
    {bowlMine&&<div className="flex gap-1 flex-wrap text-xs">{[['🦅 Attacking Field',0],['⚖️ Balanced Field',1],['🚧 Boundary Rider',2]].map(([l,f])=><Btn key={f} c={(fl.fp==null?1:fl.fp)===f?'bg-emerald-600':'bg-slate-700'} onClick={()=>DM({k:'flow',t:ME,v:{fp:f}})}>{TDn(l)}</Btn>)}</div>}
-   {!m.nbp&&I.bo==null&&bowlMine&&!m.done&&!m.sup&&<div className="fixed inset-0 z-[89] flex items-center justify-center bg-black/70 p-3"><div className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-xl p-3 bg-slate-900 text-white border border-slate-600"><div className="text-base font-black mb-1">🎳 Select Next Bowler</div><div className="text-xs text-slate-300 mb-2">{(I.bq||24)>=99999?"No over limit":Math.round((I.bq||24)/6)+" overs max"} · no back-to-back overs · any player in your XI can bowl</div><div className="flex flex-col gap-1">{bowlers(m,I).map(p=>{const q=pl(p)||{n:String(p),w:0},bx=((I.bl||{})[p])||{b:0,m:0,r:0,w:0},bb=bx.b||0,mx=bb>=(I.bq||24)&&p!==I.lb,ok=okBo(I,p),on=sbo===p&&ok;return<button key={p} disabled={!ok} onClick={()=>setSbo(p)} className={"flex flex-wrap items-center gap-x-2 gap-y-0.5 w-full text-left rounded p-2 disabled:opacity-40 active:scale-95 "+(on?"bg-emerald-700 ring-2 ring-emerald-300":"bg-slate-800")}><span className="flex-1 text-sm font-bold min-w-0 truncate">{q.n}{q.o==='O'?' ✈️':''}<span className="ml-1 text-[10px] text-slate-400">{rl(p)==='AR'?'AL':rl(p)}</span>{((I.bws||{})[p]||0)===2&&<span className="ml-1 text-[10px] px-1 rounded bg-orange-500 text-white">🎯 On a Hat-Trick!</span>}</span><span className="shrink-0 px-1.5 rounded bg-rose-700 text-white text-[10px] font-bold">BOWL: {q.w||0}</span><span className="shrink-0 text-xs">{SP.has(q.n)?'🌀 Spin':'⚡ Fast'}</span><span className="shrink-0 text-xs text-amber-300">{ov(bb)} / {Math.round((I.bq||24)/6)<1000?Math.round((I.bq||24)/6):'∞'} Overs</span><span className="basis-full text-[11px] font-bold text-slate-200 tabular-nums">O-M-R-W: <span className="text-emerald-300">{ov(bb)}-{bx.m||0}-{bx.r||0}-{bx.w||0}</span>{mx&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Max Overs Reached</span>}{p===I.lb&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Bowled last over</span>}</span></button>})}</div><Btn c="bg-emerald-600 w-full py-3 mt-2" disabled={sbo==null||!okBo(I,sbo)} onClick={()=>{const p=sbo;setSbo(null);DM({k:'pickbo',p})}}>✅ Confirm Bowler</Btn></div></div>}
-   {!M2&&!OPW&&!m.nbp&&I.bo!=null&&m.pd==null&&bowlMine&&<div className="bowler-deck-panel grid grid-cols-2 gap-2">{DL[SP.has(bo.n)?'S':'F'].map(([d,l])=><Btn key={l} c={DC[d]+(lp&&lp.k==='dl'&&lp.v===d?' ring-4 ring-white scale-105':'')} disabled={(I.u||[]).includes(l)} {...fastTap(()=>DM({k:'dl',d,l}))}>L{d} · {l}</Btn>)}</div>}
-   {!M2&&m.pd!=null&&batMine&&<div className="shot-selection-panel"><div className="text-sm mb-1">Choose your shot:</div><div className="grid grid-cols-3 gap-2">{[0,1,2,3,4,6].map(r=>{const p=pct(m.pd,r,st.b,bo.w,m.pt);return<Btn key={r} c={(p>=50?'bg-green-400 text-black':'bg-red-600')+(lp&&lp.k==='run'&&lp.v===r?' ring-4 ring-white scale-105':'')} {...fastTap(()=>DM({k:'run',r}))}>{r==0?'0 Defend':r+' Run'+(r>1?'s':'')}<div className="text-xs">{p}%</div></Btn>})}</div></div>}
+{!m.nbp&&I.bo==null&&bowlMine&&!m.done&&!m.sup&&<div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-3 pb-12"><div className="w-full max-w-sm max-h-[80vh] flex flex-col rounded-xl p-3 bg-slate-900 text-white border border-slate-600"><div className="text-base font-black mb-1 shrink-0">🎳 Select Next Bowler</div><div className="text-xs text-slate-300 mb-2 shrink-0">{(I.bq||24)>=99999?"No over limit":Math.round((I.bq||24)/6)+" overs max"} · no back-to-back overs · any player in your XI can bowl</div><Btn c="bg-emerald-600 w-full py-2.5 mb-2 shrink-0" disabled={sbo==null||!okBo(I,sbo)} onClick={()=>{const p=sbo;setSbo(null);DM({k:'pickbo',p})}}>✅ Confirm Bowler</Btn><div className="flex flex-col gap-1 overflow-y-auto flex-1 pr-1">{bowlers(m,I).map(p=>{const q=pl(p)||{n:String(p),w:0},bx=((I.bl||{})[p])||{b:0,m:0,r:0,w:0},bb=bx.b||0,mx=bb>=(I.bq||24)&&p!==I.lb,ok=okBo(I,p),on=sbo===p&&ok;return<button key={p} disabled={!ok} onClick={()=>setSbo(p)} className={"flex flex-wrap items-center gap-x-2 gap-y-0.5 w-full text-left rounded p-2 disabled:opacity-40 active:scale-95 "+(on?"bg-emerald-700 ring-2 ring-emerald-300":"bg-slate-800")}><span className="flex-1 text-sm font-bold min-w-0 truncate">{q.n}{q.o==='O'?' ✈️':''}<span className="ml-1 text-[10px] text-slate-400">{rl(p)==='AR'?'AL':rl(p)}</span>{((I.bws||{})[p]||0)===2&&<span className="ml-1 text-[10px] px-1 rounded bg-orange-500 text-white">🎯 On a Hat-Trick!</span>}</span><span className="shrink-0 px-1.5 rounded bg-rose-700 text-white text-[10px] font-bold">BOWL: {q.w||0}</span><span className="shrink-0 text-xs">{SP.has(q.n)?'🌀 Spin':'⚡ Fast'}</span><span className="shrink-0 text-xs text-amber-300">{ov(bb)} / {Math.round((I.bq||24)/6)<1000?Math.round((I.bq||24)/6):'∞'} Overs</span><span className="basis-full text-[11px] font-bold text-slate-200 tabular-nums">O-M-R-W: <span className="text-emerald-300">{ov(bb)}-{bx.m||0}-{bx.r||0}-{bx.w||0}</span>{mx&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Max Overs Reached</span>}{p===I.lb&&<span className="ml-2 px-1.5 rounded bg-slate-600 text-slate-200 text-[10px] font-bold">Bowled last over</span>}</span></button>})}</div></div></div>}
+   {!M2&&!OPW&&!m.nbp&&I.bo!=null&&m.pd==null&&bowlMine&&<div className="bowler-deck-panel grid grid-cols-2 gap-2">{DL[SP.has(bo.n)?'S':'F'].map(([d,l])=><Btn key={l} c={DC[d]+(lp&&lp.k==='dl'&&lp.v===d?' ring-4 ring-white scale-105':'')} disabled={(I.u||[]).includes(l)} {...fastTap(()=>DM({k:'dl',d,l}))}>L{d} · {l}</Btn>)}</div>}   {!M2&&m.pd!=null&&batMine&&<div className="shot-selection-panel"><div className="text-sm mb-1">Choose your shot:</div><div className="grid grid-cols-3 gap-2">{[0,1,2,3,4,6].map(r=>{const p=pct(m.pd,r,st.b,bo.w,m.pt);return<Btn key={r} c={(p>=50?'bg-green-400 text-black':'bg-red-600')+(lp&&lp.k==='run'&&lp.v===r?' ring-4 ring-white scale-105':'')} {...fastTap(()=>DM({k:'run',r}))}>{r==0?'0 Defend':r+' Run'+(r>1?'s':'')}<div className="text-xs">{p}%</div></Btn>})}</div></div>}
    {M2&&!OPW&&bowlMine&&<div className="space-y-2"><div className="flex gap-1 flex-wrap">{['Defensive','Normal','Attacking','All-Out Attack'].map((l,i)=><Btn key={l} disabled={i==3&&(I.ao||0)>=2} c={fl.bf===i?'bg-emerald-600':'bg-slate-700'} onClick={()=>DM({k:'flow',t:ME,v:{bf:i}})}>{TDn(l)}{i==3?' '+(I.ao||0)+'/2':''}</Btn>)}{bo&&MD[mdk(bo.n)].map(([l,d])=><Btn key={l} c={fl.dv===l?'bg-orange-600':'bg-slate-800'} onClick={()=>DM({k:'flow',t:ME,v:{dd:d,dv:l}})}>{TDn(l)}</Btn>)}</div>{ME&&I&&ME===I.bw&&!m.done&&<div className="flex flex-wrap items-center gap-1.5 text-xs"><b>🎖️ Captaincy:</b>{['Aggressive','Defensive','Normal'].map(st=><button key={st} className={`px-2 py-1 rounded ${((m.cs&&m.cs[ME])||'Normal')===st?'bg-amber-400 text-black font-bold':'bg-slate-600'}`} onClick={()=>DM({k:'cstyle',t:ME,v:st})}>{st}</button>)}</div>}{I.bo!=null&&<div className="flex gap-2"><Btn c="bg-emerald-600" onClick={()=>DM({k:'bowl'})}>🔴 Bowl Next Ball</Btn><Btn onClick={()=>DM({k:'over'})}>⚡ Simulate Over</Btn></div>}</div>}
    {M2&&batMine&&<div className="flex gap-1 flex-wrap">{['Defensive','Normal','Attacking','All-Out Slog'].map((l,i)=><Btn key={l} c={fl.ba===i?'bg-emerald-600':'bg-slate-700'} onClick={()=>DM({k:'flow',t:ME,v:{ba:i}})}>{TDn(l)}</Btn>)}</div>}
    {!bowlMine&&!batMine&&<div className="text-slate-400 text-sm">Computer-managed or spectating this match.</div>}</div>}
-  </>}
-  </div>}}
+</>}</div>}}
  const PT=G&&G.tb[AT(G)[0]]&&<div className="space-y-1"><div className="flex hd p-1 rounded" style={{background:'var(--card2)',color:'var(--acc)'}}><span className="flex-1">Team</span><span className="w-8">M</span><span className="w-8">W</span><span className="w-8">L</span><span className="w-14">NRR</span><span className="w-8">Pts</span></div>{rank(G).map((t,i)=>{const T=G.tb[t];return<div key={t} className={'flex items-center pl-1 '+(i===3&&AT(G).length>4?'border-b-2 border-dotted border-slate-400':'')} style={{borderLeft:'4px solid '+TC[t]}}><span className="flex-1 flex items-center gap-1.5"><TeamLogo teamId={t} size={24}/><button type="button" className="underline decoration-dotted underline-offset-2 text-left" onClick={()=>{setTrT(t);setMd('trec')}}>{TDn(t)}</button>{isQualified(G,t)&&<b className="text-green-400"> (Q)</b>}</span><span className="w-8">{T.p}</span><span className="w-8">{T.w}</span><span className="w-8">{T.p-T.w}</span><span className="w-14">{nrr(T).toFixed(2)}</span><span className="w-8">{T.pts}</span></div>})}</div>;
  const lrow=m=><div key={m.id} className="rounded bg-slate-800 p-2 flex items-center justify-between gap-2 text-xs"><span className="inline-flex items-center gap-1 min-w-0 flex-wrap"><TeamLogo teamId={m.a} size={22}/><b>{TDn(m.a)}</b> v <TeamLogo teamId={m.b} size={22}/><b>{TDn(m.b)}</b><span className="text-slate-300">{m.done?m.msg:((m.ins||[]).map(I=>I.bt+' '+I.r+'/'+I.w+' ('+ov(I.b)+')').join(' · ')||'starting')}</span></span><span className="flex gap-1 shrink-0"><Btn c="bg-emerald-700" onClick={()=>{setVm(m.id);setMd(null)}}>{m.done?'View':'Watch'}</Btn><Btn onClick={()=>{setVm(m.id);setMd('sc')}}>📊</Btn>{isMainHost()&&!m.done&&<Btn c="bg-amber-600 text-white" onClick={()=>{setWinnerMid(m.id);setWinnerTeam(m.a)}}>🏆 Declare Winner</Btn>}</span></div>;
  const specOn=!!(G&&ME&&!HOST&&G.teams?.[ME]?.isSpectator&&G.ph!=='lobby'&&!vm);
@@ -3497,7 +3819,7 @@ function FrHub({g}){const[open,setOpen]=useState(false),[sel,setSel]=useState(nu
   {csMarket(g).news.map(n=><div key={n} className="text-xs text-amber-200">👔 {n}</div>)}
   <div className="rounded-lg border border-dashed border-slate-500 p-3 text-sm text-slate-300"><b>🏗️ Training Camps & Stadium Tickets</b><div className="my-1"><span className="bg-amber-400 text-black font-bold rounded px-2">🚧 Coming Soon in Next Update</span></div>Player Training Camps & Stadium Ticket Pricing</div>
  </div></div>}</>}
-ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App/></ErrorBoundary>);
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><AuthGate><App/></AuthGate></ErrorBoundary>);
 </script>
 <details style="max-width:760px;margin:24px auto 56px;padding:12px 16px;background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:12px;font:14px/1.6 system-ui,sans-serif"><summary style="cursor:pointer;font-weight:700;color:#fbbf24">About this IPL 2026 Auction &amp; Cricket Match Simulator (Game Guide)</summary>
 <h2 style="font-size:16px;color:#f1f5f9;margin:12px 0 4px">IPL 2026 auction simulator you can play online</h2>
