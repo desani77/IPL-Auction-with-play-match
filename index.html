@@ -44,7 +44,9 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body,#root{overflow-x:hidden;max-width:100%;width:100%}body{overscroll-behavior-x:none}.tb button,.tb select{clip-path:none!important;padding-left:.625rem!important;padding-right:.625rem!important;border-radius:.5rem!important}.tb .exit{padding-left:.625rem!important}.ftr{padding-bottom:env(safe-area-inset-bottom,0px)}.cred{background:linear-gradient(90deg,transparent,rgba(245,197,24,.18),transparent);border:1px solid var(--acc);color:var(--acc)}[data-theme=espn] .cred{color:#0F172A;background:#fff;border-color:#E2E8F0}:root{--bg1:#060B19;--bg2:#0F1B3D;--card:#0d1630;--card2:#16244d;--acc:#F5C518;--acc2:#D4AF37}[data-theme=aaa]{--bg1:#050811;--bg2:#0B132B;--card:#0c1430;--card2:#16244a;--acc:#F5C518;--acc2:#8fa0c4}
 [data-theme=ice]{--bg1:#081421;--bg2:#0f2740;--card:#0d2036;--card2:#163352;--acc:#38BDF8;--acc2:#E2E8F0}
@@ -494,474 +496,34 @@ html,body,#root{max-width:100%;overflow-x:hidden}
    While these still say YOUR_..., the game uses its built-in fallback: device storage (IndexedDB),
    the Cloud Sync ID / Sync Key and downloadable .json backups. Nothing is lost either way.
    ===================================================================================== */
-/* ===== SUPABASE CLIENT & HOST-OFFLINE ROOM SYNC ===== */
-const SUPABASE_URL = 'https://srqrplvdiqcoafmvkxpl.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_ZcwvcpEMZN9kmzhfHllZ4Q_V1Qyb2l9';
-const sb = (typeof window.supabase !== 'undefined')
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const CLOUD_CONFIG={
+  apiKey:'AIzaSyDyKqJhkbsV6LTUEJBYUorGu9f_yUIobns',
+  authDomain: 'ipl-auction-sim-ced4f.firebaseapp.com',
+  databaseURL:'https://ipl-auction-sim-ced4f-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:'ipl-auction-sim-ced4f'
+};
 
-window.__sbLastWrite = 0;
-window.__sbSub = null;
-
-function getRoomProg(rawOrObj) {
-  try {
-    const g = unwrapRoomData(rawOrObj);
-    if (!g) return { done: 0, score: 0 };
-    const fixDone = Array.isArray(g.fix) ? g.fix.filter(f => f && f[4]).length : 0;
-    const poDone = Array.isArray(g.po) ? g.po.filter(p => p && p.w).length : 0;
-    const done = Math.max(fixDone + poDone, (g.cm && g.cm.length) || 0, g.fi || 0);
-    const liveBalls = (g.ms || []).reduce((s, m) => s + (m.ins || []).reduce((a, i) => a + (i.b || 0), 0), 0);
-    return { done, score: done * 10000 + liveBalls };
-  } catch (e) { return { done: 0, score: 0 }; }
+/* ===== FULL-SCREEN COMPULSORY LOGIN GATE (Google + Username/Password + Clean Logout Redirect) ===== */
+if (typeof firebase !== 'undefined' && !firebase.apps.length && CLOUD_CONFIG.apiKey !== 'YOUR_FIREBASE_API_KEY') {
+  firebase.initializeApp(CLOUD_CONFIG);
 }
 
-function unwrapRoomData(rawOrObj) {
-  let o = typeof rawOrObj === 'string' ? JSON.parse(rawOrObj) : rawOrObj;
-  while (o && typeof o === 'object' && o.g && typeof o.g === 'object' && !o.teams) {
-    o = o.g;
-  }
-  return o;
-}
-
-function getMatchProg(m) {
-  if (!m) return -1;
-  if (m.done) return 9999999;
-  const inn = m.inn || 0;
-  const balls = (m.ins || []).reduce((s, I) => s + ((I && I.b) || 0), 0);
-  const wkts = (m.ins || []).reduce((s, I) => s + ((I && I.w) || 0), 0);
-  const curI = m.ins && m.ins[inn];
-  const hasBo = curI && curI.bo != null ? 1 : 0;
-  const hasPd = m.pd != null ? 2 : 0;
-  const nbpDone = m.nbp ? 0 : 1;
-  const tossStep = !m.toss ? 3 : m.toss.st === 'done' ? 3 : m.toss.st === 'choose' ? 2 : 1;
-  const xiDone = 2 - ((m.pend && m.pend.length) || 0);
-  const opStep = !m.op ? 3 : m.op.go ? 3 : (m.op.rb ? 1 : 0) + (m.op.rw ? 1 : 0);
-  const supBonus = m.sup ? 500000 + ((m.sup.rd || 1) * 10000) : 0;
-  return supBonus + inn * 100000 + balls * 100 + wkts * 10 + tossStep * 3 + xiDone * 2 + opStep + hasBo + hasPd + nbpDone;
-}
-
-function isMatchDoneInRoom(g, mid, fi, po) {
-  if (!g) return false;
-  if (fi != null && Array.isArray(g.fix) && g.fix[fi] && g.fix[fi][4]) return true;
-  if (po != null && Array.isArray(g.po) && g.po[po] && g.po[po].w) return true;
-  if (mid != null && (g.cm || []).some(x => x && x.id === mid && (x.season || 2026) === (g.season || 2026))) return true;
-  if (mid != null && (g.dn || []).some(x => x && x.id === mid)) return true;
-  return false;
-}
-
-// Safely updates room-level data (Points Table, Fixtures, Stats) WITHOUT wiping other ongoing live matches
-function applyCloudRoomSafely(cloudG, forceReplace = false) {
-  if (!cloudG || !cloudG.teams) return;
-  const nextG = healRoom(JSON.parse(JSON.stringify(cloudG)));
-  const prevMs = (!forceReplace && G && Array.isArray(G.ms)) ? G.ms : [];
-
-  const mergedMs = [];
-  const seen = new Set();
-
-  // Keep every active local match that is NOT yet completed in cloudG
-  prevMs.forEach((lm) => {
-    if (!lm || lm.done || isMatchDoneInRoom(nextG, lm.id, lm.fi, lm.po)) return;
-    const cm = (nextG.ms || []).find(x => x && x.id === lm.id);
-    const chosen = (cm && getMatchProg(cm) > getMatchProg(lm)) ? cm : lm;
-    mergedMs.push(chosen);
-    seen.add(chosen.id);
-  });
-
-  (nextG.ms || []).forEach((cm) => {
-    if (!cm || cm.done || seen.has(cm.id) || isMatchDoneInRoom(nextG, cm.id, cm.fi, cm.po)) return;
-    mergedMs.push(cm);
-    seen.add(cm.id);
-  });
-
-  nextG.ms = mergedMs;
-  mergedMs.forEach((lm) => {
-    if (lm.fi != null && Array.isArray(nextG.fix) && nextG.fix[lm.fi] && !nextG.fix[lm.fi][4]) {
-      nextG.fix[lm.fi][5] = 1;
-    }
-  });
-
-  G = nextG;
-  mxApplyRup(G);
-  syncIndep(G);
-  try { __origSaveRoom(G, ME); } catch (e) {}
-  rr();
-}
-
-async function sbLoadLiveMatches(code) {
-  if (!sb || !code) return [];
-  const { data, error } = await sb
-    .from('live_matches')
-    .select('match_id, match_data, prog')
-    .eq('room_code', normCode(code));
-  if (error || !Array.isArray(data)) return [];
-  return data.map(r => r.match_data).filter(m => m && m.id != null && !m.done);
-}
-
-async function sbUpsertLiveMatch(code, m) {
-  if (!sb || !code || !m || m.id == null || m.done) return false;
-  try {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return false;
-    const rc = normCode(code);
-    const prog = getMatchProg(m);
-
-    const { data: existing } = await sb
-      .from('live_matches')
-      .select('prog')
-      .eq('room_code', rc)
-      .eq('match_id', String(m.id))
-      .maybeSingle();
-
-    if (existing && (existing.prog || 0) > prog) return true;
-
-    const { error } = await sb.from('live_matches').upsert({
-      room_code: rc,
-      match_id: String(m.id),
-      match_data: m,
-      prog,
-      updated_at: new Date().toISOString(),
-      updated_by: user.id
-    }, { onConflict: 'room_code,match_id' });
-    return !error;
-  } catch (e) {
-    console.warn('[sbUpsertLiveMatch]', e);
-    return false;
-  }
-}
-
-async function sbDeleteLiveMatch(code, matchId) {
-  if (!sb || !code || matchId == null) return;
-  try {
-    await sb.from('live_matches').delete()
-      .eq('room_code', normCode(code))
-      .eq('match_id', String(matchId));
-  } catch (e) {}
-}
-
-// Optimistic rev-locked update with auto-retry so 6-10+ concurrent players never overwrite each other
-async function sbAtomicRoomUpdate(code, mutatorFn) {
-  if (!sb || !code) return null;
-  const rc = normCode(code);
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const { data: row, error } = await sb
-      .from('rooms')
-      .select('rev, match_count, data')
-      .eq('code', rc)
-      .maybeSingle();
-
-    if (error || !row || !row.data) return null;
-
-    const cloudRev = row.rev || 1;
-    const cloudG = healRoom(unwrapRoomData(row.data));
-    const shouldWrite = mutatorFn(cloudG);
-    if (shouldWrite === false) return cloudG;
-
-    const newProg = getRoomProg(cloudG);
-    const { data: updated, error: upErr } = await sb
-      .from('rooms')
-      .update({
-        rev: cloudRev + 1,
-        match_count: newProg.done,
-        data: { g: cloudG, roomCode: rc, ts: Date.now() },
-        updated_at: new Date().toISOString(),
-        updated_by: user.id
-      })
-      .eq('code', rc)
-      .eq('rev', cloudRev)
-      .select('rev')
-      .maybeSingle();
-
-    if (!upErr && updated) {
-      window.__sbLastWrite = Date.now();
-      return cloudG;
-    }
-
-    // Another match finished at the exact same millisecond — wait briefly and retry on top of it
-    await new Promise(r => setTimeout(r, 120 + Math.random() * 260));
-  }
-  return null;
-}
-
-// Atomically commits ONE finished match into public.rooms without touching other live matches
-async function sbCommitFinishedMatch(code, finishedMatch) {
-  if (!sb || !code || !finishedMatch || finishedMatch.id == null) return;
-  const rc = normCode(code);
-  const commitKey = rc + '_' + finishedMatch.id;
-  if (window.__sbCommitting === commitKey) return;
-  window.__sbCommitting = commitKey;
-
-  window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saving', showCountdown: true } }));
-
-  try {
-    const mergedG = await sbAtomicRoomUpdate(rc, (cloudG) => {
-      // Idempotency guard: if already merged by opponent or earlier retry, skip without double-counting
-      if (isMatchDoneInRoom(cloudG, finishedMatch.id, finishedMatch.fi, finishedMatch.po)) {
-        return false;
-      }
-
-      const mCopy = JSON.parse(JSON.stringify(finishedMatch));
-      mCopy.mvp = null;
-      mCopy.mvs = null;
-      mCopy.injd = 0;
-
-      // Apply this match's batting, bowling, hat-trick & catch stats onto the fresh cloud room
-      if (!mCopy.qx && !mCopy.sup) {
-        (mCopy.ins || []).forEach((I) => {
-          Object.entries(I.bs || {}).forEach(([i, x]) => {
-            if (!x) return;
-            const S = gs(cloudG, +i);
-            S.r = (S.r || 0) + (x.r || 0);
-            S.b = (S.b || 0) + (x.b || 0);
-            S.f = (S.f || 0) + (x.f || 0);
-            S.s = (S.s || 0) + (x.s || 0);
-            if ((x.r || 0) >= 100) S.h100 = (S.h100 || 0) + 1;
-            else if ((x.r || 0) >= 50) S.h50 = (S.h50 || 0) + 1;
-          });
-          Object.entries(I.bl || {}).forEach(([i, x]) => {
-            if (!x) return;
-            const SB = gs(cloudG, +i);
-            SB.bw = (SB.bw || 0) + (x.b || 0);
-            SB.rc = (SB.rc || 0) + (x.r || 0);
-            SB.w = (SB.w || 0) + (x.w || 0);
-            if ((x.w || 0) >= 5) SB.w5 = (SB.w5 || 0) + 1;
-            if ((x.ht || 0) > 0) {
-              try { const R = rpl(cloudG, +i); R.ht = (R.ht || 0) + x.ht; } catch (e) {}
-            }
-          });
-        });
-        (mCopy.cf || []).forEach((fid) => {
-          const FQ = gs(cloudG, +fid);
-          FQ.ct = (FQ.ct || 0) + 1;
-          try { const R = rpl(cloudG, +fid); R.ct = (R.ct || 0) + 1; } catch (e) {}
-        });
-      }
-
-      cloudG.ms = (cloudG.ms || []).filter(x => x && x.id !== mCopy.id);
-      finish(cloudG, mCopy);
-      return true;
-    });
-
-    await sbDeleteLiveMatch(rc, finishedMatch.id);
-
-    if (mergedG) {
-      applyCloudRoomSafely(mergedG);
-      sbBroadcastPvp({ kind: 'room_merged', mid: finishedMatch.id });
-      window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saved', showCountdown: true } }));
-    } else {
-      window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
-    }
-  } catch (e) {
-    console.error('[sbCommitFinishedMatch]', e);
-    window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
-  } finally {
-    setTimeout(() => { if (window.__sbCommitting === commitKey) window.__sbCommitting = null; }, 2000);
-  }
-}
-
-async function sbSaveRoom(code, rawJson, allowHubOverwrite = false) {
-  if (!sb || !code || !rawJson) return false;
-  const rc = normCode(code);
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return false;
-
-  const innerG = healRoom(unwrapRoomData(rawJson));
-  if (!innerG || !innerG.teams) return false;
-  const newProg = getRoomProg(innerG);
-
-  const { data: existing } = await sb
-    .from('rooms')
-    .select('rev, match_count, data')
-    .eq('code', rc)
-    .maybeSingle();
-
-  if (!existing) {
-    const { error } = await sb.from('rooms').insert({
-      code: rc,
-      host_uid: user.id,
-      rev: 1,
-      match_count: newProg.done,
-      data: { g: innerG, roomCode: rc, ts: Date.now() },
-      updated_by: user.id
-    });
-    if (!error) window.__sbLastWrite = Date.now();
-    return !error;
-  }
-
-  const cloudProg = getRoomProg(existing.data);
-  if (allowHubOverwrite || newProg.score >= cloudProg.score) {
-    const cloudRev = existing.rev || 1;
-    const { error } = await sb
-      .from('rooms')
-      .update({
-        rev: cloudRev + 1,
-        match_count: newProg.done,
-        data: { g: innerG, roomCode: rc, ts: Date.now() },
-        updated_at: new Date().toISOString(),
-        updated_by: user.id
-      })
-      .eq('code', rc)
-      .eq('rev', cloudRev);
-    if (!error) window.__sbLastWrite = Date.now();
-    return !error;
-  }
-  return true;
-}
-
-async function sbLoadRoom(code) {
-  if (!sb || !code) return null;
-  const rc = normCode(code);
-  const [roomRes, liveList] = await Promise.all([
-    sb.from('rooms').select('data, match_count, updated_at').eq('code', rc).maybeSingle(),
-    sbLoadLiveMatches(rc)
-  ]);
-
-  if (roomRes.error || !roomRes.data || !roomRes.data.data) return null;
-  const cloudG = healRoom(unwrapRoomData(roomRes.data.data));
-  if (!cloudG || !cloudG.teams) return null;
-
-  // Overlay all active concurrent live matches from live_matches
-  if (liveList.length) {
-    cloudG.ms = Array.isArray(cloudG.ms) ? cloudG.ms : [];
-    liveList.forEach((lm) => {
-      if (isMatchDoneInRoom(cloudG, lm.id, lm.fi, lm.po)) return;
-      const idx = cloudG.ms.findIndex(x => x && x.id === lm.id);
-      if (idx >= 0) {
-        if (getMatchProg(lm) >= getMatchProg(cloudG.ms[idx])) cloudG.ms[idx] = lm;
-      } else {
-        cloudG.ms.push(lm);
-      }
-      if (lm.fi != null && Array.isArray(cloudG.fix) && cloudG.fix[lm.fi] && !cloudG.fix[lm.fi][4]) {
-        cloudG.fix[lm.fi][5] = 1;
-      }
-    });
-  }
-  return cloudG;
-}
-
-function sbBroadcastPvp(payload) {
-  try {
-    if (!window.__sbSub || window.__sbSub.state !== 'joined') return false;
-    window.__sbSub.send({
-      type: 'broadcast',
-      event: 'pvp_sync',
-      payload: { ...payload, sender: DPID, ts: Date.now() }
-    });
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function sbWatchRoom(code) {
-  code = normCode(code);
-  if (!sb || !code) return;
-  try { if (window.__sbSub) sb.removeChannel(window.__sbSub); } catch (e) {}
-
-  const mergeIncomingMatch = (incM) => {
-    if (!G || !incM || incM.id == null) return;
-    if (isMatchDoneInRoom(G, incM.id, incM.fi, incM.po)) return;
-    G.ms = Array.isArray(G.ms) ? G.ms : [];
-    const idx = G.ms.findIndex(x => x && x.id === incM.id);
-    if (idx >= 0) {
-      if (getMatchProg(incM) < getMatchProg(G.ms[idx])) return;
-      G.ms[idx] = incM;
-    } else if (!incM.done) {
-      G.ms.push(incM);
-    }
-    if (incM.fi != null && Array.isArray(G.fix) && G.fix[incM.fi] && !G.fix[incM.fi][4]) {
-      G.fix[incM.fi][5] = 1;
-    }
-    rr();
-  };
-
-  window.__sbSub = sb
-    .channel('room-' + code, { config: { broadcast: { self: false } } })
-    .on('broadcast', { event: 'pvp_sync' }, async ({ payload }) => {
-      try {
-        if (!payload || payload.sender === DPID || !G) return;
-
-        // 1. Mergeable concurrent actions (XI, Ready/Go, Team Claim, Impact Sub, Super Over picks, Chat)
-        if (payload.kind === 'action' && payload.a && payload.a.k) {
-          apply(G, { ...payload.a, src: payload.sender });
-          G.rev = Math.max(G.rev || 0, payload.rev || 0);
-          rr();
-          return;
-        }
-
-        // 2. Match-scoped instant live update (~50ms — never touches other matches!)
-        if (payload.kind === 'match' && payload.m) {
-          mergeIncomingMatch(payload.m);
-          return;
-        }
-
-        // 3. Another match finished & merged, OR Host made an admin change -> pull fresh room safely
-        if (payload.kind === 'room_merged' || payload.kind === 'room_updated') {
-          const { data: row } = await sb.from('rooms').select('data').eq('code', code).maybeSingle();
-          if (row && row.data) {
-            applyCloudRoomSafely(unwrapRoomData(row.data), payload.kind === 'room_updated');
-          }
-        }
-      } catch (e) {
-        console.warn('[pvp_sync recv]', e);
-      }
-    })
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'rooms', filter: 'code=eq.' + code },
-      (payload) => {
-        try {
-          if (Date.now() - (window.__sbLastWrite || 0) < 1200) return;
-          const row = payload.new;
-          if (!row || !row.data) return;
-          const cloudG = unwrapRoomData(row.data);
-          if (!cloudG || !cloudG.teams) return;
-          applyCloudRoomSafely(cloudG, G && G.ph !== 'hub');
-        } catch (e) {
-          console.warn('[rooms realtime]', e);
-        }
-      }
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'live_matches', filter: 'room_code=eq.' + code },
-      (payload) => {
-        try {
-          if (!G) return;
-          if (payload.eventType === 'DELETE' && payload.old && payload.old.match_id) {
-            G.ms = (G.ms || []).filter(x => x && String(x.id) !== String(payload.old.match_id));
-            rr();
-            return;
-          }
-          if (payload.new && payload.new.match_data) {
-            mergeIncomingMatch(payload.new.match_data);
-          }
-        } catch (e) {
-          console.warn('[live_matches realtime]', e);
-        }
-      }
-    )
-    .subscribe();
-}
 function AuthGate({ children }) {
-  const [user, setUser] = React.useState(undefined);
-  const [mode, setMode] = React.useState('login');
+  const [user, setUser] = React.useState(undefined); // undefined = checking, null = logged out
+  const [mode, setMode] = React.useState('login');   // 'login' | 'signup'
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [err, setErr] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const [saveStatus, setSaveStatus] = React.useState('idle');
-  const [countdown, setCountdown] = React.useState(null);
-
+  const [saveStatus, setSaveStatus] = React.useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [countdown, setCountdown] = React.useState(null);     // null | 3 | 2 | 1
   React.useEffect(() => {
     let hideTimer, cdTimer;
     const onSaveEvent = (e) => {
       const { status, showCountdown } = e.detail || {};
       setSaveStatus(status || 'idle');
       clearTimeout(hideTimer);
+
       if (status === 'saving' && showCountdown) {
         setCountdown(3);
         clearInterval(cdTimer);
@@ -972,14 +534,19 @@ function AuthGate({ children }) {
           });
         }, 1000);
       }
-      if (status === 'saved') hideTimer = setTimeout(() => setSaveStatus('idle'), 3000);
+
+      if (status === 'saved') {
+        hideTimer = setTimeout(() => setSaveStatus('idle'), 3000);
+      }
     };
+
     const warnBeforeClose = (e) => {
       if (saveStatus === 'saving' || countdown !== null) {
         e.preventDefault();
         e.returnValue = 'Saving your match data to cloud. Please do not close the browser.';
       }
     };
+
     window.addEventListener('ipl-cloud-save', onSaveEvent);
     window.addEventListener('beforeunload', warnBeforeClose);
     return () => {
@@ -989,64 +556,78 @@ function AuthGate({ children }) {
       clearInterval(cdTimer);
     };
   }, [saveStatus, countdown]);
-
   React.useEffect(() => {
-    if (!sb) {
-      setErr('Database service failed to load. Check your internet connection and reload.');
+    // Compulsory login: never allow guest bypass if Firebase isn't loaded
+    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+      setErr('Authentication service failed to load. Please check your internet connection and reload.');
       setUser(null);
       return;
     }
-const syncRooms = async (u) => {
-      if (!u) { window.__sbUserId = null; setUser(null); return; }
-      window.__sbUserId = u.id;
-      const name = u.user_metadata?.username || u.user_metadata?.full_name || (u.email ? u.email.split('@')[0] : 'Player');
-      try { localStorage.setItem('ipl_mgr', name); } catch (e) {}
-      try {
-        const { data: rows } = await sb.from('rooms').select('code, host_uid, data');
-        (rows || []).forEach((row) => {
-          if (!row || !row.code || !row.data) return;
-          const isCreator = row.host_uid === u.id;
-          const localRaw = localStorage.getItem('ipl_saved_rooms_' + row.code);
-          // Only auto-sync rooms you created or already joined on this device
-          if (!isCreator && !localRaw) return;
-
-          const innerG = unwrapRoomData(row.data);
-          if (!innerG || !innerG.teams) return;
-          const mySavedTeam = localStorage.getItem('ipl_me_' + row.code) || null;
-          const wrapped = JSON.stringify({
-            g: innerG,
-            me: mySavedTeam,
-            myTeam: mySavedTeam,
-            myRole: isCreator ? 'host' : 'player',
-            host_uid: row.host_uid,
-            roomCode: row.code,
-            ts: Date.now()
+    return firebase.auth().onAuthStateChanged(async (u) => {
+    if (u) {
+        const name = u.displayName || (u.email ? u.email.split('@')[0] : 'Player');
+        try { localStorage.setItem('ipl_mgr', name); } catch (e) {}
+        try {
+          await firebase.database().ref('users/' + u.uid + '/profile').update({
+            username: name,
+            lastLogin: Date.now()
           });
-
-          if (!localRaw) {
-            localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped);
-            return;
-          }
-          const localProg = getRoomProg(localRaw).score;
-          const cloudProg = getRoomProg(innerG).score;
-          if (localProg > cloudProg) {
-            sbSaveRoom(row.code, localRaw);
-          } else {
-            localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped);
-          }
-        });
-      } catch (e) { console.warn('[supabase restore]', e); }
-      setUser(u);
-    };
-    sb.auth.getSession().then(({ data }) => syncRooms(data?.session?.user || null));
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
-      syncRooms(session?.user || null);
+          // Pull all saved tournaments from Firebase into localStorage before the game loads
+          const snap = await firebase.database().ref('users/' + u.uid + '/rooms').once('value');
+          const cloudRooms = snap.val() || {};
+const getProg = (raw) => {
+            try {
+              const o = JSON.parse(raw);
+              const g = (o && o.g) ? o.g : o;
+              if (!g) return 0;
+              const done = (g.dn && g.dn.length) || g.fi || (g.completedMatches && g.completedMatches.length) || 0;
+              const liveBalls = (g.ms || []).reduce((s, m) => s + (m.ins || []).reduce((a, i) => a + (i.b || 0), 0), 0);
+              return done * 10000 + liveBalls;
+            } catch (e) { return 0; }
+          };
+          Object.entries(cloudRooms).forEach(([code, rec]) => {
+            if (!rec || !rec.data) return;
+            const localRaw = localStorage.getItem('ipl_saved_rooms_' + code);
+            if (!localRaw) {
+              localStorage.setItem('ipl_saved_rooms_' + code, rec.data);
+              return;
+            }
+            const localProg = getProg(localRaw);
+            const cloudProg = getProg(rec.data);
+            if (localProg > cloudProg) {
+              // Local has more matches/balls -> keep local and update Firebase
+              firebase.database().ref('users/' + u.uid + '/rooms/' + code).set({ code, ts: Date.now(), data: localRaw });
+            } else if (cloudProg > localProg) {
+              // Cloud has more matches/balls -> back up local first, then update
+              try { localStorage.setItem('ipl_backup_before_sync_' + code, localRaw); } catch (e) {}
+              localStorage.setItem('ipl_saved_rooms_' + code, rec.data);
+            }
+          });        } catch (e) { console.warn('[cloud restore]', e); }
+        setUser(u);
+      } else {
+        setUser(null);
+      }
     });
-    return () => subscription.unsubscribe();
   }, []);
 
-  const cleanId = (u) => u.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  const toEmail = (u) => cleanId(u) + '@iplsim.app';
+const cleanId = (u) => u.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const toEmail = (u) => cleanId(u) + '@iplsim.local';
+
+  const friendlyError = (ex) => {
+    const code = ex?.code || '';
+    const map = {
+      'auth/email-already-in-use': 'This username is already registered. Please Login instead.',
+      'auth/weak-password': 'Password is too weak. Use at least 6 characters.',
+      'auth/wrong-password': 'Incorrect password. Please try again.',
+      'auth/invalid-credential': 'Incorrect username or password. Please check and try again.',
+      'auth/user-not-found': 'No account found with this username. Please Sign Up (Register) first!',
+      'auth/too-many-requests': 'Too many failed attempts. Please wait a minute and try again.',
+      'auth/network-request-failed': 'No internet connection. Please check your network.',
+      'auth/popup-closed-by-user': 'Google sign-in was cancelled. Try again when ready.',
+      'auth/popup-blocked': 'Pop-up was blocked by your browser. Please allow pop-ups and try again.'
+    };
+    return map[code] || 'Something went wrong. Please check your details and try again.';
+  };
 
   const handleUsernameAuth = async (e) => {
     e.preventDefault();
@@ -1060,19 +641,36 @@ const syncRooms = async (u) => {
     setBusy(true);
     try {
       const fakeEmail = toEmail(rawUser);
+      const userRef = firebase.database().ref('usernames/' + id);
+
       if (mode === 'signup') {
-        const { error } = await sb.auth.signUp({
-          email: fakeEmail,
-          password,
-          options: { data: { username: rawUser } }
-        });
-        if (error) setErr(error.message.includes('already registered') ? 'This username is already taken. Please Sign In.' : error.message);
+        const snap = await userRef.once('value');
+        if (snap.exists()) {
+          setErr('This username is already taken. Please Login or pick another.');
+          setBusy(false);
+          return;
+        }
+        const cred = await firebase.auth().createUserWithEmailAndPassword(fakeEmail, password);
+        await cred.user.updateProfile({ displayName: rawUser });
+        await userRef.set(true);
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email: fakeEmail, password });
-        if (error) setErr('Incorrect username or password. Please check or Sign Up first.');
+        const snap = await userRef.once('value');
+        const isRegistered = snap.exists();
+
+        try {
+          await firebase.auth().signInWithEmailAndPassword(fakeEmail, password);
+          // Backfill older accounts created before this update
+          if (!isRegistered) await userRef.set(true);
+        } catch (loginErr) {
+          if (!isRegistered) {
+            setErr('Account not found! Please register (Sign Up) first before logging in.');
+          } else {
+            setErr('Incorrect password. Please try again.');
+          }
+        }
       }
     } catch (ex) {
-      setErr('Network error. Please check your internet connection.');
+      setErr(friendlyError(ex));
     } finally {
       setBusy(false);
     }
@@ -1082,13 +680,10 @@ const syncRooms = async (u) => {
     setErr('');
     setBusy(true);
     try {
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname }
-      });
-      if (error) setErr(error.message);
+      const provider = new firebase.auth.GoogleAuthProvider();
+      await firebase.auth().signInWithPopup(provider);
     } catch (ex) {
-      setErr('Google sign-in failed. Please try again.');
+      setErr(friendlyError(ex));
     } finally {
       setBusy(false);
     }
@@ -1096,16 +691,20 @@ const syncRooms = async (u) => {
 
   const handleLogout = async () => {
     try {
-      await sb.auth.signOut();
+      // 1. Sign out of Firebase first
+      await firebase.auth().signOut();
+      // 2. Cleanly close any active PeerJS / room session so it doesn't stay open
       if (typeof purgeRoomSession === 'function') purgeRoomSession();
       localStorage.removeItem('ipl_mgr');
     } catch (e) {
       console.error('[logout]', e);
     } finally {
+      // 3. Force immediate redirect to the clean full-page login screen
       setUser(null);
       window.location.replace(window.location.pathname);
     }
   };
+
   if (user === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-amber-400 font-bold text-lg">
@@ -1405,7 +1004,7 @@ return (
   return (
     <>  
       <div className="fixed bottom-2 left-2 z-[90] flex items-center gap-2 rounded-full bg-slate-900/90 border border-slate-700 px-3 py-1 text-[11px] text-slate-200 shadow-lg">
-        <span>👤 {user.user_metadata?.username || user.user_metadata?.full_name || user.email?.split('@')[0]}</span>
+        <span>👤 {user.displayName || user.email?.split('@')[0]}</span>
         <button
           type="button"
           onClick={handleLogout}
@@ -1677,8 +1276,8 @@ const qg=(g,m,i)=>m.sup?((m.sup.qs=m.sup.qs||{})[i]||(m.sup.qs[i]={r:0,w:0,s:0,f
 const nrr=T=>T&&T.bf&&T.ba?T.rf/(T.bf/6)-T.ra/(T.ba/6):0;
 const rank=g=>[...AT(g)].sort((a,b)=>(g.tb[b].pts-g.tb[a].pts)||(nrr(g.tb[b])-nrr(g.tb[a])));
 /* Room sanitizer: every incoming/loaded room gets valid team records, so no loop can read .h of undefined */
-function healRoom(g){if(!g||typeof g!=='object')return g;while(g&&typeof g==='object'&&g.g&&typeof g.g==='object'&&!g.teams)g=g.g;try{if(Array.isArray(g.cp)){const ok=g.cp.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length);if(ok.length!==g.cp.length)g.cp=ok}else if(g.cp!=null)g.cp=[]}catch(e){g.cp=[]}if(!g.teams||typeof g.teams!=='object')g.teams={};if(!g.tb||typeof g.tb!=='object')g.tb={};if(g.at!=null&&!Array.isArray(g.at))delete g.at;
- (g.at||TN).forEach(t=>{let T=g.teams[t];if(!T||typeof T!=='object')T=g.teams[t]={};if(T.h===undefined)T.h=null;if(typeof T.purse!=='number')T.purse=SPL(g);['sq','rt'].forEach(k=>{if(!Array.isArray(T[k]))T[k]=[]});if(!T.pr||typeof T.pr!=='object')T.pr={};if(typeof T.ok!=='number')T.ok=0;if(typeof T.rtm!=='number')T.rtm=3;if(!g.tb[t])g.tb[t]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0}});
+function healRoom(g){if(!g||typeof g!=='object')return g;try{if(Array.isArray(g.cp)){const ok=g.cp.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length);if(ok.length!==g.cp.length)g.cp=ok}else if(g.cp!=null)g.cp=[]}catch(e){g.cp=[]}if(!g.teams||typeof g.teams!=='object')g.teams={};if(g.at!=null&&!Array.isArray(g.at))delete g.at;
+ (g.at||TN).forEach(t=>{let T=g.teams[t];if(!T||typeof T!=='object')T=g.teams[t]={};if(T.h===undefined)T.h=null;if(typeof T.purse!=='number')T.purse=SPL(g);['sq','rt'].forEach(k=>{if(!Array.isArray(T[k]))T[k]=[]});if(!T.pr||typeof T.pr!=='object')T.pr={};if(typeof T.ok!=='number')T.ok=0;if(typeof T.rtm!=='number')T.rtm=3});
  ['ms','dn','fix','po'].forEach(k=>{if(!Array.isArray(g[k]))g[k]=[]});if(!g.cu||typeof g.cu!=='object')g.cu={};return g}
 const AT=g=>{const a=(g&&Array.isArray(g.at)&&g.at)||TN;if(g){const T=g.teams||(g.teams={});a.forEach(t=>{if(!T[t])T[t]={h:null,purse:SPL(g),sq:[],pr:{},rt:[],ok:0,rtm:3}});}return g?a.filter(t=>!g.teams?.[t]?.isSpectator):a};
 const ATALL=g=>{AT(g);return(g&&Array.isArray(g.at)&&g.at)||TN};
@@ -2335,7 +1934,7 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
   if(a.force&&!a.src){m.op.go=1;break}/* host-only recovery for an absent manager */
   const side=a.t===I.bt?'rb':a.t===I.bw?'rw':null;if(!side||!hum(g,a.t))break;
   if(side==='rw'&&I.bo==null)break;m.op[side]=1;
-const live=x=>{try{if(sb)return hum(g,x);return hum(g,x)&&LIVE().includes(g.teams[x].h)}catch(e){return hum(g,x)}};
+  const live=x=>{try{return hum(g,x)&&LIVE().includes(g.teams[x].h)}catch(e){return hum(g,x)}};
   const need=[[I.bt,'rb'],[I.bw,'rw']].filter(([x])=>live(x));
   if(!(hum(g,I.bw)&&I.bo==null)&&need.every(([x,k])=>m.op[k]))m.op.go=1;break}
  case'imp':{if(!m||m.done||m.qx||m.sup)break;m.ip=m.ip||{};const t=a.t;if(m.ip[t]||!hum(g,t)||!m.xi[t])break;const x=m.xi[t],j=x.indexOf(a.out),I=m.ins[m.inn],sb=subs(g,m,t);if(j<0||!sb.includes(a.in)||x.includes(a.in)||(t!==I.bt&&t!==I.bw))break;if(t===I.bt?(a.out===I.s||a.out===I.n):a.out===I.bo)break;if(pl(a.in).o==='O'&&x.filter(i=>pl(i).o==='O'&&i!==a.out).length>=4)break;{const It=m.ins.find(q=>q.bt===t);if(It&&m.ins.indexOf(It)===m.inn&&j<It.nx){x.splice(j,1);It.nx--;x.splice(It.nx,0,a.in)}else x[j]=a.in}m.sb=m.sb||{};m.sb[t]=sb.filter(i=>i!==a.in);m.ip[t]=1;(m.si=m.si||[]).push(a.in);(m.so=m.so||[]).push(a.out);if(m.cap&&m.cap[t])m.cap[t]=m.cap[t].map(i=>i===a.out?a.in:i);break}
@@ -2485,30 +2084,11 @@ const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
 const SEEN={};
 function clearLost(){clearTimeout(LOST_T);LOST_T=0;HANDOFF=false;if(LOST){LOST=false;rr()}}
-function markLost(code) {
-  // Supabase handles offline-host play; never block players with a PeerJS disconnect screen
-  LOST = false;
-}
+function markLost(code){if(HOST||LOST||LOST_T)return;LOST_T=setTimeout(()=>{LOST_T=0;if(HOST)return;if(CONN&&CONN.open&&Date.now()-LRX<GRACE_MS)return;LOSTAT=Date.now();LOST=true;LTRY++;rr()},GRACE_MS)}
 /* ----- join progress (never an endless spinner) ----- */
 const JN={n:0,max:5,msg:''};
 function jFail(code){if(HOST||EXITING)return;JN.n++;if(JN.n===3)tryLocalSession(code);if(JN.n>=JN.max){JN.msg='Nobody from room '+code+' is online right now. Still trying in the background…';rr()}setTimeout(()=>retry(code),Math.min(400*Math.pow(1.6,JN.n-1),4000))}
-function tryLocalSession(code) {
-  try {
-    if (HOST) return;
-    const raw = typeof smRaw === 'function' ? smRaw(code) : localStorage.getItem(SK + code);
-    const r = raw && JSON.parse(raw);
-    if (!r || !r.g) return;
-    const me = r.me || localStorage.getItem('ipl_me_' + code) || ME;
-    G = healRoom(r.g);
-    ME = me;
-    HOST = false;
-    LOST = false;
-    mxApplyRup(G);
-    syncIndep(G);
-    tick();
-    rr();
-  } catch (e) {}
-}
+function tryLocalSession(code){try{if(HOST)return;const r=JSON.parse(smRaw(code));if(!r||!r.g||Date.now()-(r.ts||0)>43200000)return;const me=r.me||localStorage.getItem('ipl_me_'+code)||ME;G=r.g;ME=me;RCX().isIndependentSessionActive=true;startHost(r.g,me,6,true)}catch(e){}}
 function JoinBanner(){return(!HOST&&JN.msg&&(!G||LOST))?<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] max-w-[92%] rounded-full px-3 py-1 text-[11px] font-bold text-white bg-slate-900/90 border border-amber-400">{JN.msg}</div>:null}
 const handoffLeave=()=>{try{CONNS.forEach(c=>{try{c.open&&c.send({k:'HOST_BYE',handoff:1})}catch(e){}})}catch(e){}leaveRoom()};
 
@@ -2608,42 +2188,24 @@ function toggleNpcSimulation(){
  })}
 function NpcToggleCard(){const on=npcOn(G);return<div className="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200/60 shadow-sm mt-3"><div className="flex flex-col min-w-0"><span className="text-xs font-bold text-slate-700 tracking-wide uppercase">🤖 NPC Simulation Engine</span><span className="text-[11px] text-slate-400 font-medium">Toggle bot activities and automated trade loops globally</span></div><button id="npcToggleBtn" type="button" onClick={()=>toggleNpcSimulation()} className={'px-4 py-1.5 rounded text-xs font-extrabold uppercase tracking-wider transition-all duration-200 transform active:scale-95 text-white shadow-md '+(on?'bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700':'bg-slate-500 hover:bg-slate-600')}>{on?'NPC: ON':'NPC: OFF'}</button></div>}
 /* --- NPC auto-play lock: frozen whenever the Host seat is offline / re-opening and NPC Engine was not explicitly enabled --- */
-function hostSeatOnline() {
-  if (sb) return true; // Supabase cloud sync is active; Host does not need to be online
-  try {
-    if (!G) return true;
-    if (HERR > 0) return false;
-    if (!HOST) return !!(CONN && CONN.open && !LOST);
-    if (!isMainHost(G)) return false;
-    const others = AT(G).some(t => t !== ME && G.teams?.[t]?.h);
-    if (others && PEER && PEER.disconnected && !PEER.destroyed) return false;
-    return true;
-  } catch (e) { return true; }
-}
-
-function npcFrozen() {
-  if (sb) return false; // Never freeze NPC bowlers/batters when using Supabase
-  try {
-    if (!G) return false;
-    if (RCX().isNpcEnabled === true || G.npcOk === true) return false;
-    return !hostSeatOnline();
-  } catch (e) { return false; }
-}
-
-function mxNpcHold(g, m) {
-  try {
-    return (!npcOn(g) || npcFrozen()) && !(g.teams?.[m.a]?.h && g.teams?.[m.b]?.h);
-  } catch (e) { return false; }
-}
-
-function mxFrozenUI() {
-  if (sb) return false; // Never show "Waiting for Host connection re-sync..." or lock controls
-  try {
-    if (!G || RCX().isNpcEnabled === true || G.npcOk === true) return false;
-    if (!(G.ms || []).some(m => m && !m.done && !(G.teams?.[m.a]?.h && G.teams?.[m.b]?.h))) return false;
-    return HOST ? npcFrozen() : !!(LOST || !CONN || !CONN.open);
-  } catch (e) { return false; }
-}
+function hostSeatOnline(){try{
+ if(!G)return true;
+ if(HERR>0)return false;
+ if(!HOST)return !!(CONN&&CONN.open&&!LOST);
+ if(!isMainHost(G))return false;
+ const others=AT(G).some(t=>t!==ME&&G.teams?.[t]?.h);
+ if(others&&PEER&&PEER.disconnected&&!PEER.destroyed)return false;
+ return true}catch(e){return true}}
+function npcFrozen(){try{
+ if(!G)return false;
+ if(RCX().isNpcEnabled===true||G.npcOk===true)return false;
+ return !hostSeatOnline()}catch(e){return false}}
+/* a match is held when any side is NPC-driven and the lock is on (two human sides keep running on human input) */
+function mxNpcHold(g,m){try{return(!npcOn(g)||npcFrozen())&&!(g.teams?.[m.a]?.h&&g.teams?.[m.b]?.h)}catch(e){return false}}
+function mxFrozenUI(){try{
+ if(!G||RCX().isNpcEnabled===true||G.npcOk===true)return false;
+ if(!(G.ms||[]).some(m=>m&&!m.done&&!(G.teams?.[m.a]?.h&&G.teams?.[m.b]?.h)))return false;
+ return HOST?npcFrozen():!!(LOST||!CONN||!CONN.open)}catch(e){return false}}
 function mxLoopGuard(){try{const f=mxFrozenUI();if(f!==MX.fz){MX.fz=f;try{rr()}catch(e){}}}catch(e){}}
 /* --- Host re-claim: destroys the zombie socket layer and re-binds the room without a re-opening loop --- */
 const HR={gen:0,t:0,n:0,probed:0};
@@ -2856,31 +2418,36 @@ function armPeer(p){try{if(!p||p.__arm)return p;p.__arm=1;p.on('disconnected',()
  const relayout=()=>{mark();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{rr()}catch(x){}})};
  mark();mq?.addEventListener?.('change',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,150));window.visualViewport?.addEventListener?.('resize',mark)}catch(x){}})();
 function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=HOST?'host':'player';if(!HOST&&t)try{localStorage.setItem('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
-
-
 const __origSaveRoom = saveRoom;
-saveRoom = function(g, me, forceSave = false) {
+saveRoom = function(g, me) {
   __origSaveRoom(g, me);
-  if (!sb || !g || !g.code) return;
+  if (typeof firebase !== 'undefined' && firebase.apps.length && firebase.auth().currentUser && g && g.code) {
+    const now = Date.now();
+    // Detect if a match just finished so we save immediately & show the countdown
+    const isMatchEnd = !!(
+      g.phase === 'result' || g.phase === 'scorecard' || g.phase === 'postmatch' ||
+      (g.match && (g.match.done || g.match.winner || g.match.status === 'completed'))
+    );
+    const matchKey = isMatchEnd ? (g.code + '_' + (g.completedMatches?.length || g.match?.id || now)) : '';
+    const isNewMatchEnd = isMatchEnd && window.__lastMatchSaveKey !== matchKey;
 
-  // During Hub, live matches write to live_matches and finished matches use sbCommitFinishedMatch.
-  // Only allow direct room overwrites in Hub when explicitly triggered by a Host admin action (forceSave = true).
-  if (g.ph === 'hub' && !forceSave) return;
-
-  const now = Date.now();
-  if (forceSave || !window.__sbSv || now - window.__sbSv > 4000) {
-    window.__sbSv = now;
-    const raw = localStorage.getItem('ipl_saved_rooms_' + g.code);
-    if (raw) {
-      window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saving', showCountdown: false } }));
-      sbSaveRoom(g.code, raw, forceSave)
-        .then((ok) => {
-          window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: ok ? 'saved' : 'error', showCountdown: false } }));
-        })
-        .catch((e) => {
-          console.warn('[supabase save]', e);
-          window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
-        });
+    if (isNewMatchEnd || !window.__fbSv || now - window.__fbSv > 3000) {
+      window.__fbSv = now;
+      if (isNewMatchEnd) window.__lastMatchSaveKey = matchKey;
+      const raw = localStorage.getItem('ipl_saved_rooms_' + g.code);
+      if (raw) {
+        window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saving', showCountdown: isNewMatchEnd } }));
+        firebase.database()
+          .ref('users/' + firebase.auth().currentUser.uid + '/rooms/' + g.code)
+          .set({ code: g.code, ts: now, data: raw })
+          .then(() => {
+            window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saved', showCountdown: isNewMatchEnd } }));
+          })
+          .catch((e) => {
+            console.warn('[cloud save]', e);
+            window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
+          });
+      }
     }
   }
 };
@@ -2940,186 +2507,18 @@ function pubHeavy(){if(!HOST||!G)return;try{updateTournamentCapLeaders(G);purgeF
 function pub(){if(HOST)pubHeavy();rr()}
 let HV_T=0;
 function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc()}catch(e){}rr();if(!HV_T)HV_T=setTimeout(()=>{HV_T=0;pubHeavy();rr()},300)}
-const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat']);
-const MATCH_ACTIONS = new Set([
-  'play', 'tcall', 'tchoose', 'opn', 'pickbo', 'dl', 'run', 'nextbat',
-  'qser', 'qnext', 'qsim', 'qabort', 'qnb', 'qdec', 'qfo'
-]);
-
-const dispatch = (a) => {
-  if (!a?.src && GATEK.includes(a?.k) && ME && (G?.teams?.[ME]?.isPaused || G?.teams?.[ME]?.isSpectator)) return;
-
-  // Non-host players can NEVER execute Host-only admin powers
-  if (!HOST && HOSTPOWER.has(a.k)) return;
-
-  const isHubMatchAction = !!(
-    sb && G && G.ph === 'hub' && !HOSTPOWER.has(a.k) &&
-    (a.mid != null || MATCH_ACTIONS.has(a.k) || MERGE_ACTIONS.has(a.k))
-  );
-
-  // 1. CONCURRENT MULTI-MATCH PATH (works identically for 2 to 10+ players, whether Host is online or offline)
-  if (isHubMatchAction) {
-    try {
-      const mBefore = a.mid != null ? fm(G, a.mid) : null;
-      const wasDone = !!(mBefore && mBefore.done);
-      const innBefore = mBefore ? mBefore.inn : -1;
-      const wBefore = mBefore?.ins?.[innBefore]?.w ?? 0;
-
-      if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
-      apply(G, a);
-      G.rev = (G.rev || 0) + 1;
-
-      if (a.k === 'claim' && a.t) {
-        ME = a.t;
-        try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
-        sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
-        sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
-        try { __origSaveRoom(G, ME); } catch (e) {}
-        rr();
-        return;
-      }
-
-      const mAfter = a.mid != null
-        ? fm(G, a.mid)
-        : (a.k === 'play' ? (G.ms || []).find(x => x && x.id === a.key) : null);
-      const curInn = mAfter?.ins?.[mAfter.inn];
-      const isWicket = !!(curInn && curInn.w > wBefore);
-      const isOverEnd = !!(curInn && curInn.b > 0 && curInn.b % 6 === 0);
-      const isInnChange = !!(mAfter && mAfter.inn !== innBefore);
-      const justFinished = !!(!wasDone && mAfter && mAfter.done);
-
-      if (justFinished) {
-        sbCommitFinishedMatch(G.code, mAfter);
-      } else if (MERGE_ACTIONS.has(a.k)) {
-        sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
-        if (mAfter) sbUpsertLiveMatch(G.code, mAfter);
-      } else if (mAfter) {
-        const sentRealtime = sbBroadcastPvp({ kind: 'match', m: mAfter, rev: G.rev });
-        if (!sentRealtime || isWicket || isOverEnd || isInnChange || ['play', 'tcall', 'tchoose'].includes(a.k)) {
-          sbUpsertLiveMatch(G.code, mAfter);
-        }
-      }
-
-      try { __origSaveRoom(G, ME); } catch (e) {}
-      rr();
-    } catch (e) {
-      console.error('[concurrent match dispatch]', e);
-    }
-    return;
-  }
-
-  // 2. HOST ADMIN & LOBBY / AUCTION PATH
-  if (HOST) {
-    let sn = null;
-    const b4 = G.ph;
-    try {
-      if (a.k !== 'back' && a.k !== 'apvret' && STKP.has(b4) && (b4 !== 'au' || a.k === 'skip' || a.k === 'autofill')) {
-        sn = JSON.stringify(G);
-      }
-    } catch (e) {}
-    try {
-      apply(G, a);
-      G.rev = (G.rev || 0) + 1;
-    } catch (e) { console.error(e); }
-    try {
-      if (a.k !== 'back' && a.k !== 'apvret' && G.ph !== b4) {
-        if (sn && STKP.has(b4)) stkPush(b4, sn);
-        else if (!STKP.has(b4)) STK = [];
-      }
-    } catch (e) {}
-
-    if (sb && G && G.code) {
-      if (['cancelmatch', 'voidmatch', 'abandon', 'hostwinner'].includes(a.k) && a.mid != null) {
-        sbDeleteLiveMatch(G.code, a.mid);
-      }
-      if (HOSTPOWER.has(a.k) || G.ph !== b4) {
-        saveRoom(G, ME, true);
-        sbBroadcastPvp({ kind: 'room_updated', force: true, rev: G.rev });
-      }
-    }
-    pubFast();
-    return;
-  }
-
-  // 3. NON-HOST LOBBY / AUCTION PATH
-  if (CONN && CONN.open) {
-    try { CONN.send(a); } catch (e) {}
-    return;
-  }
-
-  if (G) {
-    try {
-      if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
-      apply(G, a);
-      G.rev = (G.rev || 0) + 1;
-      if (a.k === 'claim' && a.t) {
-        ME = a.t;
-        try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
-        sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
-      }
-      rr();
-    } catch (e) { console.error('[lobby dispatch]', e); }
-  }
-};
-
-function tick() {
-  if (TK) return;
-  TK = 1;
-  setInterval(() => {
-    if (HOST && G && G.ph === 'au' && !G.au.ps && !G.au.wait) {
-      let sn = null;
-      try { if (G.au.i >= G.au.q.length - 1) sn = JSON.stringify(G); } catch (e) {}
-      try { auTick(G); } catch (e) { console.error(e); }
-      try { if (sn && G.ph !== 'au') stkPush('au', sn); } catch (e) {}
-      pub();
-    }
-  }, 1000);
-
-  setInterval(() => {
-    mxLoopGuard();
-    if (!G || G.ph !== 'hub' || !G.ms || !G.ms.length) return;
-
-    let changed = false;
-    [...G.ms].forEach((m) => {
-      if (!m || m.done || m.mp) return;
-      if (!G.pai && (G.teams?.[m.a]?.isPaused || G.teams?.[m.b]?.isPaused)) return;
-
-      const isMyMatch = !!(ME && (m.a === ME || m.b === ME));
-      const bothHuman = hum(G, m.a) && hum(G, m.b);
-      const neitherHuman = !hum(G, m.a) && !hum(G, m.b);
-
-      // Each browser steps ONLY its own match (and Host steps NPC-vs-NPC matches)
-      if (neitherHuman && !HOST) return;
-      if (!neitherHuman && !isMyMatch) return;
-      if (bothHuman && m.a !== ME) return;
-
-      const wasDone = !!m.done;
-      const inn0 = m.inn;
-      const w0 = m.ins?.[inn0]?.w ?? 0;
-
-      try {
-        if (step(G, m, 0)) {
-          changed = true;
-          if (!wasDone && m.done) {
-            sbCommitFinishedMatch(G.code, m);
-          } else {
-            sbBroadcastPvp({ kind: 'match', m, rev: G.rev });
-            const curI = m.ins?.[m.inn];
-            if (m.inn !== inn0 || (curI && (curI.w > w0 || (curI.b > 0 && curI.b % 6 === 0)))) {
-              sbUpsertLiveMatch(G.code, m);
-            }
-          }
-        }
-      } catch (e) { console.error(e); }
-    });
-
-    if (changed) {
-      try { __origSaveRoom(G, ME); } catch (e) {}
-      rr();
-    }
-  }, 550);
-}
-function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
+const dispatch=a=>{
+ if(!a?.src&&GATEK.includes(a?.k)&&ME&&(G?.teams?.[ME]?.isPaused||G?.teams?.[ME]?.isSpectator))return;
+ if(HOST){let sn=null;const b4=G.ph;try{if(a.k!=='back'&&a.k!=='apvret'&&STKP.has(b4)&&(b4!=='au'||a.k==='skip'||a.k==='autofill'))sn=JSON.stringify(G)}catch(e){}try{apply(G,a);G.rev=(G.rev||0)+1}catch(e){console.error(e)}try{if(a.k!=='back'&&a.k!=='apvret'&&G.ph!==b4){if(sn&&STKP.has(b4))stkPush(b4,sn);else if(!STKP.has(b4))STK=[]}}catch(e){}pubFast()}
+ else if(CONN&&CONN.open){try{CONN.send(a)}catch(e){queueOut(a)}}
+ else{queueOut(a);if(G&&!LOST_T&&!LOST)markLost(G.code);if(G&&!HOST)setTimeout(()=>retry(G.code),0)}};
+function tick(){if(TK)return;TK=1;
+ setInterval(()=>{if(HOST&&G&&G.ph==='au'&&!G.au.ps&&!G.au.wait){let sn=null;try{if(G.au.i>=G.au.q.length-1)sn=JSON.stringify(G)}catch(e){}try{auTick(G)}catch(e){console.error(e)}try{if(sn&&G.ph!=='au')stkPush('au',sn)}catch(e){}pub()}},1000);
+ setInterval(()=>{mxLoopGuard();if(HOST&&G&&G.ph==='hub'&&G.ms&&G.ms.length){let c=0;try{AT(G).forEach(t=>{const T=G.teams[t];if(T&&T.h)(G.hu=G.hu||{})[t]=1})}catch(e){}
+  const gone=t=>!!(G.hu&&G.hu[t]&&G.teams[t]&&!G.teams[t].h);
+  [...G.ms].forEach(m=>{if(!m.done&&!m.mp){if(!G.pai&&(G.teams?.[m.a]?.isPaused||G.teams?.[m.b]?.isPaused))return;if(mxNpcHold(G,m))return;if(G.npcOk!==true&&!(RCX().isIndependentSessionActive&&(m.a===G.oh||m.b===G.oh)&&!(gone(m.a===G.oh?m.b:m.a)))&&(gone(m.a)||gone(m.b)))return;try{c|=step(G,m,0)}catch(e){console.error(e)}}});if(c)pub()}},700)}
+function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;LOST=false;G=healRoom(g);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join');
+ PEER=armPeer(mkPeer('ipl26-'+g.code));
  PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
@@ -3167,7 +2566,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  const to=setTimeout(()=>{if(CONN===c&&!c.open){try{c.close()}catch(e){}CONN=null;jFail(code)}},3500);
  c.on('data',d=>{LRX=Date.now();
   if(d&&d.k==='HB'){if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();return}
-  if(d&&d.k==='HOST_BYE')if(d&&d.k==='HOST_BYE'){LOST=false;try{c.close()}catch(e){}CONN=null;rr();return}
+  if(d&&d.k==='HOST_BYE'){HANDOFF=!!d.handoff;LOSTAT=Date.now();LOST=true;LTRY++;rr();try{c.close()}catch(e){}return}
   if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code));SM.delRoom(G&&G.code)}catch(e){}alert('You were removed from the room by the Host');home();return}
   if(d&&d.k==='ROOM_DISBANDED'){alert('The Host has closed the room');home();return}
   if(d&&(d.type==='UPDATE_NPC_TOGGLE'||d.k==='UPDATE_NPC_TOGGLE')){try{if(G){G.npcEnabled=d.enabled!==false;npcBtnPaint(G.npcEnabled)}rr()}catch(e){}return}
@@ -3184,96 +2583,20 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  const lost=()=>{clearTimeout(to);if(CONN!==c||HOST)return;CONN=null;markLost(code);setTimeout(()=>retry(code),500)};
  c.on('close',lost);c.on('error',lost)}
 function retry(code){code=normCode(code);if(HOST||EXITING)return;if(!PEER||PEER.destroyed||PEER.disconnected)newClientPeer(code);else conn(code)}
-async function join(code) {
-  if (EXITING) return;
-  code = normCode(code);
-  if (!code) return;
-  HOST = false;
-  LOST = false;
-  JN.n = 0;
-  JN.msg = '';
-  localStorage.setItem('ipl_join', code);
-  localStorage.removeItem('ipl_host');
-  ME = localStorage.getItem('ipl_me_' + code) || ME;
-
-  // Load directly from Supabase so players can play even when the Host is offline
-  const cloudG = await sbLoadRoom(code);
-  if (cloudG) {
-    G = healRoom(cloudG);
-    mxApplyRup(G);
-    syncIndep(G);
-    saveRoom(G, ME);
-    sbWatchRoom(code);
-    tick();
-    rr();
-  } else {
-    tryLocalSession(code);
-  }
-
-  // Connect PeerJS in background only if Host happens to be online
-  newClientPeer(code);
-}
-
-async function resume(code) {
-  if (EXITING) return;
-  code = normCode(code);
-  try {
-    const raw = typeof smRaw === 'function' ? smRaw(code) : localStorage.getItem(SK + code);
-    const r = raw && JSON.parse(raw);
-    const { data: row } = sb
-      ? await sb.from('rooms').select('host_uid, data').eq('code', code).maybeSingle()
-      : { data: null };
-
-    const uid = window.__sbUserId;
-    const isOwner = row && row.host_uid
-      ? (uid && row.host_uid === uid)
-      : (r && r.myRole === 'host');
-
-    // Non-host players can NEVER resume as Host — route them to normal player join
-    if (!isOwner) {
-      return join(code);
-    }
-
-    let g = r && unwrapRoomData(r);
-    const cloudG = row && row.data ? unwrapRoomData(row.data) : null;
-    if (cloudG && (!g || getRoomProg(cloudG).score >= getRoomProg(g).score)) {
-      g = cloudG;
-    }
-    if (!g) return;
-    sbWatchRoom(code);
-    startHost(g, (r && r.me) || localStorage.getItem('ipl_me_' + code) || null, 0, false);
-  } catch (e) { console.error(e); }
-}
-function rejoin(code, team) {
-  if (team) {
-    ME = team;
-    try { localStorage.setItem('ipl_me_' + code, team); localStorage.setItem('ipl_me', team); } catch (e) {}
-  }
-  join(code);
-}
+function join(code){if(EXITING)return;code=normCode(code);if(!code)return;HOST=false;JN.n=0;JN.msg='';localStorage.setItem('ipl_join',code);localStorage.removeItem('ipl_host');ME=localStorage.getItem('ipl_me_'+code)||ME;newClientPeer(code)}
+function resume(code){if(EXITING)return;try{const r=JSON.parse(smRaw(code));if(!r||!r.g)return;startHost(r.g,r.me||localStorage.getItem('ipl_me_'+code)||null,0,r.myRole==='player')}catch(e){console.error(e)}}
+function rejoin(code,team){if(team){ME=team;try{localStorage.setItem('ipl_me_'+code,team);localStorage.setItem('ipl_me',team)}catch(e){}}join(code);rr()}
 function probeHost(code,cb){code=normCode(code);let done=0,p,tm;
  const fin=v=>{if(done)return;done=1;clearTimeout(tm);try{p&&p.destroy()}catch(e){}cb(v)};
  try{p=mkPeer();tm=setTimeout(()=>fin(undefined),3500);
   p.on('open',()=>{const c=p.connect('ipl26-'+code);c.on('open',()=>fin(true))});
   p.on('error',e=>fin(e.type==='peer-unavailable'?false:undefined))}catch(e){cb(undefined)}}
-function boot() {
-  if (EXITING) return;
-  const q = normCode(new URLSearchParams(location.search).get('room'));
-  let sh = localStorage.getItem('ipl_host'), sj = localStorage.getItem('ipl_join');
-  const B = readBk();
-  if (!q && !sh && !sj && B) { if (B.isHost) sh = B.roomCode; else sj = B.roomCode; }
-  if (B && B.franchiseId && !ME) ME = B.franchiseId;
-
-  if (q && q !== sh) join(q);
-  else if (sh) resume(sh);
-  else if (sj) {
-    if (B && B.roomCode === sj && B.franchiseId) {
-      try { localStorage.setItem('ipl_me_' + sj, localStorage.getItem('ipl_me_' + sj) || B.franchiseId); } catch (e) {}
-    }
-    join(sj);
-  }
-}
-  const wipe=()=>{try{const keep=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(ipl_dpid|ipl_friends|ipl_th|ipl_mute|ipl_saved_rooms_|ipl_last_|ipl_acct|ipl_acc_|ipl_gm_|ipl_vc)/.test(k))keep.push([k,localStorage.getItem(k)])}localStorage.clear();keep.forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}};
+function boot(){if(EXITING)return;const q=normCode(new URLSearchParams(location.search).get('room'));let sh=localStorage.getItem('ipl_host'),sj=localStorage.getItem('ipl_join');const B=readBk();
+ if(!q&&!sh&&!sj&&B){if(B.isHost)sh=B.roomCode;else sj=B.roomCode}
+ if(B&&B.franchiseId&&!ME)ME=B.franchiseId;
+ if(q&&q!==sh)join(q);else if(sh){try{const r=JSON.parse(smRaw(sh));if(r&&r.g){const me=r.me||(B&&B.franchiseId)||ME;G=r.g;ME=me;LOST=true;try{rr()}catch(e){}
+  probeHost(sh,v=>{if(v===true){try{localStorage.setItem('ipl_me_'+sh,me||'')}catch(e){}join(sh);try{rr()}catch(e){}}else startHost(r.g,me)})}else localStorage.removeItem('ipl_host')}catch(e){}}else if(sj){if(B&&B.roomCode===sj&&B.franchiseId)try{localStorage.setItem('ipl_me_'+sj,localStorage.getItem('ipl_me_'+sj)||B.franchiseId)}catch(e){}join(sj)}}
+const wipe=()=>{try{const keep=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(ipl_dpid|ipl_friends|ipl_th|ipl_mute|ipl_saved_rooms_|ipl_last_|ipl_acct|ipl_acc_|ipl_gm_|ipl_vc)/.test(k))keep.push([k,localStorage.getItem(k)])}localStorage.clear();keep.forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}};
 /* ===== EXIT ROUTING: one strict, idempotent sequence used by every exit path ===== */
 const purgeRoomSession=()=>{
  /* a) kill the network layer so no listener can re-open the room */
@@ -3725,54 +3048,8 @@ function App(){
  const [rcx,setRcx]=useState(false);const LT=(()=>{try{return G&&G.teams?localStorage.getItem('ipl_last_'+G.code):null}catch(e){return null}})();
  const Ban=G&&<>{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. <button className="underline font-bold" onClick={()=>dispatch({k:'reclaim',t:ME})}>👑 Reclaim primary Host</button></div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
  const sv=!G?savedRooms():[];void svn;
-const SavedUI = !G && sv.length > 0 && (
-    <div className="rounded-xl border-2 p-2 space-y-2" style={{ borderColor: 'var(--acc)' }}>
-      <div className="hd text-lg" style={{ color: 'var(--acc)' }}>💾 Resume Previous Tournament Room</div>
-      {sv.map((r) => {
-        const g0 = healRoom(r.g);
-        if (!g0 || !g0.code) return null;
-        const c = g0.code;
-        const uid = window.__sbUserId;
-        const isHostRoom = (r.host_uid && uid)
-          ? (r.host_uid === uid)
-          : (r.myRole === 'host' && !r.host_uid);
-        const myTeam = r.me || r.myTeam || localStorage.getItem('ipl_me_' + c) || null;
-        return (
-          <div key={c} className="rounded-lg bg-slate-800/90 border border-slate-700 p-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <b className="text-white text-sm">Season {SN(g0.season)} · Room {c}</b>
-              <span className="text-amber-300 font-bold">{prog(g0)}</span>
-            </div>
-            <div className="text-xs text-slate-400">
-              {AT(g0).join(' · ')}{myTeam ? ` · Your Team: ${myTeam}` : ''}
-            </div>
-            <div className="flex items-center gap-2">
-              {isHostRoom ? (
-                <Btn c="bg-emerald-600" onClick={() => resume(c)}>▶ Resume as Host</Btn>
-              ) : (
-                <Btn c="bg-sky-600" onClick={() => rejoin(c, myTeam)}>▶ Play as Player</Btn>
-              )}
-              <Btn
-                c="bg-slate-700"
-                onClick={() => {
-                  if (!confirm('Remove saved room ' + c + ' from this device?')) return;
-                  try {
-                    localStorage.removeItem(SK + c);
-                    localStorage.removeItem('ipl_me_' + c);
-                    localStorage.removeItem('ipl_last_' + c);
-                    if (window.SM && SM.delRoom) SM.delRoom(c);
-                  } catch (e) {}
-                  rr();
-                }}
-              >
-                🗑️
-              </Btn>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
+ const [hup,setHup]=useState({});useEffect(()=>{if(G)return;sv.forEach(r=>{const c=r.g.code;if(r.myRole==='player'&&!(c in hup)){setHup(h=>({...h,[c]:null}));probeHost(c,v=>setHup(h=>({...h,[c]:v})))}})},[svn,!!G]);
+ const SavedUI=!G&&sv.length>0&&<div className="rounded-xl border-2 p-2 space-y-2" style={{borderColor:'var(--acc)'}}><div className="hd text-lg" style={{color:'var(--acc)'}}>💾 Resume Previous Tournament Room</div>{sv.map(r=>{const g=r.g;return<div key={g.code} className="rounded bg-slate-800 p-2 text-xs space-y-1"><div className="flex justify-between items-center gap-2"><b>Season {SN(g.season)} · Room {g.code}</b><span className="text-amber-300">{prog(g)}</span></div><div className="text-slate-300">{AT(g).join(' · ')}</div><div className="flex gap-2">{r.myRole==='player'?<><Btn c="bg-emerald-600" onClick={()=>rejoin(g.code,r.myTeam||r.me)}>▶ Rejoin as Player ({(r.myTeam||r.me)?((r.g.cu||{})[r.myTeam||r.me]||{}).code||(r.myTeam||r.me):'pick team'})</Btn>{hup[g.code]===false&&<Btn c="bg-slate-700" onClick={()=>resume(g.code)}>👑 Take Over as Host</Btn>}</>:<Btn c="bg-emerald-600" onClick={()=>resume(g.code)}>▶ Resume as Host</Btn>}<Btn c="bg-slate-600" onClick={()=>{if(confirm('Delete saved room '+g.code+'?')){localStorage.removeItem(SK+g.code);try{SM.delRoom(g.code)}catch(e){}try{const bb=JSON.parse(localStorage.getItem('daylight_cricket_room_backup')||'null');if(bb&&bb.code===g.code)localStorage.removeItem('daylight_cricket_room_backup')}catch(e){}setSvn(n=>n+1)}}}>🗑</Btn></div></div>})}</div>;
  const goPg=p=>{setPgS(p);try{sessionStorage.setItem('ipl_pg',p)}catch(e){}};
  const createT=()=>{if(!mgr.trim()){setOwnerErr(true);return}forcePurgeStaleRoomNetworkTokens();let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;localStorage.removeItem('ipl_me');const g=newG(c,np,TN.slice(0,np));g.pub=pubR;g.cf=0;saveRoom(g,null);startHost(g,null)};
  const FLOW=!G&&pg==='flow'&&<div className="p-4 max-w-md mx-auto space-y-3">
@@ -4643,23 +3920,20 @@ function RoomNameRow({g}){const[v,setV]=useState(String(g.rn||'')),[ed,setEd]=us
 
 
 /* ===== v1.2.10 PLAYER FORM: last-3-match batting form, tiered live rating boost ===== */
-/* Form is replayed from completed match records (g.cm, newest first; quick matches skipped), so voiding a match or starting a new season updates it automatically.
-   BAT/WK/AR: In-Form = 90+ runs in last 3 innings; Out-of-Form = 3 straight innings under 15, until a 30+ score.
-   BOWL/AR: In-Form = 5+ wickets in last 3 matches (or 3+ wickets at economy <= 6.5); Out-of-Form = 3 straight wicketless matches at 9.5+ economy, until a 2+ wicket match. */
-const FORM={runs:90,flop:15,batBack:30,wkts:5,ecoWkts:3,eco:6.5,badEco:9.5,bowlBack:2,up:2,down:1,cap:96};
-function formHist(g,i){const bat=[],bowl=[];try{const cm=(g&&g.cm)||[];for(let k=cm.length-1;k>=0;k--){const c=cm[k];if(!c||c.qx)continue;let r=0,bi=false,w=0,cr=0,cb=0;(c.ins||[]).forEach(I=>{const x=I&&I.bs&&I.bs[i];if(x&&((+x.b||0)>0||x.o)){bi=true;const q=+x.r||0;r+=q;bat.push(q)}const y=I&&I.bl&&I.bl[i];if(y){w+=+y.w||0;cr+=+y.r||0;cb+=+y.b||0}});if(cb)bowl.push({w,r:cr,b:cb})}}catch(e){}return{bat,bowl}}
-function isInForm(g,i){try{if(i==null||i>=1000||rl(i)==='BOWL')return false;return formHist(g,i).bat.slice(-3).reduce((a,x)=>a+x,0)>=FORM.runs}catch(e){return false}}
-function isBatOut(g,i){try{if(i==null||i>=1000||rl(i)==='BOWL'||isInForm(g,i))return false;let f=0,out=false;formHist(g,i).bat.forEach(r=>{if(r>=FORM.batBack)out=false;f=r<FORM.flop?f+1:0;if(f>=3)out=true});return out}catch(e){return false}}
-function isBowlInForm(g,i){try{if(i==null||i>=1000||!['BOWL','AR'].includes(rl(i)))return false;let w=0,r=0,b=0;formHist(g,i).bowl.slice(-3).forEach(x=>{w+=x.w;r+=x.r;b+=x.b});return w>=FORM.wkts||(w>=FORM.ecoWkts&&r*6/b<=FORM.eco)}catch(e){return false}}
-function isBowlOut(g,i){try{if(i==null||i>=1000||!['BOWL','AR'].includes(rl(i))||isBowlInForm(g,i))return false;let f=0,out=false;formHist(g,i).bowl.forEach(x=>{if(x.w>=FORM.bowlBack)out=false;f=(x.w===0&&x.r*6/x.b>=FORM.badEco)?f+1:0;if(f>=3)out=true});return out}catch(e){return false}}
-const formUp=base=>Math.max(base,Math.min(FORM.cap,base+FORM.up));
-function effRating(g,i,base){base=+base||0;return isInForm(g,i)?formUp(base):base}
-function effP(g,i,key){const p=pl(i);if(!p)return p;const up=key==='w'?isBowlInForm(g,i):isInForm(g,i);return up?{...p,[key]:formUp(+p[key]||0)}:p}
+/* g.fm[playerId] = [[runs,balls], ...] for the last 3 completed (non quick-match) matches the player batted in */
+function formStats(g,i){try{const a=(g&&g.fm&&g.fm[i])||[];let r=0,b=0;a.slice(-3).forEach(x=>{r+=+x[0]||0;b+=+x[1]||0});return{r,b,n:Math.min(3,a.length)}}catch(e){return{r:0,b:0,n:0}}}
+function isInForm(g,i){try{if(i==null||i>=1000)return false;const f=formStats(g,i);return f.r>=100||(f.b>=30&&f.r/f.b*100>200)}catch(e){return false}}
+function bowlFormStats(g,i){let w=0,r=0,b=0,n=0;try{for(const c of(g&&g.cm)||[]){if(!c||c.qx)continue;let cw=0,cr=0,cb=0;(c.ins||[]).forEach(I=>{const x=I&&I.bl&&I.bl[i];if(x){cw+=+x.w||0;cr+=+x.r||0;cb+=+x.b||0}});if(!cb)continue;w+=cw;r+=cr;b+=cb;if(++n===3)break}}catch(e){}return{w,r,b,n}}
+function isBowlInForm(g,i){if(i==null||i>=1000)return false;const f=bowlFormStats(g,i);return f.w>=5||(f.w>=3&&f.r*6/f.b<=6.5)}
+function formBoost(base){return base>=89?1:base>=78?2:base>=60?4:8}
+function effRating(g,i,base){base=+base||0;if(!isInForm(g,i))return base;return Math.min(Math.max(base,99),base+formBoost(base))}
+function effP(g,i,key){const p=pl(i);if(!p)return p;const bf=key==='w'&&isBowlInForm(g,i);if(!bf&&!isInForm(g,i))return p;let v2=effRating(g,i,p[key]);if(bf){const base=+p[key]||0;v2=Math.max(v2,Math.min(96,base+2))}return{...p,[key]:v2}}
 function recForm(g,m){if(m.qx)return;g.fm=g.fm||{};const agg={};
  m.ins.forEach(I=>Object.entries(I.bs||{}).forEach(([i,x])=>{if(!x)return;const a=agg[i]=agg[i]||[0,0];a[0]+=x.r||0;a[1]+=x.b||0}));
  Object.entries(agg).forEach(([i,a])=>{if(+i>=1000)return;const L=g.fm[i]=g.fm[i]||[];L.push(a);if(L.length>3)L.splice(0,L.length-3)})}
 /* live-match HUD only: never used by scoreboards, tables, auction or history screens */
-function inFormBadge(g,i,lt){const up=isInForm(g,i)||isBowlInForm(g,i),bo=isBatOut(g,i),wo=isBowlOut(g,i),c=(a,b)=>"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap "+(lt?a:b);if(!up&&!bo&&!wo)return null;return<>{up&&<span className={c('bg-orange-500 text-white','bg-orange-600/30 text-orange-300')}>🔥 In-Form +2</span>}{(bo||wo)&&<span className={c('bg-sky-600 text-white','bg-sky-600/30 text-sky-300')}>❄️ Out-of-Form -1{bo&&wo?' (Bat, Bowl)':bo?' (Bat)':' (Bowl)'}</span>}</>}
+function inFormBadge(g,i,lt){const bat=batFormBadge(g,i,lt);return isBowlInForm(g,i)?<>{bat}<span className={lt?"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-orange-500 text-white whitespace-nowrap":"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-orange-600/30 text-orange-300 whitespace-nowrap"}>🔥 In-Form +2</span></>:bat}
+function batFormBadge(g,i,lt){if(!isInForm(g,i)&&coachOof(g,i,coachTeamOf(g,i)))return<span className={lt?"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600 text-white":"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600/30 text-sky-300"}>❄️ OUT-OF-FORM</span>;return isInForm(g,i)?<span className={lt?"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-orange-500 text-white":"ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-orange-600/30 text-orange-300"}>🔥 IN-FORM</span>:null}
 /* ===== v1.2.9 completed-match records + Match Highlights ===== */
 /* one compact row per delivery: [batter, bowler, runs, wicket(0/1), dismissal text, milestone codes] */
 function recBall(I,sid,boId,B,L,r,w,DK){const ms=[];
@@ -4954,7 +4228,9 @@ const COACH_ELITE={head:7,bat:4.5,bowl:4.5,field:4.5};
 const coachLvl=(g,t,r)=>{try{if(!g||!t||g.qm||!frOn(g))return 0;const x=csOf(g,t,r);if(!x)return 0;if(r==='mentor')return 1;return(+x.amt||0)>=(COACH_ELITE[r]||99)?2:1}catch(e){return 0}};
 const coachBrand=(g,t)=>coachLvl(g,t,'head')?2:0;
 const coachTeamOf=(g,i)=>{try{return AT(g).find(t=>g.teams[t]&&g.teams[t].sq.includes(i))||null}catch(e){return null}};
-function coachAdj(g,m,p,key,team,id){try{if(!p||!m||m.qx)return p;let d=frOn(g)?coachLvl(g,team,key==='b'?'bat':'bowl'):0;if(!g.qm&&(key==='b'?isBatOut(g,id):isBowlOut(g,id)))d-=FORM.down;if(!d)return p;return{...p,[key]:Math.max(1,Math.min(99,(+p[key]||0)+d))}}catch(e){return p}}
+/* ❄️ Out-of-Form: 2+ failures (under 10 runs) in the last 3 innings. A Mentor shortens the window to 2 innings, so players recover 1 match faster. */
+function coachOof(g,i,team){try{if(i==null||i>=1000||!team||!frOn(g)||g.qm||isInForm(g,i)||rl(i)==='BOWL')return false;const a=(g.fm&&g.fm[i])||[],w=coachLvl(g,team,'mentor')?2:3;if(a.length<2)return false;let f=0;a.slice(-w).forEach(x=>{if((+x[0]||0)<10)f++});return f>=2}catch(e){return false}}
+function coachAdj(g,m,p,key,team,id){try{if(!p||!m||m.qx||!frOn(g))return p;let d=coachLvl(g,team,key==='b'?'bat':'bowl');if(key==='b'&&coachOof(g,id,team))d-=2;if(!d)return p;return{...p,[key]:Math.max(1,Math.min(99,(+p[key]||0)+d))}}catch(e){return p}}
 function coachFx(g,m,I,d,rc,bo,bat){const R={dp:0,wm:1,slot:false};try{if(!m||m.qx||!frOn(g))return R;
  const pace=bowlKind(bo.n)==='pace',lb=coachLvl(g,I.bt,'bat'),lw=coachLvl(g,I.bw,'bowl'),hb=coachLvl(g,I.bt,'head'),hw=coachLvl(g,I.bw,'head');
  if(lb)R.wm*=1-.02*(lb+1);/* ~4% / ~6% fewer mistimed-shot wickets */
@@ -4969,7 +4245,7 @@ const rupDry=applySeasonRatingUpgrades;applySeasonRatingUpgrades=function(g){con
  AT(g).filter(t=>csOf(g,t,'mentor')).forEach(t=>g.teams[t].sq.forEach(i=>{if(i>=1000||(pm[i]||0)<3)return;const c=[...(g.rup[i]||baseRating(i)||[P[i].b,P[i].w])],k=c[0]>=c[1]?0:1;if(c[k]<80){c[k]++;g.rup[i]=c}}));mxApplyRup(g)}}catch(e){console.error(e)}return out};
 function coachChips(g,t){const L=r=>coachLvl(g,t,r),o=[];
  if(L('head'))o.push(['👔 Head Coach','+'+L('head')+' clutch · +2 Brand','Captaincy & clutch cohesion in tight chases and defences, plus +2 initial Brand Value']);
- if(L('mentor'))o.push(['🧠 Mentor','+1 growth','+1 end-of-season rating growth for sub-80 players with 3+ matches']);
+ if(L('mentor'))o.push(['🧠 Mentor','+1 growth · ❄️ recovery','+1 end-of-season rating growth for sub-80 players with 3+ matches; Out-of-Form players recover 1 match faster']);
  if(L('bat'))o.push(['🏏 Batting Coach','+'+L('bat')+' bat · −5% mistimed','+'+L('bat')+' batting rating for the Playing XI and about 5% fewer mistimed-shot wickets']);
  if(L('bowl'))o.push(['🎳 Bowling Coach','+'+L('bowl')+' bowl · yorker 12%','+'+L('bowl')+' bowling rating, Yorker slot-ball misses 18% to 12%, sharper spin and slower balls']);
  if(L('field'))o.push(['🧤 Fielding Coach','drops ~4% · run-outs ↑','Catch drops roughly halved (~9% to ~4%), more run-outs and boundary saves']);
