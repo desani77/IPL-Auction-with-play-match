@@ -1741,9 +1741,9 @@ function dismiss(g,m,I,rc,bo){const XI=m.xi[I.bw]||[],fl=XI.filter(i=>i!==I.bo),
 function ball(g,m,d,rc){let DRP='',DK=null;const I=m.ins[m.inn],SID0=I.s,NS0=I.n,bat=coachAdj(g,m,effP(g,I.s,'b'),'b',I.bt,I.s),bo=coachAdj(g,m,effP(g,I.bo,'w'),'w',I.bw,I.bo),AO=m.ao;m.ao=0;const F1=g.mode===2?(g.fl[I.bw]||{}).bf:1,F2=g.mode===2?(g.fl[I.bt]||{}).ba:1;let p=pct(d,rc,bat.b,bo.w,m.pt,AO&&rc>=4?8:0);if(F1===0&&rc>=4)p*=.35;const FP=(g.fl[I.bw]||{}).fp;if(rc>0){if(FP===0&&rc>=4)p+=8;if(FP===2){if(rc>=4)p*=.85;else if(rc<=2)p+=12}if(I.b<36&&rc>=4)p+=6;
  {/* v1.2.4 Getting Set vs Tired */const bfs=(I?.bs?.[I.s]?.b)||0;if(bfs>=90&&bfs%6===0&&!(I?.tr?.[I.s])&&Math.random()<.35){I.tr=I.tr||{};I.tr[I.s]=1}
   if(I?.tr?.[I.s]){p-=rc>=4?4:2}else if(bfs>=18){p+=Math.min(5,Math.floor((bfs-12)/9))}}if(I.b>=90){if(DB.has(bo.n)&&d>=5)p-=4;if(DH.has(bat.n)&&rc>=4)p+=5}if(m.inn==1&&m.dew){if(SP.has(bo.n))p-=5;if(rc>=4)p+=3}if(I.fire>0)p+=5;if((I.dc||0)>=2)p-=6;p=Math.max(5,Math.min(99,p))}let r=0,w=0,tmw=1;if(m.tm&&rc>0){const bl0=(I.bl[I.bo]&&I.bl[I.bo].b)||0,fo=Math.max(0,bl0/6-8);if(I.b>=480&&I.nbt==null&&!hum(g,I.bw))I.nbt=I.b;const nb=(I.nbt!=null&&I.b-I.nbt<36)||I.b<24;p-=(rc>=4?10:rc==2?10:8)+(nb?5:0);p+=Math.min(6,fo*.6);if(nb)tmw=1.2;p=Math.max(5,Math.min(99,p))}
- const CM=capMod(m,I,rc),PX=pitchFx(m.pt,bo.n,rc),PH=phaseFx(m,I,bo.n,rc),CX=coachFx(g,m,I,d,rc,bo,bat);if(rc>0&&p<100)p=Math.max(5,Math.min(99,p+CM.dp+PX.dp+PH.dp+CX.dp));if(p>=100||Math.random()*100<p)r=rc;else{const dp=pct(d,rc,bat.b,bo.w,m.pt),pw=rc<=2?.05*.25:dp>70?.2125:(rc==6?.4675:.255)*(AO?1.5:1)*(F2===0?.3:1)*(FP===0?1.1:1)*((I.dc||0)>=2?1.2:1);if(Math.random()<pw*tmw*CM.wm*PX.wm*PH.wm*CX.wm*(I?.tr?.[I.s]?1.15:1))w=1}
+ const CM=capMod(m,I,rc),PX=pitchFx(m.pt,bo.n,rc),PH=phaseFx(m,I,bo.n,rc),CX=coachFx(g,m,I,d,rc,bo,bat),AB=abFx(g,m,I,rc,bat,bo);if(rc>0&&p<100)p=Math.max(5,Math.min(99,p+CM.dp+PX.dp+PH.dp+CX.dp+AB.dp));if(p>=100||Math.random()*100<p)r=rc;else{const dp=pct(d,rc,bat.b,bo.w,m.pt),pw=rc<=2?.05*.25:dp>70?.2125:(rc==6?.4675:.255)*(AO?1.5:1)*(F2===0?.3:1)*(FP===0?1.1:1)*((I.dc||0)>=2?1.2:1);if(Math.random()<pw*tmw*CM.wm*PX.wm*PH.wm*CX.wm*AB.wm*(I?.tr?.[I.s]?1.15:1))w=1}
  if(PH.pp&&!w&&(rc===2||rc===3)&&r===0&&Math.random()<.45)r=1;/* powerplay: inner ring cuts off the quick 2s/3s, so a failed attempt is often just a single */
- if(w){DK=dismiss(g,m,I,rc,bo);if(DK.c&&Math.random()<.09*CM.df*coachDropMul(g,I.bw)){w=0;r=rc;DRP=DK.f!=null?pl(DK.f).n:'The fielder';DK=null}}if(!w&&!DRP&&rc===4&&r===4)r=coachSave(g,I.bw,r);let COMP=0;if(w&&DK&&DK.k==='ro'){COMP=rc===2?(Math.random()<.6?1:0):rc===3?(Math.random()<.5?1:2):0;r=COMP}  try{if((I.b%6)===0)I.cmo=[];const XIf=(m.xi[I.bw]||[]).filter(i=>i!==I.bo),FN=DRP?DRP:(DK&&DK.f!=null?pl(DK.f).n:(XIf.length?pl(XIf[Math.random()*XIf.length|0]).n:'fielder')),ct0=hmCm({r,w:!!w,dk:DK,rc,fn:FN,bn:bo.n,drop:!!DRP});const ct=CX.slot?((ct0?ct0+' ':'')+'🎯 Yorker missed its length: slot ball!'):ct0;if(ct){I.cmo=(I.cmo||[]);I.cmo.push({n:I.b+1,t:ct,fn:(window.activeFielderName&&(w||DRP))?FN:null});if(I.cmo.length>6)I.cmo=I.cmo.slice(-6)}}catch(e){}  I.ord=I.ord||[];[I.s,I.n].forEach(q=>{if(!I.ord.includes(q))I.ord.push(q)});const B=I.bs[I.s]||(I.bs[I.s]={r:0,b:0}),L=I.bl[I.bo]||(I.bl[I.bo]={b:0,r:0,w:0}),S=qg(g,m,I.s),SB=qg(g,m,I.bo);
+ if(w){DK=dismiss(g,m,I,rc,bo);if(DK.c&&Math.random()<.09*CM.df*coachDropMul(g,I.bw)*abDrop(DK)){w=0;r=rc;DRP=DK.f!=null?pl(DK.f).n:'The fielder';DK=null}}if(!w&&!DRP&&rc===4&&r===4)r=coachSave(g,I.bw,r);let COMP=0;if(w&&DK&&DK.k==='ro'){COMP=rc===2?(Math.random()<.6?1:0):rc===3?(Math.random()<.5?1:2):0;r=COMP}  try{if((I.b%6)===0)I.cmo=[];const XIf=(m.xi[I.bw]||[]).filter(i=>i!==I.bo),FN=DRP?DRP:(DK&&DK.f!=null?pl(DK.f).n:(XIf.length?pl(XIf[Math.random()*XIf.length|0]).n:'fielder')),ct0=hmCm({r,w:!!w,dk:DK,rc,fn:FN,bn:bo.n,drop:!!DRP});const ct=CX.slot?((ct0?ct0+' ':'')+'🎯 Yorker missed its length: slot ball!'):ct0;if(ct){I.cmo=(I.cmo||[]);I.cmo.push({n:I.b+1,t:ct,fn:(window.activeFielderName&&(w||DRP))?FN:null});if(I.cmo.length>6)I.cmo=I.cmo.slice(-6)}}catch(e){}  I.ord=I.ord||[];[I.s,I.n].forEach(q=>{if(!I.ord.includes(q))I.ord.push(q)});const B=I.bs[I.s]||(I.bs[I.s]={r:0,b:0}),L=I.bl[I.bo]||(I.bl[I.bo]={b:0,r:0,w:0}),S=qg(g,m,I.s),SB=qg(g,m,I.bo);
  B.b++;L.b++;I.b++;S.b=(S.b||0)+1;SB.bw=(SB.bw||0)+1;if(r===0)L.d=(L.d||0)+1;
  I.bws=I.bws||{};let HTK=0;if(!w){I.bws[I.bo]=0;I.cw=0;I.hc2=0}if(w){if(COMP>0){I.r+=COMP;B.r+=COMP;L.r+=COMP;S.r+=COMP;SB.rc=(SB.rc||0)+COMP}I.w++;const D=DK||dismiss(g,m,I,rc,bo);if(D.k!=='ro'){L.w++;SB.w++;{const hs=(I.bws[I.bo]||0)+1;I.bws[I.bo]=hs;I.cw=hs;I.cb=I.bo;if(hs===3){HTK=1;L.ht=(L.ht||0)+1;if(!m.sup){try{rpl(g,I.bo).ht++}catch(e){}}}}}else{I.bws[I.bo]=0;I.cw=0}try{if(D.f!=null&&(D.k==='c'||D.k==='st'||D.k==='ro')){I.fl=I.fl||{};const FF=I.fl[D.f]||(I.fl[D.f]={c:0,st:0,ro:0});if(D.k==='c')FF.c++;else if(D.k==='st')FF.st++;else FF.ro++}}catch(e){}B.o=D.t;if(D.c&&D.f!=null){const FQ=qg(g,m,D.f);FQ.ct=(FQ.ct||0)+1;if(!m.sup){(m.cf=m.cf||[]).push(D.f);try{const R=rpl(g,D.f);R.ct=(R.ct||0)+1}catch(e){}}}if(B.r>=15&&(!m.tp||B.r>=m.tp.s))m.tp={s:B.r,t:`${bat.n} dismissed for ${B.r} by ${bo.n}`};I.t.push('W');fx(g,'OUT!',m.id);if(HTK)fx(g,'🎩 HAT-TRICK!',m.id);if(L.w==5)SB.w5=(SB.w5||0)+1}
  else{I.r+=r;B.r+=r;L.r+=r;S.r+=r;SB.rc=(SB.rc||0)+r;I.t.push(r);if(r==4){S.f++;B.f=(B.f||0)+1;fx(g,'FOUR',m.id)}if(r==6){S.s++;B.s=(B.s||0)+1;fx(g,'SIX',m.id)}
@@ -5186,20 +5186,22 @@ function EditBtn({i,label}){if(i==null||i>=1000||!P[i]||!canPE())return null;
  return<button type="button" title="Edit Player" aria-label={'Edit Player '+P[i].n} onClick={e=>{e.preventDefault();e.stopPropagation();peOpen(i)}} className="shrink-0 ml-1 px-2 py-1 rounded-md text-xs font-bold bg-amber-400 text-black active:scale-95">✏️{label?' Edit Player':''}</button>}
 function PlayerEditor(){
  const[f,setF]=React.useState(null);
- React.useEffect(()=>{const open=e=>{const i=e.detail,r=rl(i);setF({i,b:pl(i).b,w:pl(i).w,role:r==='AR'||r==='BOWL'?r+(SP.has(pl(i).n)?'S':'F'):r})},
+ React.useEffect(()=>{const open=e=>{const i=e.detail,r=rl(i);setF({i,b:pl(i).b,w:pl(i).w,ab:[...(pl(i).abilities||[])],role:r==='AR'||r==='BOWL'?r+(SP.has(pl(i).n)?'S':'F'):r})},
   key=e=>{if(e.key==='Escape')setF(null)};window.addEventListener('pe-open',open);window.addEventListener('keydown',key);
   return()=>{window.removeEventListener('pe-open',open);window.removeEventListener('keydown',key)}},[]);
- if(!f||!G)return null;
+ if(!f||!G||hcLocked())return null;
  const set=o=>setF({...f,...o}),num=x=>x===''?'':Math.max(0,Math.min(MAX_RATING,Math.round(+x)||0)),valid=+f.b>=1&&+f.w>=1;
  const field=(k,l)=><div className="space-y-1"><div className="flex justify-between items-center"><b>{l}</b><input type="number" inputMode="numeric" min="1" max={MAX_RATING} aria-label={l} value={f[k]} onChange={e=>set({[k]:num(e.target.value)})} className="w-20 rounded bg-slate-700 text-white text-center text-base py-1"/></div><input type="range" min="1" max={MAX_RATING} aria-label={l+' slider'} value={f[k]||1} onChange={e=>set({[k]:+e.target.value})} className="w-full"/></div>;
  const save=()=>{if(!canPE()){showToast('Only the Host or a Vice-Host can edit players');setF(null);return}
-  dispatch({k:'pedit',i:f.i,b:+f.b,w:+f.w,role:f.role});showToast(HOST?'✅ '+pl(f.i).n+' updated':'📨 Change sent to the room');setF(null)};
+  dispatch({k:'pedit',i:f.i,b:+f.b,w:+f.w,role:f.role});{const cur=[...(pl(f.i).abilities||[])].sort().join(),nx=[...(f.ab||[])].sort().join();if(cur!==nx)dispatch({k:'abset',i:f.i,ab:f.ab||[]})}showToast(HOST?'✅ '+pl(f.i).n+' updated':'📨 Change sent to the room');setF(null)};
  return<div className="fixed inset-0 z-[200] bg-black/80 flex items-end sm:items-center justify-center" onClick={()=>setF(null)}>
   <div role="dialog" aria-modal="true" aria-label="Edit Player" className="w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 space-y-3 text-sm text-white bg-slate-900" onClick={e=>e.stopPropagation()}>
    <h2 className="text-xl font-bold break-words">{pl(f.i).n}</h2>
    {field('b','Batting Rating')}{field('w','Bowling Rating')}
    <b className="block">Player Role</b>
    <div className="grid grid-cols-2 gap-2">{PE_ROLES.map(([k,l])=><button type="button" key={k} aria-pressed={f.role===k} onClick={()=>set({role:k})} className={'rounded-lg px-2 py-2 text-xs font-bold '+(f.role===k?'bg-amber-400 text-black':'bg-slate-700 text-white')}>{l}</button>)}</div>
+   <div className="space-y-1"><b className="block">⚡ Special Abilities <span className="text-[10px] font-normal text-slate-400">({(f.ab||[]).length}/{AB_LIST.length} active · tap to toggle)</span></b>
+    {['Batting','Bowling','Fielding'].map(gp=><div key={gp}><div className="text-[11px] font-bold text-amber-300 mt-1">{gp}</div><div className="space-y-1">{AB_LIST.filter(x=>x.g===gp).map(x=>{const on=(f.ab||[]).includes(x.k);return<button type="button" key={x.k} role="checkbox" aria-checked={on} onClick={()=>set({ab:on?f.ab.filter(y=>y!==x.k):[...(f.ab||[]),x.k]})} className={'w-full text-left rounded-lg px-2 py-1.5 border '+(on?'bg-emerald-800 border-emerald-400':'bg-slate-800 border-slate-600')}><span className="font-bold text-xs">{on?'☑':'☐'} {x.i} {x.n}</span><span className="block text-[10px] text-slate-300">{x.d}</span><span className="block text-[10px] text-sky-300">⚙️ {x.e}</span></button>})}</div></div>)}</div>
    <div className="flex gap-2"><Btn c="bg-slate-700 flex-1" onClick={()=>setF(null)}>Cancel</Btn><Btn c="bg-emerald-600 flex-1" disabled={!valid} onClick={save}>Save Changes</Btn></div>
   </div></div>}
 /* ===== Player Ratings Editor v2: shared baseRating + per-room ratingDelta =====
@@ -5331,6 +5333,59 @@ apply=function(g,a){
   if(k<0||!auPend(A,i)||!(to>=ci&&to<A.sets.length)||to===k)return;A.sets[k].splice(A.sets[k].indexOf(i),1);A.sets[to].push(i);A.sets=A.sets.filter(x=>x.length);auRebuild(A);return}
  const wasApv=g.ph==='apv',out=auBase(g,a);
  if(wasApv&&a&&a.k==='apvgo'&&g.ph==='au'&&g.au)auSnap(g);
+ return out};
+/* ===== Special Abilities (13): stored per room in g.pab[playerIndex]=[keys], applied to P[i].abilities by mxApplyRup ===== */
+const AB_LIST=[
+ {k:'top_order',g:'Batting',i:'🥇',n:'Top-Order',d:'Boost when batting at positions 1–3.',e:'Pos 1–3: +2 (+3 boundaries) scoring chance, ~7% fewer wickets.'},
+ {k:'finisher',g:'Batting',i:'🔥',n:'Finisher',d:'Extra boundary power in the death overs (ov 16–20 / final 25%).',e:'Death: +5 boundary chance, +1 on 1s–3s, ~5% fewer wickets.'},
+ {k:'anchor',g:'Batting',i:'⚓',n:'Balanced / Anchor',d:'Lower wicket and boundary rate; settles the innings with steady 1s and 2s.',e:'Boundaries −3, 1s/2s +4, ~18% fewer wickets.'},
+ {k:'aggressive',g:'Batting',i:'💥',n:'Aggressive',d:'Higher boundary hitting, fewer 1s/2s, higher wicket risk.',e:'Boundaries +5, 1s/2s −3, ~15% more wickets.'},
+ {k:'pressure_breaker',g:'Batting',i:'🧊',n:'Pressure Breaker',d:'Boost in chases, high required rate or scoreboard pressure.',e:'Scales with pressure: up to +5 boundary / +3 other, up to 12% fewer wickets.'},
+ {k:'spin_slayer',g:'Batting',i:'🌀',n:'Spin Slayer',d:'Better strike rate and boundary rate against finger / wrist spin.',e:'Vs spin: +4 boundaries, +2 others, ~5% fewer wickets.'},
+ {k:'pace_hitter',g:'Batting',i:'⚡',n:'Pace Hitter',d:'Better strike rate and boundary rate against pace / medium-fast.',e:'Vs pace: +4 boundaries, +2 others, ~5% fewer wickets.'},
+ {k:'pp_specialist',g:'Bowling',i:'🛡️',n:'PP Specialist',d:'Extra control and wicket edge in the Powerplay.',e:'Powerplay: −3 boundaries / −2 others for the batter, ~15% more wickets.'},
+ {k:'middle_overs',g:'Bowling',i:'🎯',n:'Middle Overs',d:'Advantage in overs 7–15: grip, dot pressure and wickets.',e:'Middle overs: −3 boundaries / −2 others, ~12% more wickets.'},
+ {k:'death_specialist',g:'Bowling',i:'🎳',n:'Death Specialist',d:'Lower boundary rate and tighter yorker / death control.',e:'Death: −5 boundaries, −1 others, ~5% more wickets.'},
+ {k:'strike_bowler',g:'Bowling',i:'🗡️',n:'Strike Bowler',d:'Higher early / new-ball wicket chance.',e:'New ball (first ~20% of the innings): ~20% more wickets, −1 scoring.'},
+ {k:'economical',g:'Bowling',i:'💰',n:'Economical',d:'Low economy; reduces the opponent\'s boundary chances.',e:'Always: −4 boundaries, −1 others.'},
+ {k:'safe_hands',g:'Fielding',i:'🧤',n:'Safe Hands',d:'Lower catch-drop chance and a slight extra fielding / dismissal edge.',e:'Drops ~65% rarer when he takes the catch; side gets +3% wickets per Safe Hands fielder (max +9%).'}];
+const AB_KEYS=new Set(AB_LIST.map(x=>x.k));
+const ABL=id=>{try{return(id!=null&&id<1000&&P[id]&&P[id].abilities)||[]}catch(e){return[]}};
+const abCl=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+function abFx(g,m,I,rc,bat,bo){const R={dp:0,wm:1};try{
+ if(!m||!I)return R;let dp=0,wm=1;
+ const fs=(m.xi&&m.xi[I.bw]||[]).reduce((n,i)=>n+(ABL(i).includes('safe_hands')?1:0),0);if(fs)wm*=1+Math.min(.09,.03*fs);
+ const A=ABL(I.s),B=ABL(I.bo);
+ if(A.length||B.length){
+  const ph=phaseOf(m,I),mb=I.mb||m.mb||120,spin=SP.has(bo.n),bnd=rc>=4,sg=rc>=1&&rc<=2,pos=((m.xi&&m.xi[I.bt])||[]).indexOf(I.s)+1,on=(L,k)=>L.includes(k),sc=rc>0;
+  if(on(A,'top_order')&&pos>=1&&pos<=3){if(sc)dp+=bnd?3:2;wm*=.93}
+  if(on(A,'finisher')&&ph===3){if(sc)dp+=bnd?5:rc<=3?1:0;wm*=.95}
+  if(on(A,'anchor')){if(sc)dp+=bnd?-3:sg?4:0;wm*=.82}
+  if(on(A,'aggressive')){if(sc)dp+=bnd?5:sg?-3:0;wm*=1.15}
+  if(on(A,'pressure_breaker')){let pf=0;if(m.inn===1&&I.tg!=null){const rq=(I.tg-I.r)/Math.max(1,mb-I.b)*6;pf=abCl(Math.max(abCl((rq-7)/5,0,1)+(I.w>=6?.25:0)+(ph===3?.15:0),.3),0,1)}else if(I.w>=5)pf=.3;
+   if(pf>0){if(sc)dp+=(bnd?5:3)*pf;wm*=1-.12*pf}}
+  if(on(A,'spin_slayer')&&spin){if(sc)dp+=bnd?4:2;wm*=.95}
+  if(on(A,'pace_hitter')&&!spin){if(sc)dp+=bnd?4:2;wm*=.95}
+  if(on(B,'pp_specialist')&&ph===1){if(sc)dp-=bnd?3:2;wm*=1.15}
+  if(on(B,'middle_overs')&&ph===2){if(sc)dp-=bnd?3:2;wm*=1.12}
+  if(on(B,'death_specialist')&&ph===3){if(sc)dp-=bnd?5:1;wm*=1.05}
+  if(on(B,'strike_bowler')&&(I.b||0)<.2*mb){if(sc)dp-=1;wm*=1.2}
+  if(on(B,'economical')){if(sc)dp-=bnd?4:1}}
+ R.dp=abCl(dp,-10,10);R.wm=abCl(wm,.7,1.4)}catch(e){console.error('[abilities]',e)}return R}
+function abDrop(DK){try{return DK&&DK.f!=null&&ABL(DK.f).includes('safe_hands')?.35:1}catch(e){return 1}}
+const abRup=mxApplyRup;
+mxApplyRup=function(g){abRup(g);try{P.forEach(q=>{if(q.abilities&&q.abilities.length)q.abilities=[]});const u=g&&g.pab;if(u)for(const k in u){const q=P[+k];if(q&&Array.isArray(u[k]))q.abilities=[...new Set(u[k].filter(x=>AB_KEYS.has(x)))]}}catch(e){console.error('[abilities]',e)}};
+HC_LOCK.add('abset');
+const abBase=apply;
+apply=function(g,a){
+ if(a&&a.k==='abset'){
+  if(g.hcOff&&auActorMain(g,a))return;
+  const q=BASE_PLAYERS_MASTER[+a.i];if(!q)return;
+  const ok=a.src?(isMainSrc(g,a.src)||(g.vt||[]).some(t=>g.teams[t]&&g.teams[t].h===a.src)||ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===a.src&&(g.coht||[]).includes(t))):(isMainDevice(g)||(g.vt||[]).includes(ME)||isCoHostX(g));
+  if(!ok)return;const ab=[...new Set((Array.isArray(a.ab)?a.ab:[]).filter(x=>AB_KEYS.has(x)))];
+  g.pab=g.pab||{};BASE_PLAYERS_MASTER.forEach((x,j)=>{if(x.n===q.n){if(ab.length)g.pab[j]=[...ab];else delete g.pab[j]}});mxApplyRup(g);return}
+ const keep=a&&(a.k==='back'||a.k==='apvret')?mxClone(g.pab||null):undefined,out=abBase(g,a);
+ if(keep!==undefined){if(keep)g.pab=keep;else delete g.pab;mxApplyRup(g)}
  return out};
 ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><AuthGate><App/><PlayerEditor/><RatingsEditor/></AuthGate></ErrorBoundary>);
 </script>
