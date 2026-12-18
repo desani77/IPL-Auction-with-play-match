@@ -3742,6 +3742,7 @@ function App(){
       {(isMainHost()||isCoHostX())&&G.reOn!==false&&<Pb c="bg-amber-600 text-white" onClick={()=>{setDr(false);window.dispatchEvent(new CustomEvent('re-open'))}}>📊 Player Ratings Editor</Pb>}
       {isMainHost()&&G.ph==='au'&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);auRestart()}}>🔄 Restart Auction</Pb>}
       {isMainHost()&&<Pb c="bg-slate-600 text-white" onClick={()=>dispatch({k:'hcoff',v:!G.hcOff})}>{G.hcOff?'🔓 Turn On Host Controls':'🔒 Turn Off Host Controls'}</Pb>}
+      {isMainHost()&&!hcLocked()&&<Pb c="bg-violet-700 text-white" onClick={()=>dispatch({k:'abtog',v:G.abilitiesEnabled===false})}>⚡ Special Abilities: {G.abilitiesEnabled===false?'🔴 OFF':'🟢 ON'}</Pb>}
       <Pb onClick={()=>setRnmOpen(true)}>✏️ Edit Room Name</Pb></div>}
     <Pb style={{background:'#059669'}} onClick={()=>{if(G)setXo(true);else goPg('hub')}}>🏠 Go to Home</Pb>
     <div data-keep="1" className="flex items-center gap-2"><span className="text-xs font-bold shrink-0">🎨 Change Theme</span><select value={th} onChange={e=>setTh(e.target.value)} className="bg-slate-700 rounded-lg py-1.5 text-xs font-bold min-w-0 flex-1 truncate"><option value="aaa">🏆 AAA Official Console Cricket</option><option value="ipl">📺 Official IPL TV Broadcast</option><option value="neon">⚡ Neon Esports Stadium</option><option value="vip">👑 VIP Obsidian & Gold</option><option value="ice">❄️ Ice Blue & Platinum</option><option value="day">☀️ Daylight Cricket Pro</option><option value="espn">🤍 ESPNcricinfo / Apple Sports Clean</option><option value="sonyliv">📺 Sony LIV / JioCinema Match Center</option><option value="fut">🎮 EA Sports FC Ultimate Team HUD</option></select></div>
@@ -5200,7 +5201,7 @@ function PlayerEditor(){
    {field('b','Batting Rating')}{field('w','Bowling Rating')}
    <b className="block">Player Role</b>
    <div className="grid grid-cols-2 gap-2">{PE_ROLES.map(([k,l])=><button type="button" key={k} aria-pressed={f.role===k} onClick={()=>set({role:k})} className={'rounded-lg px-2 py-2 text-xs font-bold '+(f.role===k?'bg-amber-400 text-black':'bg-slate-700 text-white')}>{l}</button>)}</div>
-   <div className="space-y-1"><b className="block">⚡ Special Abilities <span className="text-[10px] font-normal text-slate-400">({(f.ab||[]).length}/{AB_LIST.length} active · tap to toggle)</span></b>
+   <div className="space-y-1"><b className="block">⚡ Special Abilities <span className="text-[10px] font-normal text-slate-400">({(f.ab||[]).length}/{AB_LIST.length} active · tap to toggle)</span>{G.abilitiesEnabled===false&&<span className="block text-[10px] text-amber-300">Abilities are OFF in this room: edits are saved and take effect when turned ON.</span>}</b>
     {['Batting','Bowling','Fielding'].map(gp=><div key={gp}><div className="text-[11px] font-bold text-amber-300 mt-1">{gp}</div><div className="space-y-1">{AB_LIST.filter(x=>x.g===gp).map(x=>{const on=(f.ab||[]).includes(x.k);return<button type="button" key={x.k} role="checkbox" aria-checked={on} onClick={()=>set({ab:on?f.ab.filter(y=>y!==x.k):[...(f.ab||[]),x.k]})} className={'w-full text-left rounded-lg px-2 py-1.5 border '+(on?'bg-emerald-800 border-emerald-400':'bg-slate-800 border-slate-600')}><span className="font-bold text-xs">{on?'☑':'☐'} {x.i} {x.n}</span><span className="block text-[10px] text-slate-300">{x.d}</span><span className="block text-[10px] text-sky-300">⚙️ {x.e}</span></button>})}</div></div>)}</div>
    <div className="flex gap-2"><Btn c="bg-slate-700 flex-1" onClick={()=>setF(null)}>Cancel</Btn><Btn c="bg-emerald-600 flex-1" disabled={!valid} onClick={save}>Save Changes</Btn></div>
   </div></div>}
@@ -5350,7 +5351,7 @@ const AB_LIST=[
  {k:'economical',g:'Bowling',i:'💰',n:'Economical',d:'Low economy; reduces the opponent\'s boundary chances.',e:'Always: −4 boundaries, −1 others.'},
  {k:'safe_hands',g:'Fielding',i:'🧤',n:'Safe Hands',d:'Lower catch-drop chance and a slight extra fielding / dismissal edge.',e:'Drops ~65% rarer when he takes the catch; side gets +3% wickets per Safe Hands fielder (max +9%).'}];
 const AB_KEYS=new Set(AB_LIST.map(x=>x.k));
-const ABL=id=>{try{return(id!=null&&id<1000&&P[id]&&P[id].abilities)||[]}catch(e){return[]}};
+const ABL=id=>{try{if(G&&G.abilitiesEnabled===false)return[];return(id!=null&&id<1000&&P[id]&&P[id].abilities)||[]}catch(e){return[]}};
 const abCl=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 function abFx(g,m,I,rc,bat,bo){const R={dp:0,wm:1};try{
  if(!m||!I)return R;let dp=0,wm=1;
@@ -5389,10 +5390,19 @@ apply=function(g,a){
  return out};
 /* Special Abilities badges (career modal + live auction lot). Abilities live in room state (g.pab) and are applied to P[i].abilities on every peer. */
 function AbBadges({i,full}){const L=AB_LIST.filter(x=>ABL(i).includes(x.k));
+ if(G&&G.abilitiesEnabled===false)return full?<div className="text-xs mt-1"><b className="text-amber-300">⚡ Special Abilities:</b> <span className="text-slate-400">OFF in this room</span></div>:null;
  if(!L.length)return full?<div className="text-xs mt-1"><b className="text-amber-300">⚡ Special Abilities:</b> <span className="text-slate-400">None</span></div>:null;
  return<div className={full?'text-xs mt-1 space-y-1':'flex flex-wrap items-center justify-center gap-1 mt-1'}>{full&&<b className="block text-amber-300">⚡ Special Abilities</b>}
   {full?L.map(x=><div key={x.k} className="rounded-lg bg-slate-800 border border-emerald-600 px-2 py-1" title={x.d}><span className="font-bold">{x.i} {x.n}</span><span className="block text-[10px] text-slate-300">{x.d}</span></div>)
   :L.map(x=><span key={x.k} title={x.d} className="px-2 py-0.5 rounded-full bg-emerald-800 border border-emerald-500 text-[11px] font-bold whitespace-nowrap">{x.i} {x.n}</span>)}</div>}
+/* Special Abilities master switch: g.abilitiesEnabled (default true). Assigned abilities (g.pab / P[i].abilities) are never deleted; ABL() just ignores them while OFF. */
+HOSTPOWER.add('abtog');HC_LOCK.add('abtog');
+const abT=apply;
+apply=function(g,a){
+ if(a&&a.k==='abtog'){if(g.hcOff&&auActorMain(g,a))return;if(!auAuth(g,a,false))return;g.abilitiesEnabled=!!a.v;return}
+ const rb=!!a&&(a.k==='back'||a.k==='apvret'),kf=rb?g.abilitiesEnabled:undefined,out=abT(g,a);
+ if(rb){if(kf===undefined)delete g.abilitiesEnabled;else g.abilitiesEnabled=kf}
+ return out};
 ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><AuthGate><App/><PlayerEditor/><RatingsEditor/></AuthGate></ErrorBoundary>);
 </script>
 <details style="max-width:760px;margin:24px auto 56px;padding:12px 16px;background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:12px;font:14px/1.6 system-ui,sans-serif"><summary style="cursor:pointer;font-weight:700;color:#fbbf24">About this IPL 2026 Auction &amp; Cricket Match Simulator (Game Guide)</summary>
