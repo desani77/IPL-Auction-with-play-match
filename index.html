@@ -1732,6 +1732,7 @@ try{mxArchiveSeason(g)}catch(e){}injReset(g);if(fmt0==='mega')megaReset(g);try{a
  case'reclaim':{const t=g.oh;if(a.src&&t&&g.teams[t]&&g.teams[t].h===a.src&&!(PEER&&g.teams[t].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==t).concat(t);g.xf=t;g.hq=null;stepDown()}break}
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
+ case'fclaim':{/* Force Claim Host: remote Co-Host / Vice-Host only; Host validates the sender's seat itself */if(!a.src||!isMainHost(g))break;const tt=ATALL(g).find(t=>g.teams[t]&&g.teams[t].h===a.src);if(!tt||!fcEligible(g,tt)||(PEER&&g.teams[tt].h===PEER.id))break;hxForce(g,tt,g.teams[tt].pid);g.xf=tt;try{hxPersist()}catch(e){}try{srCheckpointSoon()}catch(e){}stepDown();break}
  case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
  case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
@@ -2302,6 +2303,7 @@ const roomDispatch = (a) => {
 
   // Non-host players can NEVER execute Host-only admin powers
   if (!HOST && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
+  if (a.k === 'fclaim' && (HOST || !G || !ME || !fcEligible(G, ME))) return;
 
   const isHubMatchAction = !!(
     sb && G && G.ph === 'hub' && !HOSTPOWER.has(a.k) &&
@@ -3100,6 +3102,7 @@ function App(){
     {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
      {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
+     {!HOST&&holds&&ME&&(G.viceHostId===ME||isCo)&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('Force Claim Host? You become the main Host immediately and the current Host becomes Vice-Host.'))return;setDr(false);if(LOST){G.xf=null;window.__HXP={code:G.code,t:ME,pid:DPID,force:1};try{RCX().isIndependentSessionActive=true}catch(e){}startHost(G,ME,0,!isMainDevice(G))}else{dispatch({k:'fclaim'});try{srToast('👑 Force Claim sent…')}catch(e){}}}}>👑 Force Claim Host</Pb>}
      {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
      {isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="rounded-lg bg-slate-900 border border-amber-400 p-1.5 text-xs space-y-1"><div>🙋 <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.')){setDr(false);dispatch({k:'vhgrant'})}}}>✅ Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>❌ Deny</Btn></div></div>}
      {HOST&&<Pb c="bg-amber-600 text-white" disabled={!canGoBack()} onClick={()=>{setDr(false);hostGoBack()}}>↩️ Go Back{toSetup()?': Season Auction Setup':STK.length?': '+phName(STK[STK.length-1].ph):''}</Pb>}
@@ -4782,12 +4785,22 @@ function hxRole(g,o){g.hostEpoch=(g.hostEpoch||0)+1;
  if(o.vice&&o.vice!==o.host&&g.teams&&g.teams[o.vice]){g.viceHostId=o.vice;g.viceHostPid=o.vicePid||g.teams[o.vice].pid||null;g.vt=(g.vt||[]).filter(x=>x!==o.vice).concat(o.vice)}
  g.mhid=o.hostPid;g.oh=o.host;g.rly=null;g.hq=null;g.vhq=null;g.hostId='ipl26-'+g.code;g.hostRole='host';
  try{srBump(g)}catch(e){}}
+/* Force Claim Host: only the Vice-Host or a Co-Host (vice list / original host / auto co-hosts) may use it; normal players and spectators never qualify */
+function fcEligible(g,t){try{if(!g||!t||!g.teams||!g.teams[t])return false;const T=g.teams[t];if(T.isSpectator||!T.h||!T.pid)return false;return g.viceHostId===t||(g.vt||[]).includes(t)||autopilotOrder(g).includes(t)}catch(e){return false}}
+/* promote tt to Host: previous Host becomes Vice-Host; a different existing Vice-Host record is kept (previous Host joins the vice list instead). hostEpoch +1 and stateRev bump come from hxRole */
+function hxForce(g,tt,pid){const oldT=g.oh,oldPid=g.mhid,hadOld=!!(oldT&&oldT!==tt&&g.teams[oldT]);
+ const keep=!!(g.viceHostId&&g.viceHostId!==tt&&g.teams[g.viceHostId]);
+ hxRole(g,{host:tt,hostPid:pid,vice:(!keep&&hadOld)?oldT:null,vicePid:oldPid});
+ if(keep&&hadOld)g.vt=(g.vt||[]).filter(x=>x!==oldT).concat(oldT);
+ if(g.viceHostId===tt&&!hadOld){g.viceHostId=null;g.viceHostPid=null}
+ g.fcl={t:tt,from:hadOld?oldT:null,ts:Date.now(),ep:g.hostEpoch};g.role='host';g.hostId='ipl26-'+g.code;try{srBump(g)}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
 function hxPromoteOnOpen(){const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
- if(!G.teams||!G.teams[P.t]||G.viceHostId===P.t||isMainDevice(G))return;
+ if(!G.teams||!G.teams[P.t]||(G.viceHostId===P.t&&!P.force)||isMainDevice(G))return;
+ if(P.force){if(!fcEligible(G,P.t))return;hxForce(G,P.t,P.pid)}else{
  const oldT=G.oh,oldPid=G.mhid;
- hxRole(G,{host:P.t,hostPid:P.pid,vice:(oldT&&oldT!==P.t)?oldT:null,vicePid:oldPid});
+ hxRole(G,{host:P.t,hostPid:P.pid,vice:(oldT&&oldT!==P.t)?oldT:null,vicePid:oldPid})}
  try{RCX().isIndependentSessionActive=false;RCX().role='host'}catch(e){}
  hxPersist();try{srToast('👑 Host offline — you are now the Host')}catch(e){}}
 let HXY=0;
