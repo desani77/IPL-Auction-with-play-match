@@ -730,9 +730,11 @@ function GuestShell({ children }) {
           const innerG = unwrapRoomData(row.data);
           if (!innerG || !innerG.teams) return;
           const mySavedTeam = localStorage.getItem('ipl_me_' + row.code) || null;
+          let lr = null;
+          try { lr = localRaw ? JSON.parse(localRaw) : null; } catch (x) {}
           const wrapped = JSON.stringify({
             g: innerG, me: mySavedTeam, myTeam: mySavedTeam,
-            myRole: isCreator ? 'host' : 'player',
+            myRole: isCreator ? 'host' : ((lr && lr.myRole) || 'player'),
             host_uid: row.host_uid, roomCode: row.code, ts: Date.now()
           });
           if (!localRaw) { localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped); return; }
@@ -1838,7 +1840,7 @@ function markLost(code) {
   LOST = false;
 }
 /* ----- join progress (never an endless spinner) ----- */
-const JN={n:0,max:5,msg:''};
+const JN={n:0,max:5,msg:'',busy:''};
 function jFail(code){if(HOST||EXITING)return;JN.n++;if(JN.n===3)tryLocalSession(code);if(JN.n>=JN.max){JN.msg='Nobody from room '+code+' is online right now. Still trying in the background…';rr()}setTimeout(()=>retry(code),Math.min(400*Math.pow(1.6,JN.n-1),4000))}
 function tryLocalSession(code) {
   try {
@@ -2538,31 +2540,64 @@ function retry(code){code=normCode(code);if(HOST||EXITING)return;if(!PEER||PEER.
 async function join(code) {
   if (EXITING) return;
   code = normCode(code);
-  if (!code) return;
+  if (!code) { showToast('⚠️ Enter a room code first', true); return; }
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) { showToast('⚠️ Invalid room code: use letters and numbers only', true); return; }
+  if (JN.busy === code) return; // ignore double taps
+  const t0 = Date.now();
+  JN.busy = code;
   HOST = false;
   LOST = false;
   JN.n = 0;
-  JN.msg = '';
-  localStorage.setItem('ipl_join', code);
-  localStorage.removeItem('ipl_host');
-  ME = localStorage.getItem('ipl_me_' + code) || ME;
-
-  // Load directly from Supabase so players can play even when the Host is offline
-  const cloudG = await sbLoadRoom(code);
-  if (cloudG) {
-    G = healRoom(srPickBest(cloudG));
-    mxApplyRup(G);
-    syncIndep(G);
-    saveRoom(G, ME);
-    sbWatchRoom(code);
-    tick();
-    rr();
-  } else {
-    tryLocalSession(code);
+  JN.msg = '⏳ Joining room ' + code + '…';
+  try {
+    // local guest identity: guestId + display name from localStorage (never blocks on a name)
+    if (!(localStorage.getItem('ipl_mgr') || '').trim()) localStorage.setItem('ipl_mgr', 'Guest-' + GUEST_ID.slice(0, 4).toUpperCase());
+    localStorage.setItem('ipl_join', code);
+    localStorage.removeItem('ipl_host');
+    ME = localStorage.getItem('ipl_me_' + code) || ME;
+  } catch (e) {}
+  rr();
+  try {
+    // 1) direct PeerJS join starts in the background (works when the Host is online)
+    newClientPeer(code);
+    // 2) Supabase room snapshot fallback (up to 8s so slow mobile signaling never leaves the screen dead)
+    const cloudG = await Promise.race([
+      sbLoadRoom(code).catch((e) => { console.warn('[join cloud]', e); return null; }),
+      new Promise((r) => setTimeout(() => r(null), 8000))
+    ]);
+    if (EXITING || HOST) return;
+    if (!G) {
+      if (cloudG) {
+        G = healRoom(srPickBest(cloudG));
+        mxApplyRup(G);
+        syncIndep(G);
+        saveRoom(G, ME);
+        sbWatchRoom(code);
+        tick();
+        showToast('✅ Joined room ' + code + ' (cloud snapshot)');
+      } else {
+        tryLocalSession(code);
+        if (G) showToast('✅ Opened saved copy of room ' + code);
+      }
+    }
+    if (G) {
+      JN.msg = '';
+    } else {
+      JN.msg = '⏳ Room ' + code + ' not reachable yet. Still trying the Host…';
+      setTimeout(() => {
+        if (!G && !HOST && !EXITING) {
+          showToast('❌ Could not join room ' + code + ': the Host is offline and no saved snapshot exists. Check the code and try again.', true);
+        }
+      }, Math.max(0, 8000 - (Date.now() - t0)));
+    }
+  } catch (e) {
+    console.error('[join]', e);
+    showToast('❌ Join failed: ' + ((e && e.message) || 'network error') + '. Please try again.', true);
+    JN.msg = '';
+  } finally {
+    JN.busy = '';
+    try { rr(); } catch (e) {}
   }
-
-  // Connect PeerJS in background only if Host happens to be online
-  newClientPeer(code);
 }
 
 async function resume(code) {
@@ -2571,14 +2606,21 @@ async function resume(code) {
   try {
     const raw = typeof smRaw === 'function' ? smRaw(code) : localStorage.getItem(SK + code);
     const r = raw && JSON.parse(raw);
-    const { data: row } = sb
-      ? await sb.from('rooms').select('host_uid, data').eq('code', code).maybeSingle()
-      : { data: null };
+    showToast('⏳ Resuming room ' + code + '…');
+    let row = null;
+    try {
+      if (sb) {
+        const rs = await Promise.race([
+          sb.from('rooms').select('host_uid, data').eq('code', code).maybeSingle(),
+          new Promise((r) => setTimeout(() => r({ data: null }), 6000))
+        ]);
+        row = (rs && rs.data) || null;
+      }
+    } catch (e) { console.warn('[resume cloud]', e); }
 
     const uid = window.__sbUserId;
-    const isOwner = row && row.host_uid
-      ? (uid && row.host_uid === uid)
-      : (r && r.myRole === 'host');
+    // this device saved the room as Host, or the guest id matches the cloud owner
+    const isOwner = !!((r && r.myRole === 'host') || (row && row.host_uid && uid && row.host_uid === uid));
 
     {
       const g0 = r && unwrapRoomData(r), cl0 = row && row.data ? unwrapRoomData(row.data) : null;
@@ -2593,10 +2635,10 @@ async function resume(code) {
     if (cloudG && (!g || (cloudG.hostEpoch || 0) > (g.hostEpoch || 0) || ((cloudG.hostEpoch || 0) === (g.hostEpoch || 0) && getRoomProg(cloudG).score >= getRoomProg(g).score))) {
       g = cloudG;
     }
-    if (!g) return;
+    if (!g) { showToast('⚠️ No saved data found for room ' + code, true); return; }
     sbWatchRoom(code);
     startHost(g, (r && r.me) || localStorage.getItem('ipl_me_' + code) || null, 0, false);
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); showToast('❌ Could not resume room ' + code + ': ' + ((e && e.message) || 'error'), true); }
 }
 function rejoin(code, team) {
   if (team) {
@@ -2929,7 +2971,7 @@ function ChatDrawer({g,me}){const[o,setO]=useState(false),[tx,setTx]=useState(''
 function QmBar({g}){const[a,b]=AT(g),A=g.tb&&g.tb[a],B=g.tb&&g.tb[b];if(!g.qm||!A||!B)return null;const x=A.w,y=B.w,l=x===y?'Series level':(x>y?a:b)+' lead';return<div className="mx-2 mt-2 rounded-lg px-3 py-1.5 text-sm text-center font-bold" style={{background:'rgba(34,197,94,.12)',border:'1px solid #22c55e'}}>⚡ {g.qm.n===1?'Single Match':g.qm.n+'-Match T20 Series'} · {l} {Math.max(x,y)}–{Math.min(x,y)} · {a} vs {b}</div>}
 /* ===== v1.3.4 helpers: Host check, toast, clipboard, share website, shareable fixtures ===== */
 const fxIsHost=g=>{try{return !!(isMainHost(g)||(window.roomContext&&window.roomContext.isHost))}catch(e){return false}};
-function showToast(msg){try{const d=document.createElement('div');d.textContent=msg;d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;background:#065f46;color:#fff;padding:10px 16px;border-radius:12px;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .3s';d.style.opacity='0';setTimeout(()=>d.remove(),350)},2600)}catch(e){}}
+function showToast(msg,bad){try{const d=document.createElement('div');d.textContent=msg;d.setAttribute('role',bad?'alert':'status');d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;background:'+(bad?'#b91c1c':'#065f46')+';color:#fff;padding:10px 16px;border-radius:12px;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .3s';d.style.opacity='0';setTimeout(()=>d.remove(),350)},bad?4200:2600)}catch(e){}}
 async function copyText(t){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;left:-999px';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return !!ok}catch(e){return false}}
 async function shareWebsite(){const url=WEB_URL;const ok=await copyText(url);showToast(ok?'✅ Website link copied! Ready to share.':'🔗 '+url);try{if(navigator.share)await navigator.share({title:'IPL Auction & Play Match',text:'Join me on the IPL auction and match simulator!',url})}catch(e){}}
 const fxUpcoming=g=>(g.fix||[]).map((f,i)=>({f,i})).filter(x=>x.f&&!x.f[4]&&g.teams&&g.teams[x.f[0]]&&g.teams[x.f[1]]);
@@ -3097,9 +3139,7 @@ const SavedUI = !G && sv.length > 0 && (
         if (!g0 || !g0.code) return null;
         const c = g0.code;
         const uid = window.__sbUserId;
-        const isHostRoom = (r.host_uid && uid)
-          ? (r.host_uid === uid)
-          : (r.myRole === 'host' && !r.host_uid);
+        const isHostRoom = r.myRole === 'host' || !!(r.host_uid && uid && r.host_uid === uid);
         const myTeam = r.me || r.myTeam || localStorage.getItem('ipl_me_' + c) || null;
         return (
           <div key={c} className="rounded-lg bg-slate-800/90 border border-slate-700 p-2.5 space-y-2">
@@ -3142,7 +3182,7 @@ const SavedUI = !G && sv.length > 0 && (
  const FLOW=!G&&pg==='flow'&&<div className="p-4 max-w-md mx-auto space-y-3">
   <div className="flex items-center justify-between"><button className="text-xs underline text-slate-300" onClick={()=>goPg('hub')}>← Home</button><button className="text-xs underline text-slate-400" onClick={()=>goPg('classic')}>Classic single-page setup</button></div>
   <LobbyPanel/>
-  <div className="rounded-xl border-2 border-slate-600 p-2 space-y-2"><div className="font-bold">🔑 Enter Room Code</div><div className="flex gap-2"><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Room code" className="flex-1 px-3 rounded bg-slate-800"/><Btn disabled={!mgr.trim()||!code} onClick={()=>code&&join(code)}>Join room</Btn></div>{!mgr.trim()&&<div className="text-[11px] text-amber-300">Type your name in Step A below first.</div>}</div>
+  <div className="rounded-xl border-2 border-slate-600 p-2 space-y-2"><div className="font-bold">🔑 Enter Room Code</div><div className="flex gap-2"><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Room code" className="flex-1 px-3 rounded bg-slate-800"/><Btn disabled={!!JN.busy} onClick={()=>join(code)}>{JN.busy?'Joining…':'Join room'}</Btn></div>{JN.msg&&!G&&<div className="text-[11px] text-amber-300">{JN.msg}</div>}</div>
   {SavedUI}
   <div className="rounded-xl border-2 p-3 space-y-3" style={{borderColor:'var(--acc)'}}>
    <div className="hd text-lg" style={{color:'var(--acc)'}}>🆕 Create New Room</div>
@@ -3176,7 +3216,7 @@ const SavedUI = !G && sv.length > 0 && (
   <div className="flex gap-2"><Btn c={!cfR?'bg-emerald-600 flex-1':'bg-slate-700 flex-1'} onClick={()=>setCfR(false)}>🏏 Official IPL League Mode</Btn><Btn c={cfR?'bg-emerald-600 flex-1':'bg-slate-700 flex-1'} onClick={()=>setCfR(true)}>✨ Custom Franchise League (Fresh Auction)</Btn></div>
   <Btn c="bg-emerald-600 w-full" disabled={sel.length!==np||!mgr.trim()} onClick={create}>Create room</Btn></div>
   <div className="space-y-4 vp-r"><LobbyPanel/>
-  <div className="flex gap-2"><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Room code" className="flex-1 px-3 rounded bg-slate-800"/><Btn disabled={!mgr.trim()} onClick={()=>code&&join(code)}>Join room</Btn></div>
+  <div className="flex gap-2"><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Room code" className="flex-1 px-3 rounded bg-slate-800"/><Btn disabled={!!JN.busy} onClick={()=>join(code)}>{JN.busy?'Joining…':'Join room'}</Btn></div>{JN.msg&&!G&&<div className="text-[11px] text-amber-300">{JN.msg}</div>}
   <Btn c="bg-indigo-700 w-full" onClick={()=>setQmo(!qmo)}>⚡ Quick Match & Bilateral Series</Btn>
   {qmo&&<div className="rounded-xl border-2 p-2 space-y-2 text-sm" style={{borderColor:'#818cf8'}}><div className="flex gap-2 items-center"><select value={qa} onChange={e=>setQa(e.target.value)} className="flex-1 bg-slate-800 rounded px-2 py-2">{TN.map(t=><option key={t}>{t}</option>)}</select><span>vs</span><select value={qb} onChange={e=>setQb(e.target.value)} className="flex-1 bg-slate-800 rounded px-2 py-2">{TN.map(t=><option key={t}>{t}</option>)}</select></div>
   <div className="flex gap-1"><Btn c={qf==='T20'?'bg-emerald-600 flex-1':'bg-slate-700 flex-1'} onClick={()=>setQf('T20')}>T20 · 20 ov</Btn><Btn c={qf==='ODI'?'bg-emerald-600 flex-1':'bg-slate-700 flex-1'} onClick={()=>setQf('ODI')}>ODI · 50 ov</Btn><Btn c={qf==='Test'?'bg-emerald-600 flex-1':'bg-slate-700 flex-1'} onClick={()=>setQf('Test')}>Test · 5 Days</Btn></div>
