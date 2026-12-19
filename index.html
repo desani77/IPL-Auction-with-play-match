@@ -1732,7 +1732,6 @@ try{mxArchiveSeason(g)}catch(e){}injReset(g);if(fmt0==='mega')megaReset(g);try{a
  case'reclaim':{const t=g.oh;if(a.src&&t&&g.teams[t]&&g.teams[t].h===a.src&&!(PEER&&g.teams[t].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==t).concat(t);g.xf=t;g.hq=null;stepDown()}break}
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
- case'fclaim':{/* Force Claim Host: remote Co-Host / Vice-Host only; Host validates the sender's seat itself */if(!a.src||!isMainHost(g))break;const tt=ATALL(g).find(t=>g.teams[t]&&g.teams[t].h===a.src);if(!tt||!fcEligible(g,tt)||(PEER&&g.teams[tt].h===PEER.id))break;hxForce(g,tt,g.teams[tt].pid);g.xf=tt;try{hxPersist()}catch(e){}try{srCheckpointSoon()}catch(e){}stepDown();break}
  case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
  case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
@@ -2303,7 +2302,7 @@ const roomDispatch = (a) => {
 
   // Non-host players can NEVER execute Host-only admin powers
   if (!HOST && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
-  if (a.k === 'fclaim' && (HOST || !G || !ME || !fcEligible(G, ME))) return;
+  if (a.k === 'fclaim') return; /* Force Claim is local-only; remote 'fclaim' requests are rejected */
 
   const isHubMatchAction = !!(
     sb && G && G.ph === 'hub' && !HOSTPOWER.has(a.k) &&
@@ -2473,7 +2472,7 @@ function tick() {
   }, 550);
 }
 function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
@@ -2521,6 +2520,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  c.on('data',d=>{LRX=Date.now();
   if(d&&d.k==='HB'){if(G&&d.he!=null&&d.he<(G.hostEpoch||0))return;if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();try{if(G&&d.sr>(G.stateRev||0)&&Date.now()-SRX.lastApply>4000)srRS(c)}catch(e){}return}
   if(d&&d.k==='AUP'){try{if(G&&G.au&&G.ph==='au'&&d.base===(G.stateRev||0)&&d.lot===srLot(G)){Object.assign(G.au,d.p);G.rt=d.rtn?d.rt:null;G.stateRev=d.sr;G.updatedAt=d.ts;SRX.lastApply=Date.now();rr()}else srRS(c)}catch(e){}return}
+  if(d&&d.k==='HOST_CLAIMED'){try{fcRecvClient(d)}catch(e){}return}
   if(d&&(d.k==='BID_ACK'||d.k==='BID_NACK')){try{if(d.k==='BID_NACK')srNack(d)}catch(e){}return}
   if(d&&d.k==='HOST_BYE')if(d&&d.k==='HOST_BYE'){LOST=false;try{c.close()}catch(e){}CONN=null;rr();return}
   if(d&&d.k==='KICKED'){try{localStorage.removeItem('ipl_last_'+(G&&G.code));localStorage.removeItem(SK+(G&&G.code));SM.delRoom(G&&G.code)}catch(e){}alert('You were removed from the room by the Host');home();return}
@@ -3102,7 +3102,7 @@ function App(){
     {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
      {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
-     {!HOST&&holds&&ME&&(G.viceHostId===ME||isCo)&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('Force Claim Host? You become the main Host immediately and the current Host becomes Vice-Host.'))return;setDr(false);if(LOST){G.xf=null;window.__HXP={code:G.code,t:ME,pid:DPID,force:1};try{RCX().isIndependentSessionActive=true}catch(e){}startHost(G,ME,0,!isMainDevice(G))}else{dispatch({k:'fclaim'});try{srToast('👑 Force Claim sent…')}catch(e){}}}}>👑 Force Claim Host</Pb>}
+     {!HOST&&holds&&ME&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('Force Claim Host? You become the main Host immediately; the previous Host is kept as Vice-Host.'))return;setDr(false);fcClaimNow()}}>👑 Force Claim Host</Pb>}
      {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
      {isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="rounded-lg bg-slate-900 border border-amber-400 p-1.5 text-xs space-y-1"><div>🙋 <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.')){setDr(false);dispatch({k:'vhgrant'})}}}>✅ Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>❌ Deny</Btn></div></div>}
      {HOST&&<Pb c="bg-amber-600 text-white" disabled={!canGoBack()} onClick={()=>{setDr(false);hostGoBack()}}>↩️ Go Back{toSetup()?': Season Auction Setup':STK.length?': '+phName(STK[STK.length-1].ph):''}</Pb>}
@@ -4786,7 +4786,7 @@ function hxRole(g,o){g.hostEpoch=(g.hostEpoch||0)+1;
  g.mhid=o.hostPid;g.oh=o.host;g.rly=null;g.hq=null;g.vhq=null;g.hostId='ipl26-'+g.code;g.hostRole='host';
  try{srBump(g)}catch(e){}}
 /* Force Claim Host: only the Vice-Host or a Co-Host (vice list / original host / auto co-hosts) may use it; normal players and spectators never qualify */
-function fcEligible(g,t){try{if(!g||!t||!g.teams||!g.teams[t])return false;const T=g.teams[t];if(T.isSpectator||!T.h||!T.pid)return false;return g.viceHostId===t||(g.vt||[]).includes(t)||autopilotOrder(g).includes(t)}catch(e){return false}}
+function fcEligible(g,t){try{if(!g||!t||!g.teams||!g.teams[t])return false;const T=g.teams[t];if(T.isSpectator||!T.h||!T.pid)return false;if(g.viceHostId===t)return true;const seq=[].concat(g.vt||[],g.oh?[g.oh]:[],g.co||[],g.coht||[]);return seq.includes(t)}catch(e){return false}}
 /* promote tt to Host: previous Host becomes Vice-Host; a different existing Vice-Host record is kept (previous Host joins the vice list instead). hostEpoch +1 and stateRev bump come from hxRole */
 function hxForce(g,tt,pid){const oldT=g.oh,oldPid=g.mhid,hadOld=!!(oldT&&oldT!==tt&&g.teams[oldT]);
  const keep=!!(g.viceHostId&&g.viceHostId!==tt&&g.teams[g.viceHostId]);
@@ -4794,9 +4794,30 @@ function hxForce(g,tt,pid){const oldT=g.oh,oldPid=g.mhid,hadOld=!!(oldT&&oldT!==
  if(keep&&hadOld)g.vt=(g.vt||[]).filter(x=>x!==oldT).concat(oldT);
  if(g.viceHostId===tt&&!hadOld){g.viceHostId=null;g.viceHostPid=null}
  g.fcl={t:tt,from:hadOld?oldT:null,ts:Date.now(),ep:g.hostEpoch};g.role='host';g.hostId='ipl26-'+g.code;try{srBump(g)}catch(e){}}
+let FC_T=0;function fcCloudSoon(){clearTimeout(FC_T);FC_T=setTimeout(()=>{try{if(sb&&G&&G.code&&HOST)Promise.resolve(sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true)).catch(()=>{})}catch(e){}},400)}
+/* Force Claim Host: runs instantly and locally on the caller's device; nothing waits for the current/offline Host */
+function fcClaimNow(){try{
+ if(HOST||!G||!ME||!fcEligible(G,ME))return false;
+ const code=G.code;hxForce(G,ME,DPID);
+ G.xf=null;G.hq=null;G.vhq=null;HOST=true;LOST=false;
+ try{const R=RCX();R.role='host';R.isHost=true;R.isMainHost=true;R.isIndependentSessionActive=false}catch(e){}
+ const dl={k:'HOST_CLAIMED',code,t:ME,pid:DPID,he:G.hostEpoch,sr:G.stateRev,vice:G.viceHostId||null,vpid:G.viceHostPid||null,ts:Date.now()};
+ try{if(CONN&&CONN.open)CONN.send(dl)}catch(e){}
+ window.__FCD=dl;window.__HXP=null;
+ try{SM.force()}catch(e){}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
+ fcCloudSoon();
+ try{srToast('👑 You are now the Host')}catch(e){}
+ setTimeout(()=>{if(EXITING||!G)return;try{PEER&&PEER.destroy()}catch(e){}CONNS=[];CONN=null;startHost(G,ME,0,false)},150);
+ try{rr()}catch(e){}
+ return true}catch(e){console.error(e);return false}}
+/* old Host receives HOST_CLAIMED: validated against its own roster, then yields the host peer */
+function fcRecvHost(d,c){if(!HOST||!G||!d||d.code!==G.code||!c)return;const tt=ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer);if(!tt||d.t!==tt||!fcEligible(G,tt))return;if((d.he||0)<=(G.hostEpoch||0))return;if(PEER&&G.teams[tt].h===PEER.id)return;
+ G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=G.teams[tt].pid;G.oh=tt;try{SM.force()}catch(e){}hxYield()}
+/* other clients: apply the HOST_CLAIMED delta (higher hostEpoch only) */
+function fcRecvClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
-function hxPromoteOnOpen(){const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
+function hxPromoteOnOpen(){const D=window.__FCD;if(D){window.__FCD=null;setTimeout(()=>{try{CONNS.forEach(c=>{try{c.open&&c.send(D)}catch(e){}})}catch(e){}},600)}const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
  if(!G.teams||!G.teams[P.t]||(G.viceHostId===P.t&&!P.force)||isMainDevice(G))return;
  if(P.force){if(!fcEligible(G,P.t))return;hxForce(G,P.t,P.pid)}else{
  const oldT=G.oh,oldPid=G.mhid;
