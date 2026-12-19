@@ -1790,7 +1790,7 @@ function medAct(g,a){if(a.k==='injclear'){if(a.src)return;healAllInjuries(g);ret
  if(a.k==='INJURY_REPLACEMENT_REQUEST'){const T=g.teams[a.t];if(!T||(a.src&&T.h!==a.src)||!repOK(g,a.t,a.out,a.in))return;const r={id:Date.now()+'_'+a.t,t:a.t,out:a.out,in:a.in};if(!a.src)repDo(g,r);else g.mreq=[...(g.mreq||[]).filter(z=>z.out!==a.out),r];return}
  if(a.k==='rdec'&&!a.src){const r=(g.mreq||[]).find(z=>z.id===a.id);if(!r)return;g.mreq=g.mreq.filter(z=>z!==r);if(a.ok)repDo(g,r)}}
 function InjSet({g}){return HOST?<label className="block text-center text-sm font-bold my-1">🩺 Injuries: <select value={g.inj||'real'} onChange={e=>dispatch({k:'injset',v:e.target.value})} className="bg-slate-700 text-white rounded px-2 py-1"><option value="off">Off</option><option value="real">Realistic (Default)</option><option value="high">High</option></select></label>:<p className="text-center text-xs">🩺 Injuries: {{off:'Off',high:'High'}[g.inj]||'Realistic'}</p>}
-function MedSet({g}){return<><InjSet g={g}/>{isMainHost()?<div className="text-center my-1"><button type="button" className="px-3 py-1 rounded font-bold text-sm text-white" style={{background:econOn(g)?'#047857':'#475569'}} onClick={()=>dispatch({k:'econtog',v:!econOn(g)})}>💰 Economy: {econOn(g)?'ON':'OFF'}</button></div>:<p className="text-center text-xs">💰 Economy: {econOn(g)?'ON':'OFF'}</p>}</>}
+function MedSet({g}){return<><InjSet g={g}/>{isMainHost()?<div className="text-center my-1"><button type="button" className="px-3 py-1 rounded font-bold text-sm text-white" style={{background:econOn(g)?'#047857':'#475569'}} onClick={()=>dispatch({k:'econtog',v:!econOn(g)})}>💰 Economy: {econOn(g)?'ON':'OFF'}</button> <button type="button" className="px-3 py-1 rounded font-bold text-sm text-white bg-rose-800" onClick={()=>econResetAsk()}>♻️ Start Economy from Default</button></div>:<p className="text-center text-xs">💰 Economy: {econOn(g)?'ON':'OFF'}</p>}</>}
 function MedPanel({g,me}){const[out,setOut]=useState(null),[inn,setInn]=useState('');if(!g||!g.teams)return null;if(g.ph==='lobby')return<MedSet g={g}/>;
  const T=me&&g.teams[me],hurt=T?T.sq.filter(i=>medOf(g,i)):[],req=g.mreq||[],pool=out!=null&&T?P.map((q,i)=>i).filter(i=>repOK(g,me,out,i)).sort((a,b)=>v(b)-v(a)):[];
  if(!(HOST&&req.length)&&!hurt.length&&!(g.mup||[]).length&&!(g.mlog||[]).length)return null;
@@ -3369,6 +3369,7 @@ function App(){
       {isMainHost()&&<Pb c="bg-slate-600 text-white" onClick={()=>dispatch({k:'hcoff',v:!G.hcOff})}>{G.hcOff?'🔓 Turn On Host Controls':'🔒 Turn Off Host Controls'}</Pb>}
       {isMainHost()&&!hcLocked()&&<Pb c="bg-violet-700 text-white" onClick={()=>dispatch({k:'abtog',v:G.abilitiesEnabled===false})}>⚡ Special Abilities: {G.abilitiesEnabled===false?'🔴 OFF':'🟢 ON'}</Pb>}
       {isMainHost()&&<Pb c={econOn(G)?'bg-emerald-700 text-white':'bg-slate-600 text-white'} disabled={!isMainHost()} onClick={()=>dispatch({k:'econtog',v:!econOn(G)})}>💰 Economy: {econOn(G)?'ON':'OFF'}</Pb>}
+      {isMainHost()&&<Pb c="bg-rose-800 text-white" onClick={()=>{if(econResetAsk())setDr(false)}}>♻️ Start Economy from Default</Pb>}
       {!isMainHost()&&<div className="text-[10px] text-slate-300">💰 Economy: {econOn(G)?'ON':'OFF'} (Host only)</div>}
       <Pb onClick={()=>setRnmOpen(true)}>✏️ Edit Room Name</Pb></div>}
     <Pb style={{background:'#059669'}} onClick={()=>{if(G)setXo(true);else goPg('hub')}}>🏠 Go to Home</Pb>
@@ -4804,17 +4805,17 @@ function RoleSP({i}){if(i==null||i>=1000||!P[i])return null;const r=rl(i);if(r!=
 function auSnap(g){try{const T={};ATALL(g).forEach(t=>{const x=g.teams[t];if(x)T[t]={sq:[...(x.sq||[])],pr:{...(x.pr||{})},purse:x.purse,rtm:x.rtm,rt:[...(x.rt||[])],ok:x.ok}});
  const hp={};Object.entries((g.rec&&g.rec.pl)||{}).forEach(([i,q])=>{if(q&&(q.hp!=null||q.hpT!=null))hp[i]=[q.hp,q.hpT]});
  g.aus={n:g.season,T,hp,rst:mxClone(g.roomSeasonTeams||{}),fd:[...(g.fd||[])],au:mxClone(g.au),apv:mxClone(g.apv),ts:Date.now()}}catch(e){console.error('[auSnap]',e)}}
-function auRefund(x,A){(x.sq||[]).slice().forEach(i=>{if(A.res&&A.res[i]==='S'){x.purse=+((+x.purse||0)+(+(x.pr&&x.pr[i])||0)).toFixed(2);x.sq=x.sq.filter(y=>y!==i);if(x.pr)delete x.pr[i]}})}
+function auRefund(x,A,eo){(x.sq||[]).slice().forEach(i=>{if(A.res&&A.res[i]==='S'){if(eo!==false)x.purse=+((+x.purse||0)+(+(x.pr&&x.pr[i])||0)).toFixed(2);x.sq=x.sq.filter(y=>y!==i);if(x.pr)delete x.pr[i]}})}
 function auRestartDo(g){
  const A0=g.au;if(!A0||g.ph!=='au')return false;const S=g.aus&&g.aus.n===g.season&&g.aus.au?g.aus:null;
  if(S){
   ATALL(g).forEach(t=>{const x=g.teams[t],s=S.T[t];if(!x)return;
-   if(s){x.sq=[...s.sq];x.pr={...s.pr};x.purse=s.purse;x.rtm=s.rtm;x.rt=[...s.rt];x.ok=s.ok}else auRefund(x,A0)});
+   if(s){x.sq=[...s.sq];x.pr={...s.pr};x.purse=s.purse;x.rtm=s.rtm;x.rt=[...s.rt];x.ok=s.ok}else auRefund(x,A0,econOn(g))});
   g.roomSeasonTeams=mxClone(S.rst);
   if(g.rec&&g.rec.pl)Object.keys(g.rec.pl).forEach(k=>{const q=g.rec.pl[k];if(!q)return;const h=S.hp[k];if(h){q.hp=h[0];q.hpT=h[1]}else{delete q.hp;delete q.hpT}});
   g.fd=[...S.fd];g.au=mxClone(S.au)}
  else{ /* rooms started before this update: undo every sale, keep set order */
-  ATALL(g).forEach(t=>{const x=g.teams[t];if(x)auRefund(x,A0)});
+  ATALL(g).forEach(t=>{const x=g.teams[t];if(x)auRefund(x,A0,econOn(g))});
   Object.assign(A0,{q:(A0.sets||[]).flat().filter(vOK),top:[],wait:0,i:0,bid:.25,by:null,t:g.tm||10,ps:0,u:[],rd:1,po:{},res:{}});g.fd=[]}
  g.au.ps=0;g.au.top=[];g.au.wait=0;g.au.i=0;g.au.by=null;g.au.po={};g.au.res={};g.au.u=[];g.au.rd=1;delete g.au.rmv;delete g.sold;g.rt=null;g.fd=[];
  const mx=Math.max(0,...(g.au.sets||[]).map(x=>x.length));
@@ -4942,15 +4943,37 @@ apply=function(g,a){
 /* ===== Economy System ON/OFF (v2.0+): g.economyEnabled, default FALSE, main-Host-only toggle =====
    Remote requests (a.src), Co-Host, Vice-Host and players are rejected here AND in roomDispatch (HOSTPOWER). economyEnabled is a top-level room key,
    so mxBroadcastG ships it as a PeerJS delta; incoming snapshots/deltas/cloud loads simply carry the Host's boolean. */
-HOSTPOWER.add('econtog');
+HOSTPOWER.add('econtog');HOSTPOWER.add('econreset');
 function econPersist(g){try{if(!g||!HOST)return;try{srBump(g)}catch(e){}
  setTimeout(()=>{try{if(window.SM)SM.force()}catch(e){console.warn('[SaveManager]',e)}try{bc()}catch(e){}try{srCheckpointSoon()}catch(e){}},0)}catch(e){}}
+function econResetDo(g){
+ if(!g||!g.teams)return;
+ const base=SPL(g),keepOn=econOn(g);
+ ATALL(g).forEach(t=>{const T=g.teams[t];if(T)T.purse=base});
+ g.fr={};                       /* sponsors (deals), coaches (staff), treasury, brand perf/fan/streak, location, travel ledger */
+ delete g.cs;                   /* coach market: bids, taken coaches, NPC offers, finalized flag */
+ delete g.frHold;
+ g.economyEnabled=keepOn;       /* switch state is untouched by a reset */
+ g.econResetAt=Date.now();g.econResetN=(g.econResetN||0)+1;
+ try{rainLog(g,'♻️ Host restarted the Economy from default: sponsors and coaches cleared, balances reset.')}catch(e){}
+ try{if(keepOn)AT(g).forEach(t=>frGet(g,t))}catch(e){}
+}
+function econResetAsk(){
+ try{if(!isMainHost()){alert('Only the Host can restart the Economy.');return false}
+ if(!confirm('♻️ Start Economy from Default?\n\nThis removes ALL sponsors and coaches from EVERY team, resets every purse and treasury to its base value and clears pending coach offers.\n\nThis cannot be undone. Continue?'))return false;
+ dispatch({k:'econreset',ok:true});return true}catch(e){console.error(e);return false}}
 const ecoT=apply;
 apply=function(g,a){
  if(a&&a.k==='econtog'){
   if(a.src)return;
   if(!HOST||!isMainHost(g))return;
   g.economyEnabled=(a.v===undefined)?!econOn(g):!!a.v;
+  econPersist(g);return}
+ if(a&&a.k==='econreset'){
+  /* Host-only, confirmation-flagged: clears sponsors, coaches, treasury/ledger, travel, pending coach offers and resets purses to the base value */
+  if(a.src||a.ok!==true)return;
+  if(!HOST||!isMainHost(g))return;
+  try{econResetDo(g)}catch(e){console.error('[econreset]',e);return}
   econPersist(g);return}
  const rb=!!a&&(a.k==='back'||a.k==='apvret'),ke=rb?econOn(g):undefined,out=ecoT(g,a);
  if(rb)g.economyEnabled=ke;
