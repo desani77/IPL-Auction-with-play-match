@@ -1039,7 +1039,7 @@ function zeroRet(g){try{
 const RS_DEF=[18,14,11,18,14,11];
 const RS=g=>{const a=g&&g.retentionSlabs;return(Array.isArray(a)&&a.length>=6)?a.map((x,k)=>{x=+x;return isFinite(x)&&x>=1&&x<=35?x:RS_DEF[k]}):RS_DEF.slice()};
 const rsClamp=(x,d)=>{x=+x;if(!isFinite(x))return d;return +Math.max(1,Math.min(35,x)).toFixed(2)};
-function rsTrim(g,T,ids){const C=RS(g);let sum=0;const out=[];for(const i of(ids||[])){const c=C[out.length];if(c==null||sum+c>T.purse+1e-9)break;sum+=c;out.push(i)}return out}
+function rsTrim(g,T,ids){const C=RS(g);let sum=0;const out=[];for(const i of(ids||[])){const c=C[out.length];if(c==null||(econOn(g)&&sum+c>T.purse+1e-9))break;sum+=c;out.push(i)}return out}
 let STK=[];const STKP=new Set(['ptr','ret','mret','apv','au','qtr','lead','mode','fix']);
 const PHN={lobby:'Lobby',ptr:'Pre-Auction Trade',ret:'Retention / RTM Setup',mret:'Retention / RTM Setup',apv:'Auction Sets Preview',au:'Live Auction',qtr:'Post-Auction Trade',lead:'Captain (C) & VC Selection',mode:'Match Mode Selection',fix:'Fixture Generation / Editor',hub:'Tournament Lobby',lg:'Tournament Lobby'};
 const phName=p=>PHN[p]||String(p);
@@ -1059,7 +1059,7 @@ function retForce(g){try{
    const fake=(T.sq||[]).filter(i=>i>=1000),kept=[...(T.rt&&T.rt.length?T.rt:(T.sq||[]))].filter(i=>i<1000);
    const cost=kept.reduce((s,i)=>s+prT(T,i),0),rel=Object.keys(prev).map(Number).filter(i=>prev[i]===t&&!kept.includes(i)&&i<1000);
    T.sq=[...new Set([...kept,...rel,...fake])];
-   T.purse=Math.max(0,+((+T.purse||0)+cost-(+R.top||0)).toFixed(2));   /* mrCalc re-adds the top-up, so the menu shows the same purse as before */
+   T.purse=Math.max(0,+((+T.purse||0)+(econOn(g)?cost-(+R.top||0):0)).toFixed(2));   /* mrCalc re-adds the top-up, so the menu shows the same purse as before */
    T.rt=kept;T.ok=0});
   g.ph='mret';delete g.prev;
  }else{
@@ -1067,7 +1067,7 @@ function retForce(g){try{
   const C=RS(g);
   ts.forEach(t=>{const T=g.teams[t];if(!T)return;
    const kept=(T.rt&&T.rt.length?T.rt:(T.sq||[])).filter(i=>i<1000&&P[i]&&!P[i].x),cost=kept.reduce((s,i,k)=>s+(T.pr&&T.pr[i]!=null?+T.pr[i]:(C[k]!=null?C[k]:0)),0);
-   T.purse=Math.max(0,+((+T.purse||0)+cost).toFixed(2));   /* purse before retentions = purse now + retained cost */
+   T.purse=Math.max(0,+((+T.purse||0)+(econOn(g)?cost:0)).toFixed(2));   /* purse before retentions = purse now + retained cost */
    T.sq=[];T.pr={};T.rt=kept.filter(i=>P[i]?.t===t);T.ok=0});
   g.ph='ret';
  }
@@ -1094,11 +1094,11 @@ function afFill(g,ids){const A=g.au,ts=AT(g),taken=new Set();ts.forEach(t=>g.tea
  let prog=true,guard=0;
  while(prog&&guard++<600){prog=false;ts.slice().sort(()=>Math.random()-.5).forEach(t=>{const T=g.teams[t];if(!T||T.sq.length>=target)return;
   const roles=['WK','BAT','AR','BOWL'].sort((x,y)=>(need[y]-cnt(T,y))-(need[x]-cnt(T,x)));
-  for(const r of roles){let pick=null,pr=0;for(const i of pool){if(rl(i)!==r)continue;const cap=T.purse-Math.max(0,target-1-T.sq.length)*.25,f=Math.max(.25,Math.min(fair(i),cap));if(can(g,t,i,f)){pick=i;pr=f;break}if(can(g,t,i,.25)){pick=i;pr=.25;break}}
+  for(const r of roles){let pick=null,pr=0;for(const i of pool){if(rl(i)!==r)continue;const cap=econOn(g)?T.purse-Math.max(0,target-1-T.sq.length)*.25:1e9,f=Math.max(.25,Math.min(fair(i),cap));if(can(g,t,i,f)){pick=i;pr=f;break}if(can(g,t,i,.25)){pick=i;pr=.25;break}}
    if(pick!=null){sell(g,A,pick,t,pr);pool.splice(pool.indexOf(pick),1);prog=true;return}}})}}
 function startAu(g){verifyAndInjectAuctionPool(g);const C=RS(g),ret=new Set(),RLM=(g.rl!=null&&isFinite(+g.rl))?Math.max(0,Math.min(6,Math.floor(+g.rl))):3;
  AT(g).forEach(t=>{const T=g.teams[t];if(!T.ok&&!T.h){let o=0;T.rt=P.map((_,i)=>i).filter(i=>P[i]?.t===t).sort((a,b)=>v(b)-v(a)).filter(i=>P[i]?.o==='I'||o++<2).slice(0,RLM);T.rt=rsTrim(g,T,T.rt)}
-  T.rt.forEach((i,k)=>{T.purse-=C[k];T.sq.push(i);T.pr[i]=C[k];ret.add(i)});T.rtm=(g.rtmx!=null&&isFinite(+g.rtmx))?Math.max(0,Math.floor(+g.rtmx)):(3-T.rt.length)});
+  T.rt.forEach((i,k)=>{if(econOn(g))T.purse-=C[k];T.sq.push(i);T.pr[i]=C[k];ret.add(i)});T.rtm=(g.rtmx!=null&&isFinite(+g.rtmx))?Math.max(0,Math.floor(+g.rtmx)):(3-T.rt.length)});
  const top=new Set(poolIds(g)),pool0=P.map((_,i)=>i).filter(i=>vOK(i)&&!ret.has(i)&&top.has(i)),pool=(g.pc!=null&&isFinite(+g.pc))?pcSel(g,g.pc,ret):pool0.length?pool0:P.map((_,i)=>i).filter(i=>vOK(i)&&!ret.has(i)).sort((a,b)=>v(b)-v(a)).slice(0,poolN(g)),r3=i=>{const r=rl(i);return r==='WK'?'BAT':r},R3=aucOrder(g),st=R3.map(r=>pool.filter(i=>v(i)>=84&&r3(i)===r)),rest=pool.filter(i=>!st.some(s=>s.includes(i)));
  const gr=R3.map(r=>pool.filter(i=>r3(i)===r).sort((a,b)=>v(b)-v(a))),sets=[];while(gr.some(x=>x.length))gr.forEach(x=>{if(x.length)sets.push(x.splice(0,15))});sets.forEach(s=>apvSort(s));
  g.ph='au';g.fd=[];g.au={q:sets.flat().filter(vOK),sets:sets.map(x=>x.filter(vOK)),i:0,bid:.25,by:null,t:g.tm||10,ps:0,tu:0,u:[],rd:1,po:{},res:{}};apvInit(g)}
@@ -1190,15 +1190,17 @@ const qg=(g,m,i)=>m.sup?((m.sup.qs=m.sup.qs||{})[i]||(m.sup.qs[i]={r:0,w:0,s:0,f
 const nrr=T=>T&&T.bf&&T.ba?T.rf/(T.bf/6)-T.ra/(T.ba/6):0;
 const rank=g=>[...AT(g)].sort((a,b)=>(g.tb[b].pts-g.tb[a].pts)||(nrr(g.tb[b])-nrr(g.tb[a])));
 /* Room sanitizer: every incoming/loaded room gets valid team records, so no loop can read .h of undefined */
-function healRoom(g){if(!g||typeof g!=='object')return g;while(g&&typeof g==='object'&&g.g&&typeof g.g==='object'&&!g.teams)g=g.g;try{if(Array.isArray(g.cp)){const ok=g.cp.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length);if(ok.length!==g.cp.length)g.cp=ok}else if(g.cp!=null)g.cp=[]}catch(e){g.cp=[]}if(!g.teams||typeof g.teams!=='object')g.teams={};if(!g.tb||typeof g.tb!=='object')g.tb={};if(g.at!=null&&!Array.isArray(g.at))delete g.at;
+function healRoom(g){if(!g||typeof g!=='object')return g;while(g&&typeof g==='object'&&g.g&&typeof g.g==='object'&&!g.teams)g=g.g;try{if(g&&g.teams&&typeof g.economyEnabled!=='boolean')g.economyEnabled=false}catch(e){}try{if(Array.isArray(g.cp)){const ok=g.cp.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length);if(ok.length!==g.cp.length)g.cp=ok}else if(g.cp!=null)g.cp=[]}catch(e){g.cp=[]}if(!g.teams||typeof g.teams!=='object')g.teams={};if(!g.tb||typeof g.tb!=='object')g.tb={};if(g.at!=null&&!Array.isArray(g.at))delete g.at;
  (g.at||TN).forEach(t=>{let T=g.teams[t];if(!T||typeof T!=='object')T=g.teams[t]={};if(T.h===undefined)T.h=null;if(typeof T.purse!=='number')T.purse=SPL(g);['sq','rt'].forEach(k=>{if(!Array.isArray(T[k]))T[k]=[]});if(!T.pr||typeof T.pr!=='object')T.pr={};if(typeof T.ok!=='number')T.ok=0;if(typeof T.rtm!=='number')T.rtm=3;if(!g.tb[t])g.tb[t]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0}});
  ['ms','dn','fix','po'].forEach(k=>{if(!Array.isArray(g[k]))g[k]=[]});if(!g.cu||typeof g.cu!=='object')g.cu={};return g}
 const AT=g=>{const a=(g&&Array.isArray(g.at)&&g.at)||TN;if(g){const T=g.teams||(g.teams={});a.forEach(t=>{if(!T[t])T[t]={h:null,purse:SPL(g),sq:[],pr:{},rt:[],ok:0,rtm:3}});}return g?a.filter(t=>!g.teams?.[t]?.isSpectator):a};
 const ATALL=g=>{AT(g);return(g&&Array.isArray(g.at)&&g.at)||TN};
 const GATEK=['ldset','ldok','cvswap','go','xi','dl','run','pickbo','nextbat','over','imp','bid','pass','rtm','retain','mretain','tcall','tchoose','tans','trdy'];
 function setup(g){}
-const newG=(code,n,sel)=>({code,n,at:sel,npcEnabled:true,ph:'lobby',teams:sel.reduce((o,t)=>(o[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3},o),{}),fc:0,fix50:1,st:{},tb:{},fl:{},mode:0,fix:[],fi:0,po:[],m:null,fx:null,ch:null,au:null,ms:[],dn:[],season:2026,rec:{pl:{},tm:{},hof:[]}});
-const can=(g,t,p,pr)=>{const T=g.teams[t];return T.purse-Math.max(0,LIM(g).min-1-T.sq.length)*.25>=pr-1e-9&&T.sq.length<LIM(g).max&&!(pl(p).o==='O'&&T.sq.filter(i=>pl(i).o==='O').length>=(g.osm||8))};
+const newG=(code,n,sel)=>({code,n,at:sel,npcEnabled:true,economyEnabled:false,ph:'lobby',teams:sel.reduce((o,t)=>(o[t]={h:null,purse:120,sq:[],pr:{},rt:[],ok:0,rtm:3},o),{}),fc:0,fix50:1,st:{},tb:{},fl:{},mode:0,fix:[],fi:0,po:[],m:null,fx:null,ch:null,au:null,ms:[],dn:[],season:2026,rec:{pl:{},tm:{},hof:[]}});
+/* v2.0+ Economy System master switch: g.economyEnabled (default FALSE). OFF = no purse deduction, no purse/base-price caps, no franchise salary/travel/treasury. */
+const econOn=g=>!!(g&&g.economyEnabled===true);
+const can=(g,t,p,pr)=>{const T=g.teams[t];return(!econOn(g)||T.purse-Math.max(0,LIM(g).min-1-T.sq.length)*.25>=pr-1e-9)&&T.sq.length<LIM(g).max&&!(pl(p).o==='O'&&T.sq.filter(i=>pl(i).o==='O').length>=(g.osm||8))};
 const fill=g=>{purgeFakeSquadPlayers(g);try{purgeFakeSquadPlayers(g)}catch(e){}};/* v1.2.5: auction end no longer auto-fills squads */
 function xiOf(g,t){const s=(g.teams?.[t]?.sq||[]).filter(i=>!isOut(g,i)).sort((a,b)=>v(b)-v(a));const x=[];let o=0;s.forEach(p=>{if(x.length<11&&!(pl(p).o==='O'&&o>=4)){x.push(p);if(pl(p).o==='O')o++}});s.forEach(p=>{if(x.length<11&&!x.includes(p))x.push(p)});let pd=0;while(x.length<11)x.push(1000+((g.fc=(g.fc||0)+1)));return x.sort((a,b)=>pl(b).b-pl(a).b)}
 const ni=(m,bt,bw,tg)=>{const x=m.xi[bt];return{bt,bw,tg,mb:m.mb||120,bq:m.bq||24,r:0,w:0,b:0,s:x[0],n:x[1],nx:2,bo:null,lb:null,bs:{},bl:{},t:[]}};
@@ -1408,7 +1410,7 @@ function stepDown(){setTimeout(()=>{if(EXITING||!HOST||!G||!G.xf)return;const co
  setTimeout(()=>{HOST=false;LOST=false;try{PEER&&PEER.destroy()}catch(e){}CONNS=[];CONN=null;join(code);rr()},150)},1200)}
 function kick(t){if(!isMainHost()||!G)return;const T=G.teams[t],id=T&&T.h;if(!id||(PEER&&id===PEER.id))return;const c=CONNS.find(x=>x.peer===id);try{c&&c.open&&c.send({k:'KICKED'})}catch(e){}T.h=null;T.controller='npc';T.peerId=null;CONNS=CONNS.filter(x=>x!==c);setTimeout(()=>{try{c&&c.close()}catch(e){}},500);pub()}
 function prT(T,i){return T.pr&&T.pr[i]!=null?+T.pr[i]:+price(i).toFixed(2)}
-function mrCalc(g,T,ids){const R=g.sr||{mr:4,top:40};let pu=Math.min(SPL(g),T.purse+R.top),keep=[],o=0,pr={};[...new Set(ids)].filter(i=>T.sq.includes(i)&&i<1000).forEach(i=>{const c=prT(T,i);if(keep.length<R.mr&&pu-c>=8){if(pl(i).o==='O'){if(o>=8)return;o++}pu=+(pu-c).toFixed(2);pr[i]=c;keep.push(i)}});return{keep,purse:+pu.toFixed(2),pr}}
+function mrCalc(g,T,ids){const R=g.sr||{mr:4,top:40};const eo=econOn(g);let pu=eo?Math.min(SPL(g),T.purse+R.top):T.purse,keep=[],o=0,pr={};[...new Set(ids)].filter(i=>T.sq.includes(i)&&i<1000).forEach(i=>{const c=prT(T,i);if(keep.length<R.mr&&(!eo||pu-c>=8)){if(pl(i).o==='O'){if(o>=8)return;o++}if(eo)pu=+(pu-c).toFixed(2);pr[i]=c;keep.push(i)}});return{keep,purse:+pu.toFixed(2),pr}}
 function trD(o){return o.type==='swap'?o.from+' gives '+trGv(o).map(i=>pl(i).n).join(' + ')+' ↔ '+o.to+' gives '+pl(o.get).n+(o.d?' · '+(o.d>0?o.from:o.to)+' pays ₹'+Math.abs(o.d).toFixed(2)+' Cr':''):o.from+' buys '+pl(o.get).n+' from '+o.to+' for ₹'+(o.cash||0).toFixed(2)+' Cr'}
 function trLog(g,s){g.tr.log.unshift(s);g.tr.log.length=Math.min(8,g.tr.log.length)}
 function trGv(o){return o.type==='swap'?((Array.isArray(o.gives)&&o.gives.length)?o.gives.map(Number):(o.give!=null?[+o.give]:[])):[]}
@@ -1418,10 +1420,10 @@ function trChk(g,o){const A=g.teams[o.from],B=g.teams[o.to];if(!A||!B||o.from===
   const nA=A.sq.length-gv.length+1,nB=B.sq.length+gv.length-1;if(nA>L.max)return o.from+' squad would exceed '+L.max+' players';if(nB>L.max)return o.to+' squad would exceed '+L.max+' players';
   const oA=ovc(A.sq.filter(i=>!gv.includes(i)))+(pl(o.get).o==='O'?1:0),oB=ovc(B.sq.filter(i=>i!==o.get))+gv.filter(i=>pl(i).o==='O').length;if(oA>OM||oB>OM)return'Overseas limit ('+OM+') exceeded';
   const x=Math.max(0,+(+o.x||0).toFixed(2)),d=+(prT(B,o.get)-gv.reduce((q,i)=>q+prT(A,i),0)).toFixed(2),net=+(d+x).toFixed(2);
-  if(net>0&&A.purse<net)return o.from+' lacks purse for the ₹'+net.toFixed(2)+' Cr difference';if(net<0&&B.purse<-net)return o.to+' lacks purse for the ₹'+(-net).toFixed(2)+' Cr difference';o.x=x;o.d=net;o.gives=gv;o.give=gv[0];return null}
- const c=prT(B,o.get);if(A.purse<c)return o.from+' lacks purse (₹'+c.toFixed(2)+' Cr needed)';if(A.sq.length>=L.max)return o.from+' squad is full';if(ovc(A.sq)+(pl(o.get).o==='O'?1:0)>OM)return'Overseas limit ('+OM+') exceeded';o.cash=c;return null}
+  if(econOn(g)&&net>0&&A.purse<net)return o.from+' lacks purse for the ₹'+net.toFixed(2)+' Cr difference';if(econOn(g)&&net<0&&B.purse<-net)return o.to+' lacks purse for the ₹'+(-net).toFixed(2)+' Cr difference';o.x=x;o.d=net;o.gives=gv;o.give=gv[0];return null}
+ const c=prT(B,o.get);if(econOn(g)&&A.purse<c)return o.from+' lacks purse (₹'+c.toFixed(2)+' Cr needed)';if(A.sq.length>=L.max)return o.from+' squad is full';if(ovc(A.sq)+(pl(o.get).o==='O'?1:0)>OM)return'Overseas limit ('+OM+') exceeded';o.cash=c;return null}
 function trExec(g,o){const e=trChk(g,o);if(e)return e;const A=g.teams[o.from],B=g.teams[o.to],mv=(S,D,i)=>{const p=prT(S,i);S.sq=S.sq.filter(x=>x!==i);S.rt=(S.rt||[]).filter(x=>x!==i);delete S.pr[i];D.sq.push(i);D.pr[i]=p};
- if(o.type==='swap'){const gv=trGv(o);gv.forEach(i=>mv(A,B,i));mv(B,A,o.get);A.purse=+(A.purse-o.d).toFixed(2);B.purse=+(B.purse+o.d).toFixed(2)}else{mv(B,A,o.get);A.purse=+(A.purse-o.cash).toFixed(2);B.purse=+(B.purse+o.cash).toFixed(2)}
+ if(o.type==='swap'){const gv=trGv(o);gv.forEach(i=>mv(A,B,i));mv(B,A,o.get);if(econOn(g)){A.purse=+(A.purse-o.d).toFixed(2);B.purse=+(B.purse+o.d).toFixed(2)}}else{mv(B,A,o.get);if(econOn(g)){A.purse=+(A.purse-o.cash).toFixed(2);B.purse=+(B.purse+o.cash).toFixed(2)}}
  try{g.tr.done=g.tr.done||[];g.tr.done.unshift(trD(o))}catch(e){}
  g.tr.o=g.tr.o.filter(x=>x!==o&&!trChk(g,{...x}));return null}
 const TNEED={WK:2,BAT:4,AR:3,BOWL:4};
@@ -1650,7 +1652,7 @@ function liveAuTeam(g,t){try{const T=g?.teams?.[t];if(!T)return;const ot=AT(g).f
 function auFixKick(g,t){try{const A=g?.au;if(!A||g.ph!=='au')return;if(A.po)delete A.po[t];const p=A.q?.[A.i];
  if(g.rt&&(g.rt?.tm===t||g.rt?.by===t)){const R=g.rt;g.rt=null;if(R.tm===t&&R.by&&g.teams?.[R.by]&&p!=null)sell(g,A,p,R.by,R.bid);else if(p!=null){A.res[p]='U';A.u.push(p)}nextP(g,A)}
  else if(A.by===t){A.by=null;A.bid=.25;A.t=Math.max(A.t||0,Math.min(8,g.tm||10))}}catch(e){console.error(e)}}
-function sell(g,A,p,tm,bid){const T=g.teams[tm];T.purse=+(T.purse-bid).toFixed(2);T.sq.push(p);T.pr[p]=bid;g.fd.unshift({n:pl(p).n,t:tm,b:bid});g.fd.length=Math.min(10,g.fd.length);A.res[p]='S';(A.top=A.top||[]).push({i:p,t:tm,b:bid});{const q=rpl(g,p);if(bid>(q.hp||0)){q.hp=bid;q.hpT=tm}}fx(g,'SOLD');g.sold={n:pl(p).n,t:tm,b:bid}}
+function sell(g,A,p,tm,bid){const T=g.teams[tm];if(econOn(g))T.purse=+(T.purse-bid).toFixed(2);T.sq.push(p);T.pr[p]=bid;g.fd.unshift({n:pl(p).n,t:tm,b:bid});g.fd.length=Math.min(10,g.fd.length);A.res[p]='S';(A.top=A.top||[]).push({i:p,t:tm,b:bid});{const q=rpl(g,p);if(bid>(q.hp||0)){q.hp=bid;q.hpT=tm}}fx(g,'SOLD');g.sold={n:pl(p).n,t:tm,b:bid}}
 function nextP(g,A){A.i++;A.bid=.25;A.by=null;A.po={};A.t=A.tu?Math.min(5,g.tm||5):(g.tm||10);g.rt=null;
  if(A.i>=A.q.length){A.u=(A.u||[]).filter(i=>i!=null);if(A.rd==1&&A.u.length){A.wait=1}else{fill(g);trInit(g,'post')}}}
 function auTick(g){const A=g.au,p=A.q[A.i];if(A.wait)return;
@@ -1662,7 +1664,7 @@ function auTick(g){const A=g.au,p=A.q[A.i];if(A.wait)return;
   const c=AT(g).filter(t=>!g.teams[t].h&&A.by!==t&&can(g,t,p,nb)&&nb<=price(p)*(.7+Math.random()*.6));
   if(c.length){A.bid=nb;A.by=rnd(c);A.t=Math.max(A.t,5);fx(g,'BID')}}
  if(A.t<=0){if(A.by){const pv=g.prev?g.prev[p]:(P[p]&&P[p]?.t),T=pv&&g.teams[pv];
-   if(T&&pv!==A.by&&(T.rtm??0)>0&&T.purse>=A.bid&&T.sq.length<LIM(g).max&&!(pl(p).o==='O'&&T.sq.filter(i=>pl(i).o==='O').length>=8)){g.rt={tm:pv,by:A.by,bid:A.bid,t:12};return}
+   if(T&&pv!==A.by&&(T.rtm??0)>0&&(!econOn(g)||T.purse>=A.bid)&&T.sq.length<LIM(g).max&&!(pl(p).o==='O'&&T.sq.filter(i=>pl(i).o==='O').length>=8)){g.rt={tm:pv,by:A.by,bid:A.bid,t:12};return}
    sell(g,A,p,A.by,A.bid)}else{A.u.push(p);g.fd.unshift({n:pl(p).n});g.fd.length=Math.min(10,g.fd.length);A.res[p]='U'}
   nextP(g,A)}}
 const LIM=g=>{const b={min:[15,20,15,15][g?.pool||0],max:[22,22,22,22][g?.pool||0]},n=g?.sqn;return n?{min:Math.min(b.min,n),max:n}:b};
@@ -1714,8 +1716,8 @@ function injReset(g){(g.arch||[]).forEach(a=>{const T=g.teams[a.t];if(T&&!Object
 const repPrice=i=>v(i)>=85?2:v(i)>=80?1:v(i)>=75?.5:.25;
 function repOK(g,t,out,i){const T=g.teams[t],q=P[i],o=P[out];if(!T||!q||!o||!T.sq.includes(out)||!(medOf(g,out)?.t>=3))return false;
  if(o.x?!(q.x&&q.t===o.t):!vOK(i))return false;if(Object.values(g.teams).some(z=>z.sq.some(j=>pl(j).n===q.n))||(g.arch||[]).some(a=>a.i===i))return false;
- if(o.o!=='O'&&q.o==='O'&&!o.x)return false;if(!o.x&&q.o==='O'&&T.sq.filter(j=>j!==out&&pl(j).o==='O').length>=8)return false;return T.purse>=repPrice(i)}
-function repDo(g,r){if(!repOK(g,r.t,r.out,r.in))return;const T=g.teams[r.t],c=repPrice(r.in),x=g.med[r.out];(g.arch=g.arch||[]).push({t:r.t,i:r.out,pr:(T.pr||{})[r.out]||0});T.sq=T.sq.filter(j=>j!==r.out);T.sq.push(r.in);T.purse=+(T.purse-c).toFixed(2);(T.pr=T.pr||{})[r.in]=c;delete g.med[r.out];(g.mlog=g.mlog||[]).unshift('S'+(g.season||2026)+' '+r.t+': '+pl(r.in).n+' replaced '+pl(r.out).n+' ('+x.n+') · ₹'+c.toFixed(2)+' Cr')}
+ if(o.o!=='O'&&q.o==='O'&&!o.x)return false;if(!o.x&&q.o==='O'&&T.sq.filter(j=>j!==out&&pl(j).o==='O').length>=8)return false;return !econOn(g)||T.purse>=repPrice(i)}
+function repDo(g,r){if(!repOK(g,r.t,r.out,r.in))return;const T=g.teams[r.t],c=repPrice(r.in),x=g.med[r.out];(g.arch=g.arch||[]).push({t:r.t,i:r.out,pr:(T.pr||{})[r.out]||0});T.sq=T.sq.filter(j=>j!==r.out);T.sq.push(r.in);if(econOn(g))T.purse=+(T.purse-c).toFixed(2);(T.pr=T.pr||{})[r.in]=c;delete g.med[r.out];(g.mlog=g.mlog||[]).unshift('S'+(g.season||2026)+' '+r.t+': '+pl(r.in).n+' replaced '+pl(r.out).n+' ('+x.n+') · ₹'+c.toFixed(2)+' Cr')}
 /* ===== v2.0+ INJURY UPDATE: Host-only bulk heal + once-per-season auto recovery (no manual 'Injury Update' button) ===== */
 const injCount=g=>Object.keys((g&&g.med)||{}).length;
 /* clears injury flag, tier (t), remaining match / niggle duration (left) and name for EVERY injured player; pending replacement requests for them are dropped */
@@ -1788,7 +1790,7 @@ function medAct(g,a){if(a.k==='injclear'){if(a.src)return;healAllInjuries(g);ret
  if(a.k==='INJURY_REPLACEMENT_REQUEST'){const T=g.teams[a.t];if(!T||(a.src&&T.h!==a.src)||!repOK(g,a.t,a.out,a.in))return;const r={id:Date.now()+'_'+a.t,t:a.t,out:a.out,in:a.in};if(!a.src)repDo(g,r);else g.mreq=[...(g.mreq||[]).filter(z=>z.out!==a.out),r];return}
  if(a.k==='rdec'&&!a.src){const r=(g.mreq||[]).find(z=>z.id===a.id);if(!r)return;g.mreq=g.mreq.filter(z=>z!==r);if(a.ok)repDo(g,r)}}
 function InjSet({g}){return HOST?<label className="block text-center text-sm font-bold my-1">🩺 Injuries: <select value={g.inj||'real'} onChange={e=>dispatch({k:'injset',v:e.target.value})} className="bg-slate-700 text-white rounded px-2 py-1"><option value="off">Off</option><option value="real">Realistic (Default)</option><option value="high">High</option></select></label>:<p className="text-center text-xs">🩺 Injuries: {{off:'Off',high:'High'}[g.inj]||'Realistic'}</p>}
-function MedSet({g}){return<><InjSet g={g}/>{HOST&&<label className="block text-center text-sm font-bold my-1">💰 Franchise Economy: <select className="bg-slate-700 text-white rounded px-1" value={g.eco==='off'?'off':'on'} onChange={e=>{g.eco=e.target.value;pub()}}><option value="on">On (Default)</option><option value="off">Off</option></select></label>}</>}
+function MedSet({g}){return<><InjSet g={g}/>{isMainHost()?<div className="text-center my-1"><button type="button" className="px-3 py-1 rounded font-bold text-sm text-white" style={{background:econOn(g)?'#047857':'#475569'}} onClick={()=>dispatch({k:'econtog',v:!econOn(g)})}>💰 Economy: {econOn(g)?'ON':'OFF'}</button></div>:<p className="text-center text-xs">💰 Economy: {econOn(g)?'ON':'OFF'}</p>}</>}
 function MedPanel({g,me}){const[out,setOut]=useState(null),[inn,setInn]=useState('');if(!g||!g.teams)return null;if(g.ph==='lobby')return<MedSet g={g}/>;
  const T=me&&g.teams[me],hurt=T?T.sq.filter(i=>medOf(g,i)):[],req=g.mreq||[],pool=out!=null&&T?P.map((q,i)=>i).filter(i=>repOK(g,me,out,i)).sort((a,b)=>v(b)-v(a)):[];
  if(!(HOST&&req.length)&&!hurt.length&&!(g.mup||[]).length&&!(g.mlog||[]).length)return null;
@@ -3366,6 +3368,8 @@ function App(){
       {isMainHost()&&G.ph==='au'&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);auRestart()}}>🔄 Restart Auction</Pb>}
       {isMainHost()&&<Pb c="bg-slate-600 text-white" onClick={()=>dispatch({k:'hcoff',v:!G.hcOff})}>{G.hcOff?'🔓 Turn On Host Controls':'🔒 Turn Off Host Controls'}</Pb>}
       {isMainHost()&&!hcLocked()&&<Pb c="bg-violet-700 text-white" onClick={()=>dispatch({k:'abtog',v:G.abilitiesEnabled===false})}>⚡ Special Abilities: {G.abilitiesEnabled===false?'🔴 OFF':'🟢 ON'}</Pb>}
+      {isMainHost()&&<Pb c={econOn(G)?'bg-emerald-700 text-white':'bg-slate-600 text-white'} disabled={!isMainHost()} onClick={()=>dispatch({k:'econtog',v:!econOn(G)})}>💰 Economy: {econOn(G)?'ON':'OFF'}</Pb>}
+      {!isMainHost()&&<div className="text-[10px] text-slate-300">💰 Economy: {econOn(G)?'ON':'OFF'} (Host only)</div>}
       <Pb onClick={()=>setRnmOpen(true)}>✏️ Edit Room Name</Pb></div>}
     <Pb style={{background:'#059669'}} onClick={()=>{if(G)setXo(true);else goPg('hub')}}>🏠 Go to Home</Pb>
     <div data-keep="1" className="flex items-center gap-2"><span className="text-xs font-bold shrink-0">🎨 Change Theme</span><select value={th} onChange={e=>setTh(e.target.value)} className="bg-slate-700 rounded-lg py-1.5 text-xs font-bold min-w-0 flex-1 truncate"><option value="aaa">🏆 AAA Official Console Cricket</option><option value="ipl">📺 Official IPL TV Broadcast</option><option value="neon">⚡ Neon Esports Stadium</option><option value="vip">👑 VIP Obsidian & Gold</option><option value="ice">❄️ Ice Blue & Platinum</option><option value="day">☀️ Daylight Cricket Pro</option><option value="espn">🤍 ESPNcricinfo / Apple Sports Clean</option><option value="sonyliv">📺 Sony LIV / JioCinema Match Center</option><option value="fut">🎮 EA Sports FC Ultimate Team HUD</option></select></div>
@@ -3489,7 +3493,7 @@ const SavedUI = !G && sv.length > 0 && (
  else if(G.ph==='ret'){const T0=ME&&G.teams[ME],ros=T0?P.map((_,i)=>i).filter(i=>P[i]?.t===ME):[],ov2=rs.filter(i=>P[i]?.o==='O').length,C=RS(G),cost=rs.reduce((s,_,k)=>s+C[k],0),RMX=Math.min(6,G.rl!=null?+G.rl:3);
  body=<div className="p-4 max-w-xl mx-auto space-y-3"><h2 className="text-xl font-bold">Pre-Auction Retention</h2>{HOST&&<RetSlabEditor g={G}/>}
  {T0?<><div className="text-sm text-slate-300">Retain up to {RMX} (max 2 overseas): {C.slice(0,RMX).map((c,k)=>'R'+(k+1)+' ₹'+c+' Cr').join(', ')}. Purse after: ₹{(T0.purse-cost).toFixed(2)} Cr · RTM cards: {(G.rtmx!=null?+G.rtmx:3-rs.length)}</div>
- <div className="grid grid-cols-2 gap-2">{ros.map(i=>{const on=rs.includes(i);return<div key={i} className="flex flex-col gap-1"><button disabled={T0.ok||(!on&&(rs.length>=RMX||T0.purse-cost-(C[rs.length]||0)<0||(P[i]?.o==='O'&&ov2>=2)))} onClick={()=>setRs(s=>on?s.filter(x=>x!==i):[...s,i])} className={`border rounded p-2 text-left text-sm disabled:opacity-40 ${on?'bg-emerald-700':''}`}>{P[i]?.n}{P[i]?.o==='O'?' ✈️':''}<div className="text-xs">{P[i]?.b}/{P[i]?.w}{on&&' · ₹'+C[rs.indexOf(i)]+' Cr'}</div></button><EditBtn i={i}/></div>})}</div>
+ <div className="grid grid-cols-2 gap-2">{ros.map(i=>{const on=rs.includes(i);return<div key={i} className="flex flex-col gap-1"><button disabled={T0.ok||(!on&&(rs.length>=RMX||(econOn(G)&&T0.purse-cost-(C[rs.length]||0)<0)||(P[i]?.o==='O'&&ov2>=2)))} onClick={()=>setRs(s=>on?s.filter(x=>x!==i):[...s,i])} className={`border rounded p-2 text-left text-sm disabled:opacity-40 ${on?'bg-emerald-700':''}`}>{P[i]?.n}{P[i]?.o==='O'?' ✈️':''}<div className="text-xs">{P[i]?.b}/{P[i]?.w}{on&&' · ₹'+C[rs.indexOf(i)]+' Cr'}</div></button><EditBtn i={i}/></div>})}</div>
  <Btn c="bg-emerald-600" disabled={T0.ok} onClick={()=>dispatch({k:'retain',t:ME,ids:rs})}>{T0.ok?'Confirmed':'Confirm retentions'}</Btn></>:<p>Pick a franchise in the lobby first.</p>}
  <div className="text-xs text-slate-400">{AT(G).map(t=>t+(G.teams[t].ok?' ✓':G.teams[t].h?' …':' (auto)')).join(' · ')}</div>
  {HOST&&<PoolSizeControl g={G}/>}{!HOST&&G.pc!=null&&<PoolSizeControl g={G}/>}
@@ -3504,11 +3508,11 @@ const SavedUI = !G && sv.length > 0 && (
  else if(G.ph==='au'){const A=G?.au||{q:[],i:0,bid:.25,by:null,t:0,po:{},u:[],ps:0,tu:0,res:{}},p=A?.q?.[A?.i],P0=pl(p),me=ME&&G.teams[ME],nb=A.by?A.bid:A.bid,ok=(inc)=>!(inc===.1&&A.bid>=10)&&me&&!G.rt&&!A.po[ME]&&A.by!==ME&&can(G,ME,p,+(A.bid+((A.by||inc>0)?inc:0)).toFixed(2));
   body=<div className="p-4 pb-32 w-full max-w-xl max-w-full mx-auto text-center space-y-3 break-words overflow-x-hidden box-border"><div className="flex gap-1.5 overflow-x-auto text-xs text-left pb-1">{AT(G).map(t=><div key={t} className="shrink-0 flex items-center gap-1 rounded-full bg-slate-800 pl-1 pr-2 py-0.5" style={{borderColor:TC[t]}}><TeamLogo teamId={t} size={22}/><b>{TDn(t)}</b><span className="text-amber-300">₹{G.teams[t].purse.toFixed(1)}</span></div>)}</div><div className="text-slate-400">{A.rd==2?'Unsold round':'Set '+(A.sets.findIndex(s=>s.includes(p))+1)} · Player {A.i+1} / {A.q.length}</div>
   <div className="rounded-2xl p-3" style={{background:`linear-gradient(135deg,${TC[P0.t]||'#475569'}88,transparent)`,border:'2px solid var(--acc)',boxShadow:`0 0 28px ${TC[P0.t]||'#475569'}99`}}><h2 className="text-3xl sm:text-5xl font-bold break-words whitespace-normal overflow-hidden cursor-pointer" title="Tap for career stats" onClick={()=>{window.__openPm&&window.__openPm(p)}}>{P0.n}</h2></div><div><PrevBadge g={G} i={p}/></div><div>{P0.o==='O'?'Overseas':'Indian'} · Batting {P0.b} · Bowling {P0.w} <RoleSP i={p}/> <EditBtn i={p} label/></div><AbBadges i={p}/>
-  {A.bid>=28&&<div role="alert" className="rounded-xl p-3 border-4 border-yellow-300 bg-red-700 text-white font-bold text-sm">⚠️ RISKY BID WARNING (₹28.00 Cr+): High purse impact! Ensure enough budget remains for remaining squad slots.</div>}
+  {econOn(G)&&A.bid>=28&&<div role="alert" className="rounded-xl p-3 border-4 border-yellow-300 bg-red-700 text-white font-bold text-sm">⚠️ RISKY BID WARNING (₹28.00 Cr+): High purse impact! Ensure enough budget remains for remaining squad slots.</div>}
   <div className="perf-glow"><div key={A.bid+''+A.by} className="rounded-2xl p-5 shadow-[0_0_30px_#f5c40088] metal pulse perf-iso"><div className="text-sm text-slate-400">Current bid</div><div className="text-4xl font-bold text-amber-300">₹{A.bid.toFixed(2)} Cr</div><div className="flex items-center justify-center gap-2">{A.by&&<TeamLogo teamId={A.by} size={44}/>}<span>{A.by?'Held by '+A.by:'No bids yet'}</span></div><div className="text-3xl mt-2">{A.t}s</div></div></div>
   {G.rt&&<div className="rounded-xl p-3 bg-amber-500 text-black font-bold">RTM: <span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={G.rt?.tm} size={22}/>{G.rt?.tm}</span> may match ₹{G.rt?.bid.toFixed(2)} Cr ({G.rt?.t}s){ME===G.rt?.tm&&!G.rt?.ok&&!G.rt?.no&&<span className="flex flex-wrap items-center justify-center gap-1.5 mt-2"><Btn c="bg-emerald-700 text-white flex-1 min-w-[28%] text-center text-xs px-1" onClick={()=>dispatch({k:'rtm',t:ME,y:1})}>Use RTM</Btn><Btn c="bg-slate-800 text-white flex-1 min-w-[28%] text-center text-xs px-1" onClick={()=>dispatch({k:'rtm',t:ME,y:0})}>Decline</Btn></span>}</div>}{ME&&<div className="w-full space-y-1.5">{!A.by&&<Btn c="bg-sky-600 w-full text-center text-xs px-1" disabled={!ok(0)} onClick={()=>dispatch({k:'bid',t:ME,inc:0})}>Bid Base ₹25 Lakh (₹0.25 Cr)</Btn>}<div className="flex flex-wrap items-center justify-center gap-1.5 w-full"><Btn c={(A.bid>=10?"bg-slate-600 opacity-50":"bg-emerald-600")+" flex-1 min-w-[28%] text-center text-xs px-1"} disabled={!ok(.1)} onClick={()=>dispatch({k:'bid',t:ME,inc:.1})}>+₹10 Lakh<div className="text-[10px] opacity-80">+₹0.10 Cr</div></Btn><Btn c="bg-emerald-700 flex-1 min-w-[28%] text-center text-xs px-1" disabled={!ok(.25)} onClick={()=>dispatch({k:'bid',t:ME,inc:.25})}>+₹25 Lakh<div className="text-[10px] opacity-80">+₹0.25 Cr</div></Btn><Btn c="bg-emerald-800 flex-1 min-w-[28%] text-center text-xs px-1" disabled={!ok(.5)} onClick={()=>dispatch({k:'bid',t:ME,inc:.5})}>+₹50 Lakh<div className="text-[10px] opacity-80">+₹0.50 Cr</div></Btn></div><Btn c="bg-slate-700 w-full text-center text-xs px-1" onClick={()=>dispatch({k:'pass',t:ME})}>Pass / Out</Btn></div>}
 {me&&(()=>{const sl=[['WICKETKEEPERS (WK)','WK','#f59e0b'],['BATTERS (BAT)','BAT','#3b82f6'],['ALL-ROUNDERS (AR)','AR','#10b981'],['BOWLERS (BWL)','BOWL','#ef4444']],ov=me.sq.filter(i=>pl(i).o==='O').length;return<div className="rounded-xl bg-slate-900 p-2 text-left"><div className="text-sm font-bold text-amber-300">My Squad · <span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={ME} size={20}/>{ME}</span> · Purse ₹{me.purse.toFixed(2)} Cr · Players {me.sq.length}/{LIM(G).max} · Overseas {ov}/7</div><div className="grid grid-cols-2 gap-2 mt-1">{sl.map(([h,r,c])=>{const L=me.sq.filter(i=>rl(i)===r);return<div key={r} className="rounded p-1" style={{border:'1px solid '+c}}><div className="text-xs font-bold" style={{color:c}}>{h} · {L.length}</div>{L.map(i=><div key={i} className="text-white text-xs">{pl(i).n}{capSpans(i)}{pl(i).o==='O'?' ✈️':''}{me.pr[i]!=null?' · ₹'+me.pr[i].toFixed(2)+' Cr':''}<EditBtn i={i}/></div>)}</div>})}</div></div>})()}
-  {me&&<div className="text-sm text-slate-400">{ME}: ₹{me.purse.toFixed(2)} Cr · Squad: {me.sq.length}/{LIM(G).max} (Min {LIM(G).min}) · Overseas: {me.sq.filter(i=>pl(i).o==='O').length}/7{(me.rtm??0)>0&&<> · RTM {me.rtm}</>}<div className="text-amber-300 font-bold">⚠️ Max Safe Bid: ₹{Math.max(0,me.purse-Math.max(0,LIM(G).min-1-me.sq.length)*.25).toFixed(2)} Cr</div></div>}
+  {me&&<div className="text-sm text-slate-400">{ME}: ₹{me.purse.toFixed(2)} Cr · Squad: {me.sq.length}/{LIM(G).max} (Min {LIM(G).min}) · Overseas: {me.sq.filter(i=>pl(i).o==='O').length}/7{(me.rtm??0)>0&&<> · RTM {me.rtm}</>}<div className="text-amber-300 font-bold">{econOn(G)?<>⚠️ Max Safe Bid: ₹{Math.max(0,me.purse-Math.max(0,LIM(G).min-1-me.sq.length)*.25).toFixed(2)} Cr</>:<>💰 Economy OFF: no purse limit on bids</>}</div></div>}
   <Top10 g={G}/>
   {HX()&&<div className="flex flex-wrap gap-2 justify-center">{(()=>{const tl=Math.max(0,+((G.rt?G.rt.t:A.t))||0),cap=tl>=30||hcLocked()||!!A.wait;return<><Btn c="bg-sky-700 text-white" disabled={cap} onClick={()=>dispatch({k:'tmadd',add:5})}>⏱ +5s</Btn><Btn c="bg-sky-700 text-white" disabled={cap} onClick={()=>dispatch({k:'tmadd',add:10})}>⏱ +10s</Btn><Btn c="bg-sky-800 text-white" disabled={cap} onClick={()=>dispatch({k:'tmadd',set:1})}>⏱ Set 30s</Btn></>})()}<Btn onClick={()=>dispatch({k:'turbo'})}>Turbo 5s: {A.tu?'on':'off'}</Btn><SkipBtns/>{auHE()&&<Btn c="bg-red-800 text-white" onClick={()=>{if(p!=null&&confirm('Remove '+pl(p).n+' from the auction pool?'))dispatch({k:'aurm',i:p})}}>🗑️ Remove Player</Btn>}{isMainHost()&&<Btn c="bg-red-700 text-white" onClick={auRestart}>🔄 Restart Auction</Btn>}</div>}
   <div className="fixed bottom-7 left-0 right-0 flex gap-2 overflow-x-auto text-xs text-left p-2 z-30 border-t-2" style={{background:'var(--bg1)',borderColor:'var(--acc)'}}><b className="hd text-amber-300 shrink-0">LAST 10</b>{(G.fd||[]).map((f,i)=>(!f||typeof f!=='object')?null:<div key={i} className="shrink-0 rounded bg-slate-800 px-2 py-1">{f.n}<br/>{f.t?<span className="inline-flex items-center gap-1"><TeamLogo teamId={f.t} size={16}/>{f.t+' ₹'+f.b.toFixed(2)+' Cr'}</span>:'UNSOLD'}</div>)}</div></div>}
@@ -4447,7 +4451,7 @@ const CR=[['head','👔 Head Coach',4,10,'Cohesion and win momentum','Ricky Pont
 ['bowl','🎳 Bowling Coach',1,7,'Death bowling and spin','Lasith Malinga,Dale Steyn,Morne Morkel,Shane Bond,Muttiah Muralitharan,Bharat Arun,Dwayne Bravo,Brett Lee,Allan Donald,James Anderson,Mitchell Johnson,Zaheer Khan,Lakshmipathy Balaji,Munaf Patel'],
 ['bat','🏏 Batting Coach',1,7,'Timing and powerplay scoring','Michael Hussey,Matthew Hayden,Kieron Pollard,Vikram Rathour,Abhishek Nayar,Jonathan Trott,Kevin Pietersen,Herschelle Gibbs,Brad Hodge,Wasim Jaffer,Amol Muzumdar,Sanjay Bangar,Lance Klusener,Ross Taylor'],
 ['field','🧤 Fielding Coach',1,7,'Fewer drops, more run-outs','Jonty Rhodes,T Dilip,Ryan ten Doeschate,Paul Collingwood,Mohammad Kaif,Munish Bali,Subhadeep Ghosh,James Foster,Steve Rixon,Richard Halsall,Julien Fountain,Dishant Yagnik,Biju George,Ajmal Shahzad']];
-const frOn=g=>!!(g&&g.teams&&g.eco!=='off'&&!g.qm&&g.ph!=='lobby');
+const frOn=g=>!!(g&&g.teams&&econOn(g)&&g.eco!=='off'&&!g.qm&&g.ph!=='lobby');
 const frCl=(x,a,b)=>Math.max(a,Math.min(b,x)),frCr=x=>'₹'+x.toFixed(2)+' Cr';
 const frGet=(g,t)=>{const F=g.fr||(g.fr={});return F[t]||(F[t]={tr:10,perf:0,fan:0,streak:0,deals:{}})};
 const frRead=(g,t)=>(g.fr&&g.fr[t])||{tr:10,perf:0,fan:0,streak:0,deals:{}};
@@ -4934,6 +4938,22 @@ apply=function(g,a){
  if(a&&a.k==='abtog'){if(g.hcOff&&auActorMain(g,a))return;if(!auAuth(g,a,false))return;g.abilitiesEnabled=!!a.v;return}
  const rb=!!a&&(a.k==='back'||a.k==='apvret'),kf=rb?g.abilitiesEnabled:undefined,out=abT(g,a);
  if(rb){if(kf===undefined)delete g.abilitiesEnabled;else g.abilitiesEnabled=kf}
+ return out};
+/* ===== Economy System ON/OFF (v2.0+): g.economyEnabled, default FALSE, main-Host-only toggle =====
+   Remote requests (a.src), Co-Host, Vice-Host and players are rejected here AND in roomDispatch (HOSTPOWER). economyEnabled is a top-level room key,
+   so mxBroadcastG ships it as a PeerJS delta; incoming snapshots/deltas/cloud loads simply carry the Host's boolean. */
+HOSTPOWER.add('econtog');
+function econPersist(g){try{if(!g||!HOST)return;try{srBump(g)}catch(e){}
+ setTimeout(()=>{try{if(window.SM)SM.force()}catch(e){console.warn('[SaveManager]',e)}try{bc()}catch(e){}try{srCheckpointSoon()}catch(e){}},0)}catch(e){}}
+const ecoT=apply;
+apply=function(g,a){
+ if(a&&a.k==='econtog'){
+  if(a.src)return;
+  if(!HOST||!isMainHost(g))return;
+  g.economyEnabled=(a.v===undefined)?!econOn(g):!!a.v;
+  econPersist(g);return}
+ const rb=!!a&&(a.k==='back'||a.k==='apvret'),ke=rb?econOn(g):undefined,out=ecoT(g,a);
+ if(rb)g.economyEnabled=ke;
  return out};
 /* secret-code system removed: drop stale data from rooms saved by older builds */
 const scxRup=mxApplyRup;mxApplyRup=function(g){if(g&&(g.sck||g.coht||g.cohd)){delete g.sck;delete g.coht;delete g.cohd}scxRup(g)};
