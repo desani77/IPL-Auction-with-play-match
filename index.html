@@ -2956,7 +2956,7 @@ const MATCH_ACTIONS = new Set([
   'qser', 'qnext', 'qsim', 'qabort', 'qnb', 'qdec', 'qfo'
 ]);
 
-const dispatch = (a) => {
+const roomDispatch = (a) => {
   if (!a?.src && GATEK.includes(a?.k) && ME && (G?.teams?.[ME]?.isPaused || G?.teams?.[ME]?.isSpectator)) return;
 
   // Non-host players can NEVER execute Host-only admin powers
@@ -5443,12 +5443,12 @@ function srBidOne(a){const g=G,A=g&&g.au;let ok=false,why='';
  srBidReply(a,ok,why)}
 function srBidDrain(){try{let n=0;while(SRX.q.length&&n++<100)srBidOne(SRX.q.shift())}finally{SRX.busy=0;if(SRX.q.length){SRX.busy=1;Promise.resolve().then(srBidDrain)}}}
 function srBidEnq(a){SRX.q.push(a);if(!SRX.busy){SRX.busy=1;Promise.resolve().then(srBidDrain)}}
-const srDispatch=dispatch;
-dispatch=function(a){
+const srDispatch=roomDispatch;
+function dispatch(a){
  try{if(a&&a.k==='bid'){const A=G&&G.au;
   if(HOST){srBidEnq({...a,lot:a.lot!=null?a.lot:srLot(G),seen:a.seen!=null?a.seen:(A?A.bid:undefined)});return}
   if(A&&a.lot==null)a={...a,lot:srLot(G),seen:A.bid,qid:++SRX.qid}}}catch(e){}
- return srDispatch(a)};
+ return srDispatch(a)}
 /* every Host mutation bumps stateRev (never lower, even after Go Back / Restart) and checkpoints on sale / pause / phase change */
 const srApplyBase=apply;
 apply=function(g,a){
