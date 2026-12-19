@@ -1535,21 +1535,26 @@ function injAfter(g,m){try{if(!m||m.qx||m.injd)return;m.injd=1;const mode=g.inj|
 const rupBase=mxApplyRup;mxApplyRup=function(g){rupBase(g);Object.entries((g&&g.med)||{}).forEach(([i,x])=>{if(x.t===1&&P[i]){P[i].b=Math.max(0,P[i].b-4);P[i].w=Math.max(0,P[i].w-4)}})};
 const capBase=capSpans;capSpans=function(i){const x=typeof G!=='undefined'&&medOf(G,i);return x?<>{capBase(i)}<span className="ml-1 px-1 rounded bg-slate-700 text-white text-[10px]">{medTag(x)}</span></>:capBase(i)};
 function injReset(g){(g.arch||[]).forEach(a=>{const T=g.teams[a.t];if(T&&!Object.values(g.teams).some(z=>z.sq.includes(a.i))){T.sq.push(a.i);(T.pr=T.pr||{})[a.i]=a.pr}});g.arch=[];g.med={};g.run={};g.mreq=[];g.mup=[];mxApplyRup(g)}
-/* ===== v2.0 Injury Update: Host-only "Heal All Injured" + once-per-season auto recovery (g.lastInjuryResetSeason) ===== */
-function injSync(g){if(typeof HOST==='undefined'||!HOST)return;try{srBump(g)}catch(e){}
- setTimeout(()=>{try{if(!HOST||!G)return;srStamp(G);mxBroadcastG();SM.force();srCheckpointSoon();fcCloudSoon()}catch(e){console.warn('[injury sync]',e)}},0)}
-function injHealAll(g){const ids=Object.keys(g.med||{});if(!ids.length)return 0;
- const names=ids.map(i=>pl(+i).n);g.med={};g.mreq=[];
- g.mup=['Host healed all '+ids.length+' injured player'+(ids.length>1?'s':'')+': '+names.join(', ')];
- try{mxApplyRup(g)}catch(e){}injSync(g);return ids.length}
-function injNewSeason(g){const sid=String(g.season||2026);if(g.lastInjuryResetSeason===sid)return;
- injReset(g);g.med={};g.run={};g.mreq=[];g.mup=[];g.lastInjuryResetSeason=sid;injSync(g)}
 const repPrice=i=>v(i)>=85?2:v(i)>=80?1:v(i)>=75?.5:.25;
 function repOK(g,t,out,i){const T=g.teams[t],q=P[i],o=P[out];if(!T||!q||!o||!T.sq.includes(out)||!(medOf(g,out)?.t>=3))return false;
  if(o.x?!(q.x&&q.t===o.t):!vOK(i))return false;if(Object.values(g.teams).some(z=>z.sq.some(j=>pl(j).n===q.n))||(g.arch||[]).some(a=>a.i===i))return false;
  if(o.o!=='O'&&q.o==='O'&&!o.x)return false;if(!o.x&&q.o==='O'&&T.sq.filter(j=>j!==out&&pl(j).o==='O').length>=8)return false;return T.purse>=repPrice(i)}
 function repDo(g,r){if(!repOK(g,r.t,r.out,r.in))return;const T=g.teams[r.t],c=repPrice(r.in),x=g.med[r.out];(g.arch=g.arch||[]).push({t:r.t,i:r.out,pr:(T.pr||{})[r.out]||0});T.sq=T.sq.filter(j=>j!==r.out);T.sq.push(r.in);T.purse=+(T.purse-c).toFixed(2);(T.pr=T.pr||{})[r.in]=c;delete g.med[r.out];(g.mlog=g.mlog||[]).unshift('S'+(g.season||2026)+' '+r.t+': '+pl(r.in).n+' replaced '+pl(r.out).n+' ('+x.n+') · ₹'+c.toFixed(2)+' Cr')}
-function medAct(g,a){if(a.k==='healall'){if(a.src||(typeof HOST!=='undefined'&&!HOST))return;injHealAll(g);return}if(a.k==='injset'){if(!a.src&&['off','real','high'].includes(a.v))g.inj=a.v;return}
+/* ===== v2.0+ INJURY UPDATE: Host-only bulk heal + once-per-season auto recovery (no manual 'Injury Update' button) ===== */
+const injCount=g=>Object.keys((g&&g.med)||{}).length;
+/* clears injury flag, tier (t), remaining match / niggle duration (left) and name for EVERY injured player; pending replacement requests for them are dropped */
+function injWipeAll(g){const M=g.med||{};Object.keys(M).forEach(i=>{const x=M[i];if(x&&typeof x==='object'){x.t=0;x.left=0;x.n=''}delete M[i]});g.med={};g.mreq=[];g.mup=[]}
+function injBump(g){g.stateRev=Math.max((g.stateRev||0)+1,g.rev||0);g.updatedAt=Date.now()}
+function healAllInjuries(g){if(!g||!g.teams)return 0;const n=injCount(g);if(!n)return 0;injWipeAll(g);try{mxApplyRup(g)}catch(e){console.error('[healAll rup]',e)}
+ g.mup=['🩺 Host cleared all injuries: '+n+' player'+(n>1?'s':'')+' back to 100% fit ✅'];(g.mlog=g.mlog||[]).unshift('S'+(g.season||2026)+' Host healed all injured players ('+n+')');injBump(g);return n}
+/* New-season auto recovery. Runs exactly once per season rollover: guarded by g.seasonId / g.lastInjuryResetSeason (idempotent on re-entry, Go Back replay or duplicate delta). */
+function injSeasonReset(g,ns){if(!g)return false;ns=ns||((g.season||2026)+1);if(g.lastInjuryResetSeason===ns||g.seasonId===ns)return false;
+ injWipeAll(g);injReset(g);g.lastInjuryResetSeason=ns;g.seasonId=ns;injBump(g);return true}
+/* Host-only UI action: strictly main Host device; others are rejected here, in roomDispatch and again in apply() */
+function hostHealAll(){try{if(!HOST||!G||!isMainHost())return;const n=injCount(G);if(!n)return;if(!confirm('Heal all '+n+' injured player'+(n>1?'s':'')+'? Every injury and niggle will be cleared immediately for all teams.'))return;
+ dispatch({k:'injclear'});try{injBump(G)}catch(e){}try{SM.saveRoom(G,ME,'host')}catch(e){}try{mxBroadcastG()}catch(e){}try{srCloudLater()}catch(e){}try{rr()}catch(e){}}catch(e){console.error('[hostHealAll]',e)}}
+function medAct(g,a){if(a.k==='injclear'){if(a.src)return;healAllInjuries(g);return}
+ if(a.k==='injset'){if(!a.src&&['off','real','high'].includes(a.v))g.inj=a.v;return}
  if(a.k==='INJURY_REPLACEMENT_REQUEST'){const T=g.teams[a.t];if(!T||(a.src&&T.h!==a.src)||!repOK(g,a.t,a.out,a.in))return;const r={id:Date.now()+'_'+a.t,t:a.t,out:a.out,in:a.in};if(!a.src)repDo(g,r);else g.mreq=[...(g.mreq||[]).filter(z=>z.out!==a.out),r];return}
  if(a.k==='rdec'&&!a.src){const r=(g.mreq||[]).find(z=>z.id===a.id);if(!r)return;g.mreq=g.mreq.filter(z=>z!==r);if(a.ok)repDo(g,r)}}
 function InjSet({g}){return HOST?<label className="block text-center text-sm font-bold my-1">🩺 Injuries: <select value={g.inj||'real'} onChange={e=>dispatch({k:'injset',v:e.target.value})} className="bg-slate-700 text-white rounded px-2 py-1"><option value="off">Off</option><option value="real">Realistic (Default)</option><option value="high">High</option></select></label>:<p className="text-center text-xs">🩺 Injuries: {{off:'Off',high:'High'}[g.inj]||'Realistic'}</p>}
@@ -1568,46 +1573,11 @@ function MedPanel({g,me}){const[out,setOut]=useState(null),[inn,setInn]=useState
 let CBASE=null;
 const clamp99=x=>Math.max(1,Math.min(99,Math.round(+x)||1));
 const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=BASE_PLAYERS_MASTER.map(q=>q.captaincy);CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=Math.min(MAX_RATING,c)});redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=Math.min(MAX_RATING,c)})};
-/* ===== v2.0 CAPTAINCY_RATINGS + season-end captaincy update (captains only; stored in g.rcap, saved/synced with the room) ===== */
-const CAPTAINCY_RATINGS={"Rishabh Pant":89,"Virat Kohli":88,"Shubman Gill":91,"Cameron Green":84,"Shreyas Iyer":92,"Jasprit Bumrah":89,"Hardik Pandya":90,"Heinrich Klaasen":88,"KL Rahul":90,"Suryakumar Yadav":90,"Rashid Khan":88,"Jos Buttler":88,"Yuzvendra Chahal":70,"Sanju Samson":89,"Ruturaj Gaikwad":89,"Nicholas Pooran":88,"Kagiso Rabada":73,"Pat Cummins":89,"Matheesha Pathirana":50,"Arshdeep Singh":60,"Rohit Sharma":92,"Axar Patel":88,"Abhishek Sharma":86,"Ishan Kishan":88,"Kuldeep Yadav":79,"Josh Hazlewood":73,"Sunil Narine":80,"Ravindra Jadeja":84,"Varun Chakaravarthy":67,"Mohammed Siraj":79,"Jofra Archer":78,"Travis Head":84,"Mitchell Starc":80,"Rinku Singh":86,"Yashasvi Jaiswal":87,"Liam Livingstone":84,"Bhuvneshwar Kumar":84,"Phil Salt":83,"Tristan Stubbs":85,"Ben Stokes":88,"Mohammed Shami":78,"Noor Ahmad":68,"Shivam Dube":79,"Sai Sudharsan":80,"Rajat Patidar":92,"Marcus Stoinis":83,"Riyan Parag":86,"Dhruv Jurel":85,"Jitesh Sharma":85,"T Natarajan":71,"Shimron Hetmyer":82,"Prasidh Krishna":54,"Venkatesh Iyer":79,"Mustafizur Rahman":69,"Josh Inglis":84,"Ravi Bishnoi":68,"Jason Holder":84,"MS Dhoni":90,"Mayank Yadav":58,"Mitchell Marsh":89,"Mukesh Kumar":59,"Marco Jansen":71,"Aiden Markram":88,"Harshal Patel":82,"Krunal Pandya":84,"Shardul Thakur":71,"Tushar Deshpande":56,"Vaibhav Sooryavanshi":82,"Kartik Sharma":78,"Prashant Veer":68,"Auqib Dar":52,"Nitish Kumar Reddy":80,"Tilak Varma":86,"Khaleel Ahmed":60,"Sandeep Sharma":63,"Harshit Rana":62,"Ramandeep Singh":78,"Abishek Porel":79,"Prabhsimran Singh":80,"Ashutosh Sharma":79,"Nehal Wadhera":76,"Nitish Rana":82,"Yash Dayal":68,"Mohsin Khan":56,"Avesh Khan":53,"Washington Sundar":70,"Rahul Tewatia":78,"Shahrukh Khan":79,"Shashank Singh":83,"Ayush Badoni":82,"Priyansh Arya":76,"Angkrish Raghuvanshi":78,"Devdutt Padikkal":79,"Tim David":79,"Dewald Brevis":80,"Glenn Phillips":81,"Jacob Bethell":83,"David Miller":84,"Faf du Plessis":86,"Jake Fraser-McGurk":76,"Ajinkya Rahane":87,"Manish Pandey":86,"Karun Nair":84,"Rovman Powell":85,"Sherfane Rutherford":79,"Sam Curran":86,"Donovan Ferreira":82,"Romario Shepherd":79,"Jamie Overton":77,"Azmatullah Omarzai":78,"Mitchell Owen":69,"Anshul Kamboj":58,"Gurjapneet Singh":47,"Nathan Ellis":51,"Lockie Ferguson":58,"Xavier Bartlett":47,"Gerald Coetzee":60,"Nandre Burger":47,"Kwena Maphaka":39,"Nuwan Thushara":45,"Dushmantha Chameera":61,"Brydon Carse":59,"Eshan Malinga":58,"Rasikh Salam":61,"Vaibhav Arora":49,"Umran Malik":49,"Vyshak Vijaykumar":48,"Yash Thakur":51,"Ishant Sharma":65,"Jaydev Unadkat":80,"Akash Deep":70,"Akash Madhwal":51,"Akash Singh":42,"Mukesh Choudhary":41,"Suyash Sharma":50,"Sai Kishore":50,"Harpreet Brar":56,"Mayank Markande":49,"Shreyas Gopal":50,"Zeeshan Ansari":48,"Harsh Dubey":50,"Anukul Roy":75,"Ajay Mandal":41,"Vipraj Nigam":62,"Madhav Tiwari":50,"Kumar Kushagra":78,"Anuj Rawat":72,"Vishnu Vinod":59,"Urvil Patel":68,"Ayush Mhatre":82,"Aniket Verma":78,"Sameer Rizvi":73,"Abhinandan Singh":51,"Arjun Tendulkar":48,"Cooper Connolly":61};
-const CAPTAINCY_ALIASES={"Vaibhav Suryavanshi":"Vaibhav Sooryavanshi","Thangarasu Natarajan":"T Natarajan","T. Natarajan":"T Natarajan","Varun Chakravarthy":"Varun Chakaravarthy","Mohammad Siraj":"Mohammed Siraj","Mohammad Shami":"Mohammed Shami","Philip Salt":"Phil Salt","Mahendra Singh Dhoni":"MS Dhoni","M S Dhoni":"MS Dhoni","K L Rahul":"KL Rahul","Lokesh Rahul":"KL Rahul","Shreyas Aiyer":"Shreyas Iyer","Venkatesh Aiyer":"Venkatesh Iyer","Faf Du Plessis":"Faf du Plessis","Kuldeep":"Kuldeep Yadav","Fraser McGurk":"Jake Fraser-McGurk"};
-const capNorm=s=>String(s==null?'':s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.'’`]/g,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();
-let CAP_IDX=null,CAP_ALT=null;const CAP_WARNED=new Set();
-function lookupCaptaincyBase(name){
- if(!CAP_IDX){CAP_IDX=new Map(Object.entries(CAPTAINCY_RATINGS).map(([k,v])=>[capNorm(k),v]));CAP_ALT=new Map(Object.entries(CAPTAINCY_ALIASES).map(([k,v])=>[capNorm(k),capNorm(v)]))}
- const n=capNorm(name);let v=CAP_IDX.get(n);if(v==null&&CAP_ALT.has(n))v=CAP_IDX.get(CAP_ALT.get(n));
- if(v==null&&!CAP_WARNED.has(n)){CAP_WARNED.add(n);console.warn('[captaincy] no CAPTAINCY_RATINGS entry (or alias) for "'+name+'"')}
- return v}
-function updateCaptaincyRatings(players,standingsByTeam,seasonId,{clampMin=0,clampMax=99}={}){
- if(seasonId==null||seasonId===''){console.warn('[captaincy] seasonId missing; no ratings changed');return players}
- const finishBonus={1:3,2:2,3:1,4:1},clamp=v=>Math.max(clampMin,Math.min(clampMax,v)),sid=String(seasonId);
- return players.map(p=>{
-  if(!p||!p.isCaptain)return p;                                  /* non-captains are never touched */
-  if(p.lastCaptaincySeasonApplied===sid)return p;                /* same season can never apply twice / compound */
-  const pos=Number(standingsByTeam&&standingsByTeam[p.teamId]);
-  if(!Number.isFinite(pos)||pos<1){console.warn('[captaincy] no standing for team "'+p.teamId+'" ('+p.name+'); skipped');return p}
-  const base=p.captaincyRating??lookupCaptaincyBase(p.name)??50;
-  const delta=finishBonus[pos]??-1;                              /* 5th+ : -1 */
-  return{...p,captaincyRating:clamp(base+delta),lastCaptaincySeasonApplied:sid}})}
-/* season-end adapter: once per room+season (g.lastCaptaincySeasonApplied); writes g.rcap (applied by mxApplyRup), bumps stateRev, then deferred PeerJS delta + SaveManager + debounced Supabase */
-function capSeasonEnd(g){
- if(!g||!g.tb||g.enableRatingChanges===false)return;
- const sid=String(g.season||2026);if(g.lastCaptaincySeasonApplied===sid)return;
- const po=g.po||[],fin=po[po.length-1],ru=fin&&[fin.a,fin.b].find(t=>t&&t!==fin.w);
- let order=rank(g);if(g.ch&&order.includes(g.ch)){const top=[g.ch];if(ru&&ru!==g.ch&&order.includes(ru))top.push(ru);order=[...top,...order.filter(t=>!top.includes(t))]}
- const st={};order.forEach((t,i)=>{st[t]=i+1});
- const ps=[];AT(g).forEach(t=>{let c=null;try{c=teamLeaders(g,t).c}catch(e){}if(c==null||!P[c])return;let b=g.rcap&&g.rcap[c];if(b==null)b=lookupCaptaincyBase(P[c].n)??P[c].captaincy;ps.push({idx:c,name:P[c].n,teamId:t,isCaptain:true,captaincyRating:b})});
- g.rcap=g.rcap||{};
- updateCaptaincyRatings(ps,st,sid).forEach(p=>{g.rcap[p.idx]=Math.min(MAX_RATING,p.captaincyRating)});
- g.lastCaptaincySeasonApplied=sid;
- try{mxApplyRup(g)}catch(e){}
- if(typeof HOST!=='undefined'&&HOST){try{srBump(g)}catch(e){}
-  setTimeout(()=>{try{if(!HOST||!G)return;srStamp(G);mxBroadcastG();SM.force();srCheckpointSoon();fcCloudSoon()}catch(e){console.warn('[captaincy sync]',e)}},0)}}
 function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  try{if(a&&HOSTPOWER.has(a.k)){if(!a.src){if(HOST&&!isMainDevice(g)&&!(COH_OK.has(a.k)&&isCoHostX(g)))return}else if(isMainSrc(g,a.src)){a={...a,src:undefined}}}}catch(e){}try{if(a&&a.src&&COH_OK.has(a.k)&&isCoSrc(g,a.src))a={...a,src:undefined}}catch(e){}try{if(GATEK.includes(a?.k)){const hid=a.src||(typeof PEER!=='undefined'&&PEER?.id)||null,tt=hid&&ATALL(g).find(t=>g.teams?.[t]?.h===hid),T0=tt&&g.teams[tt];if(T0&&(T0.isSpectator||T0.isPaused))return}}catch(e){}const m=fm(g,a.mid);if(m&&((m.op&&!m.op.go)||(m.sup&&m.sup.sel))&&['dl','run','bowl','over'].includes(a.k))return;
  if(a.k==='HOST_RATINGS_UPDATED')return;
  if(a.k==='expand'){if(!a.src)expandDo(g,a.ids,a.max);return}
- if(['injset','INJURY_REPLACEMENT_REQUEST','rdec','healall'].includes(a.k)){medAct(g,a);return}
+ if(['injset','injclear','INJURY_REPLACEMENT_REQUEST','rdec'].includes(a.k)){medAct(g,a);return}
  switch(a.k){
  case'claim':{if(!g.teams[a.t])return;const lv=LIVE(),hd=g.teams[a.t].h;if(hd&&hd!==a.id&&lv.includes(hd)&&!(a.pid&&g.teams[a.t].pid===a.pid))return;if(!AT(g).some(t=>g.teams[t].h===a.id)&&AT(g).filter(t=>g.teams[t].h&&lv.includes(g.teams[t].h)).length>=(g.n||10))return;AT(g).forEach(t=>{if(g.teams[t].h===a.id)g.teams[t].h=null});g.teams[a.t].h=a.id;if(a.pid)g.teams[a.t].pid=a.pid;if(/^\d{8}$/.test(String(a.u||'')))g.teams[a.t].u=String(a.u);break}
  case'leave':{AT(g).forEach(t=>{if(g.teams[t].h===a.id)g.teams[t].h=null});break}
@@ -1738,7 +1708,7 @@ const live=x=>{try{if(sb)return hum(g,x);return hum(g,x)&&LIVE().includes(g.team
  case'nseason':{if(g.ph!=='done')break;safeMut(g,()=>{{const all=ATALL(g),ps=(Array.isArray(a.ps)?a.ps:all).filter(t=>all.includes(t));if(ps.length<2)return;all.forEach(t=>{if(g.teams?.[t])g.teams[t].isSpectator=!ps.includes(t)})}const c=(x,lo,hi)=>Math.max(lo,Math.min(hi,+x||0));const fmt0=a.fmt==='mini'?'mini':'mega',sq0=c(a.sqn||25,11,25);g.sqn=sq0;const pl0=[80,120,200,9999].includes(+a?.pl)?+a.pl:80;g.apl=pl0;g.sr={mr:fmt0==='mini'?sq0:Math.min(c(a.mr,0,25),sq0),rtm:c(a.rtm,0,25),top:fmt0==='mega'?0:c(a.top,0,300),fmt:fmt0,pl:pl0};g.rl=fmt0==='mega'?g.sr.mr:g.rl;delete g.nx;
 {const prevL=SPL(g),newL=a.pu!=null&&isFinite(+a.pu)?c(a.pu,80,300):prevL,inc=+(newL-prevL).toFixed(2);g.sr.prev=prevL;g.sr.lim=newL;g.sr.inc=fmt0==='mini'?inc:0;g.spl=newL;try{RCX().seasonPurseLimit=newL}catch(e){}
  if(fmt0==='mini'&&inc!==0)ATALL(g).forEach(t=>{const T=g.teams?.[t];if(T)T.purse=+Math.max(0,(+T.purse||0)+inc).toFixed(2)})}
-try{mxArchiveSeason(g)}catch(e){}injNewSeason(g);if(fmt0==='mega')megaReset(g);try{applySeasonRatingUpgrades(g)}catch(e){}try{capSeasonEnd(g)}catch(e){console.error('[captaincy]',e)}g.season=(g.season||2026)+1;g.fix=[];g.fi=0;g.po=[];g.pc=null;g.pcok=0;g.tb={};g.ms=[];g.dn=[];g.cm=[];g.fm={};g.st={};g.sti=innEmpty();g.mv={};g.mvp={};g.ch=null;g.cd=0;g.m=null;g.fx=null;AT(g).forEach(t=>{const T=g.teams[t];T.ok=0;T.rt=[]});trInit(g,'pre');});break}
+try{mxArchiveSeason(g)}catch(e){}injSeasonReset(g,(g.season||2026)+1);if(fmt0==='mega')megaReset(g);try{applySeasonRatingUpgrades(g)}catch(e){}g.season=(g.season||2026)+1;g.seasonId=g.season;g.fix=[];g.fi=0;g.po=[];g.pc=null;g.pcok=0;g.tb={};g.ms=[];g.dn=[];g.cm=[];g.fm={};g.st={};g.sti=innEmpty();g.mv={};g.mvp={};g.ch=null;g.cd=0;g.m=null;g.fx=null;AT(g).forEach(t=>{const T=g.teams[t];T.ok=0;T.rt=[]});trInit(g,'pre');});break}
  case'mretain':{const T=g.teams[a.t];if(g.ph==='mret'&&T&&!T.ok){T.rt=mrCalc(g,T,a.ids||[]).keep;T.ok=1}break}
  case'mstart':if(g.ph==='mret')safeMut(g,()=>startMini(g));break;
  case'tpro':trPro(g,a);break;
@@ -1873,7 +1843,7 @@ function isCoSrc(g,src){return false}
 const HX=()=>!!(HOST||isCoHostX());
 
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['pcset','expand','injset','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg','healall']);
+const HOSTPOWER=new Set(['pcset','expand','injset','injclear','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -3157,10 +3127,10 @@ function App(){
      {isMainHost()&&vm&&M&&!M.done&&<Pb c="bg-amber-600 text-white" onClick={()=>{setWinnerMid(M.id);setWinnerTeam(M.a);setDr(false)}}>🏆 Declare Winner</Pb>}
      <Pb onClick={()=>dispatch({k:'pubset',v:!G.pub,t:HOST?undefined:ME})}>🌐 Room Privacy: {G.pub?'Public':'Private'}</Pb>
      {isMainHost()&&<Pb c="bg-emerald-700 text-white" onClick={()=>{setDr(false);try{window.__openTeamsMgmt&&window.__openTeamsMgmt()}catch(e){}}}>🛡️ TEAMs Management</Pb>}
+      {isMainHost()&&<Pb c="bg-emerald-600 text-white" disabled={!injCount(G)} onClick={()=>{setDr(false);hostHealAll()}}>🩺 Heal All Injured ({injCount(G)})</Pb>}
      {(isMainHost()||isCoHostX())&&<Pb c="bg-sky-700 text-white" disabled={!(G.fix&&G.fix.length)||hcLocked()} onClick={()=>{setDr(false);try{window.__openFixEdit&&window.__openFixEdit()}catch(e){}}}>✏️ Fixture Edit Mode{hcLocked()?' (locked)':''}</Pb>}
      {isMainHost()&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);window.__openNews&&window.__openNews()}}>📰 Edit Breaking News</Pb>}
       {isMainHost()&&<Pb onClick={()=>dispatch({k:'ratecfg',v:G.enableRatingChanges===false})}>📈 Season Rating Changes: {G.enableRatingChanges===false?'🔴 OFF':'🟢 ON'}</Pb>}
-       {isMainHost()&&<Pb c="bg-emerald-700 text-white" disabled={!Object.keys(G.med||{}).length} onClick={()=>{if(!confirm('Heal ALL injured and niggled players on every team right now?'))return;setDr(false);dispatch({k:'healall'})}}>🩺 Heal All Injured ({Object.keys(G.med||{}).length})</Pb>}
       {isMainHost()&&<Pb onClick={()=>dispatch({k:'reon',v:G.reOn===false})}>🧮 Ratings Editor Button: {G.reOn===false?'🔴 REMOVED (tap to ADD)':'🟢 ADDED (tap to REMOVE)'}</Pb>}
       {(isMainHost()||isCoHostX())&&G.reOn!==false&&<Pb c="bg-amber-600 text-white" onClick={()=>{setDr(false);window.dispatchEvent(new CustomEvent('re-open'))}}>📊 Player Ratings Editor</Pb>}
       {isMainHost()&&G.ph==='au'&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);auRestart()}}>🔄 Restart Auction</Pb>}
