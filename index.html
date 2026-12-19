@@ -885,6 +885,9 @@ function sbWatchRoom(code) {
       try {
         if (!payload || payload.sender === DPID || !G) return;
 
+        // 0. Force Claim Host: a newer hostEpoch always outranks stale host heartbeats / snapshots
+        if (payload.kind === 'HOST_TAKEOVER' && payload.d) { try { hxRecvTakeover(payload.d, null, payload.sender); } catch (e) { console.error(e); } return; }
+
         // 1. Mergeable concurrent actions (XI, Ready/Go, Team Claim, Impact Sub, Super Over picks, Chat)
         if (payload.kind === 'action' && payload.a && payload.a.k) {
           apply(G, { ...payload.a, src: payload.sender });
@@ -2531,7 +2534,7 @@ function bk(){try{if(EXITING||!G||!G.code)return;try{backupTournamentRoomState()
 function readBk(){try{const b=JSON.parse(localStorage.getItem('ipl_bk')||'null');return b&&b.roomCode&&Date.now()-b.ts<43200000?b:null}catch(e){return null}}
 if(!FOINIT){FOINIT=1;
  /* host heartbeat every 2s so idle phases never look dead */
- makeTicker(()=>{if(HOST&&G){const m={k:'HB',rev:G.rev||0,sr:G.stateRev||0,lv:LIVE()};CONNS.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}},2000);
+ makeTicker(()=>{if(HOST&&G){const m={k:'HB',rev:G.rev||0,sr:G.stateRev||0,he:G.hostEpoch||0,mh:G.mhid||null,lv:LIVE()};CONNS.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}},2000);
  makeTicker(()=>{if(!HOST&&CONN&&CONN.open)try{CONN.send({k:'ping'})}catch(e){}},3000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){LRX=Date.now();if(!HOST&&G&&(!CONN||!CONN.open))retry(G.code)}});
  /* client watchdog: silent channel for 7s => treat host as dropped and recover */
@@ -3130,7 +3133,7 @@ function tick() {
   }, 550);
 }
 function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='HOST_TAKEOVER'){try{hxRecvTakeover(d,c,null)}catch(e){console.error(e)}return}if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
@@ -3176,7 +3179,8 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  CONN=c;
  const to=setTimeout(()=>{if(CONN===c&&!c.open){try{c.close()}catch(e){}CONN=null;jFail(code)}},3500);
  c.on('data',d=>{LRX=Date.now();
-  if(d&&d.k==='HB'){if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();try{if(G&&d.sr>(G.stateRev||0)&&Date.now()-SRX.lastApply>4000)srRS(c)}catch(e){}return}
+  if(d&&d.k==='HOST_TAKEOVER'){try{hxRecvTakeover(d,null,null)}catch(e){console.error(e)}return}
+  if(d&&d.k==='HB'){if(G&&d.he!=null&&d.he<(G.hostEpoch||0))return;if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();try{if(G&&d.sr>(G.stateRev||0)&&Date.now()-SRX.lastApply>4000)srRS(c)}catch(e){}return}
   if(d&&d.k==='AUP'){try{if(G&&G.au&&G.ph==='au'&&d.base===(G.stateRev||0)&&d.lot===srLot(G)){Object.assign(G.au,d.p);G.rt=d.rtn?d.rt:null;G.stateRev=d.sr;G.updatedAt=d.ts;SRX.lastApply=Date.now();rr()}else srRS(c)}catch(e){}return}
   if(d&&(d.k==='BID_ACK'||d.k==='BID_NACK')){try{if(d.k==='BID_NACK')srNack(d)}catch(e){}return}
   if(d&&d.k==='HOST_BYE')if(d&&d.k==='HOST_BYE'){LOST=false;try{c.close()}catch(e){}CONN=null;rr();return}
@@ -3713,8 +3717,11 @@ function App(){
     {!G&&<Pb onClick={()=>{if(confirm('Clear all remembered rooms on this device? Saved tournaments listed on the Home screen will be removed.')){clearAllSavedRooms();location.replace(location.pathname)}}}>🧹 Clear Stale Rooms</Pb>}
     {!HOST&&holds&&!isVice&&G&&<Pb onClick={()=>dispatch({k:'hreq',t:ME})}>🙋 Request Host</Pb>}
     {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}
+    {G&&!(RCX().isHost||RCX().isCoHost)&&hxCanClaim()&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
+     <Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);forceClaimHost()}}>👑 Force Claim Host</Pb></div>}
     {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
+     {hxCanClaim()&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);forceClaimHost()}}>👑 Force Claim Host</Pb>}
      {HOST&&<Pb c="bg-amber-600 text-white" disabled={!canGoBack()} onClick={()=>{setDr(false);hostGoBack()}}>↩️ Go Back{toSetup()?': Season Auction Setup':STK.length?': '+phName(STK[STK.length-1].ph):''}</Pb>}
      <Pb onClick={()=>dispatch({k:'npcset',v:!G.npcOk,t:HOST?undefined:ME})}>🤖 NPC Engine Control: {G.npcOk?'Enabled':'Disabled'}</Pb>
      {isMainHost()&&<NpcToggleCard/>}
@@ -3742,7 +3749,7 @@ function App(){
  useEffect(()=>{try{const to=G&&PEER&&G.chd&&G.chd[PEER.id];if(to&&G.teams[to]&&G.teams[to].h===PEER.id&&ME!==to){ME=to;try{localStorage.setItem('ipl_me',to);localStorage.setItem('ipl_me_'+G.code,to)}catch(e){}N(x=>x+1)}}catch(e){}},[G&&G.cqv]);
  const free=t=>!G.teams[t].h||!(G.lv||[]).includes(G.teams[t].h);
  const [rcx,setRcx]=useState(false);const LT=(()=>{try{return G&&G.teams?localStorage.getItem('ipl_last_'+G.code):null}catch(e){return null}})();
- const Ban=G&&<>{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. </div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
+ const Ban=G&&<>{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.{hxCanClaim()&&<button type="button" onClick={forceClaimHost} className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black bg-amber-400 text-black active:scale-95 whitespace-nowrap">👑 Force Claim Host</button>}</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.{!RCX().isIndependentSessionActive&&hxCanClaim()&&<button type="button" onClick={forceClaimHost} className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black bg-amber-400 text-black active:scale-95 whitespace-nowrap">👑 Force Claim Host</button>}</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. </div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
  const sv=!G?savedRooms():[];void svn;
 const SavedUI = !G && sv.length > 0 && (
     <div className="rounded-xl border-2 p-2 space-y-2" style={{ borderColor: 'var(--acc)' }}>
@@ -5391,22 +5398,23 @@ function srAcceptInc(inc,src){try{
  if(!inc||typeof inc!=='object')return false;const cur=G;if(!cur||!cur.code)return true;
  if(inc.code&&cur.code&&inc.code!==cur.code)return true;
  if(inc.roomId&&cur.roomId&&inc.roomId!==cur.roomId)return false;
- const ir=inc.stateRev||0,cr=cur.stateRev||0;
- if(ir<cr)return false;
+ const ir=inc.stateRev||0,cr=cur.stateRev||0,ie=inc.hostEpoch||0,ce=cur.hostEpoch||0;
+ if(ie<ce)return false;
+ if(ie===ce&&ir<cr)return false;
  if(inc.teams!==undefined&&!Object.keys(inc.teams||{}).length&&Object.keys(cur.teams||{}).length)return false;
  if(cur.auctionStarted&&cur.ph==='au'&&ir<=cr&&(!inc.au||inc.ph==='lobby'||inc.ph==='ret'))return false;
  return true}catch(e){return true}}
 const srNote=()=>{if(Date.now()-SRX.lastNote>5000){SRX.lastNote=Date.now();console.warn('[sync] ignored an older / empty state snapshot')}};
 const srRS=c=>{const n=Date.now();if(n-SRX.rs<1500)return;SRX.rs=n;try{c.send({k:'RS'})}catch(e){}};
-function srRecBetter(r,o){const a=(r&&r.g&&r.g.stateRev)||0,b=(o&&o.g&&o.g.stateRev)||0;return a!==b?a>b:((r&&r.ts)||0)>((o&&o.ts)||0)}
-function srCloudWriteOk(ed,g){try{const e=unwrapRoomData(ed);return !(e&&(e.stateRev||0)>(g.stateRev||0))}catch(x){return true}}
+function srRecBetter(r,o){const ea=(r&&r.g&&r.g.hostEpoch)||0,eb=(o&&o.g&&o.g.hostEpoch)||0;if(ea!==eb)return ea>eb;const a=(r&&r.g&&r.g.stateRev)||0,b=(o&&o.g&&o.g.stateRev)||0;return a!==b?a>b:((r&&r.ts)||0)>((o&&o.ts)||0)}
+function srCloudWriteOk(ed,g){try{const e=unwrapRoomData(ed);if(!e)return true;const ee=e.hostEpoch||0,ge=g.hostEpoch||0;if(ee>ge)return false;if(ee<ge)return true;return !((e.stateRev||0)>(g.stateRev||0))}catch(x){return true}}
 let SR_T=0;function srCloudLater(){if(SR_T)return;SR_T=setTimeout(()=>{SR_T=0;try{if(G&&G.code)saveRoom(G,ME,false)}catch(e){}},Math.max(250,SR_CLOUD_MS-(Date.now()-(window.__sbSv||0))+60))}
 let SRC_T=0;function srCheckpointSoon(){if(SRC_T)return;SRC_T=setTimeout(()=>{SRC_T=0;try{if(HOST&&G){srStamp(G);try{SM.force()}catch(e){}saveRoom(G,ME,true)}}catch(e){}},250)}
 /* Host resume: highest stateRev across live object, localStorage and SaveManager copies wins */
 function srPickBest(g){try{if(!g||!g.code)return g;let best=g,br=g.stateRev||0;
- savedRooms().forEach(r=>{const c=r&&r.g;if(!c||(r.roomCode||c.code)!==g.code)return;const x=c.stateRev||0;if(x>br||(x===br&&x>0&&(c.updatedAt||0)>(best.updatedAt||0))){best=c;br=x}});return best}catch(e){return g}}
+ savedRooms().forEach(r=>{const c=r&&r.g;if(!c||(r.roomCode||c.code)!==g.code)return;const x=c.stateRev||0,ce=c.hostEpoch||0,be=best.hostEpoch||0;if(ce>be||(ce===be&&(x>br||(x===br&&x>0&&(c.updatedAt||0)>(best.updatedAt||0))))){best=c;br=x}});return best}catch(e){return g}}
 async function srCloudResume(){try{if(!sb||!HOST||!G||!G.code)return;await new Promise(r=>setTimeout(r,1500));const c=await sbLoadRoom(G.code);
- if(!c||!HOST||!G||c.code!==G.code)return;if((c.stateRev||0)>(G.stateRev||0)){applyCloudRoomSafely(c,false);srToast('✅ Synced to latest checkpoint');try{pubHeavy()}catch(e){}}}catch(e){}}
+ if(!c||!HOST||!G||c.code!==G.code)return;if(hxNewer(c,G)){const pe=G.hostEpoch||0;applyCloudRoomSafely(c,false);try{hxYieldIfSuperseded(pe)}catch(e){}srToast('✅ Synced to latest checkpoint');try{pubHeavy()}catch(e){}}}catch(e){}}
 const srSH=startHost;
 startHost=function(g,...r){let had=!!(g&&(g.stateRev||0));try{const b=srPickBest(g);if(b!==g){Object.keys(g).forEach(k=>{delete g[k]});Object.assign(g,b);had=true}}catch(e){}
  const out=srSH.call(this,g,...r);
@@ -5457,6 +5465,59 @@ apply=function(g,a){
  if(host){g.stateRev=Math.max(g.stateRev||0,r0)+1;g.roomId=g.roomId||g.code;g.updatedAt=Date.now();g.auctionStarted=g.ph==='au';
   try{const s1=g.au?Object.keys(g.au.res||{}).length:0;if((a&&(a.k==='pause'||a.k==='aurestart'||a.k==='apvgo'||a.k==='skip'||a.k==='autofill'))||g.ph!==ph0||(g.ph==='au'&&s1>s0))srCheckpointSoon()}catch(e){}}
  return out};
+/* ===== Force Claim Host (Independent Session / Co-Host mode) =====
+   hostEpoch : monotonic host-term counter. A snapshot / heartbeat / cloud write with a LOWER hostEpoch is always rejected (srAcceptInc, srCloudWriteOk,
+               srPickBest, HB guard), and a HIGHER hostEpoch is accepted even when its stateRev is lower -> a stale offline Host can never demote the claimant.
+   HOST_TAKEOVER : broadcast over PeerJS (host link + every client) and Supabase (pvp_sync); persisted by SaveManager (SM.force) and the cloud room row. */
+let HXC=0;
+const hxNewer=(c,g)=>{const a=(c&&c.hostEpoch)||0,b=(g&&g.hostEpoch)||0;return a>b||(a===b&&((c&&c.stateRev)||0)>((g&&g.stateRev)||0))};
+function hxEligible(g,t,pid){try{const T=g&&g.teams&&g.teams[t];if(!T)return false;if(g.mhid&&pid===g.mhid)return true;const seq=[].concat(g.vt||[],g.oh?[g.oh]:[],g.co||[],g.coht||[]);return T.pid===pid&&seq.includes(t)}catch(e){return false}}
+function hxCanClaim(){try{const g=G;if(EXITING||!g||!g.code||!ME||!g.teams||!g.teams[ME])return false;if(isMainHost(g))return false;
+ const indep=!!(RCX().isIndependentSessionActive||(HOST&&!isMainHost(g))||(g.rly&&g.rly!==DPID)||LOST);if(!indep)return false;
+ return hxEligible(g,ME,DPID)}catch(e){return false}}
+function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
+ try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
+function hxBroadcast(msg){try{(CONNS||[]).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}})}catch(e){}try{sbBroadcastPvp({kind:'HOST_TAKEOVER',d:msg})}catch(e){}try{pub()}catch(e){}}
+function forceClaimHost(){try{
+ if(EXITING||!G||!G.code||!ME||!G.teams||!G.teams[ME])return;
+ if(isMainHost()){srToast('👑 You are already the Host');return}
+ if(!hxEligible(G,ME,DPID)){srToast('Only the original Host or a Co-Host can claim Host');return}
+ if(Date.now()-HXC<4000)return;
+ if(!confirm('Force claim Host? You become the Host of this room and any stale / offline Host can no longer take it back.'))return;
+ HXC=Date.now();
+ const code=G.code,wasHost=!!HOST,live=!!(!HOST&&CONN&&CONN.open),he=(G.hostEpoch||0)+1;
+ G.hostEpoch=he;G.mhid=DPID;G.oh=ME;G.rly=null;G.xf=null;G.hq=null;
+ G.hostId='ipl26-'+code;G.hostRole='host';G.independentSession=false;G.hostClaim={t:ME,pid:DPID,he,ts:Date.now()};
+ srBump(G);
+ try{const x=RCX();x.isIndependentSessionActive=false;x.independentSession=false;x.isHost=true;x.isMainHost=true;x.role='host'}catch(e){}
+ const msg={k:'HOST_TAKEOVER',type:'HOST_TAKEOVER',room:code,t:ME,pid:DPID,he,hid:G.hostId,sr:G.stateRev,ts:Date.now()};
+ hxPersist();
+ const again=()=>[900,3000,7000].forEach(ms=>setTimeout(()=>{try{if(HOST&&G&&G.code===code&&(G.hostEpoch||0)===he){hxPersist();hxBroadcast(msg)}}catch(e){}},ms));
+ if(wasHost){hxBroadcast(msg);again();srToast('👑 You are now the Host');rr();return}
+ try{if(live)CONN.send(msg)}catch(e){}try{sbBroadcastPvp({kind:'HOST_TAKEOVER',d:msg})}catch(e){}
+ setTimeout(()=>{try{
+   if(EXITING||HOST||!G||G.code!==code||(G.hostEpoch||0)!==he)return;
+   try{CONN&&CONN.close()}catch(e){}CONN=null;LOST=false;try{PEER&&PEER.destroy()}catch(e){}CONNS=[];
+   startHost(G,ME,0,false);
+   try{RCX().isIndependentSessionActive=false}catch(e){}
+   again();srToast('👑 You are now the Host');rr()}catch(e){console.error(e)}},live?2600:50);
+ rr()}catch(e){console.error('[forceClaimHost]',e)}}
+/* receive: validate (newer epoch, eligible claimant, authenticated peer), adopt the new Host, yield the host peer if we were a temporary manager */
+function hxRecvTakeover(d,c,sender){
+ if(!G||!d||d.room!==G.code||d.pid===DPID)return;
+ if((+d.he||0)<=(G.hostEpoch||0))return;
+ if(!hxEligible(G,d.t,d.pid))return;
+ if(c&&HOST){const T=G.teams[d.t];if(!T||T.h!==c.peer)return}
+ if(!c&&sender&&sender!==d.pid)return;
+ if(HOST&&isMainHost())return;
+ const wasHost=!!HOST;
+ G.hostEpoch=+d.he;G.mhid=d.pid;G.oh=d.t;G.rly=null;G.hq=null;G.hostId=d.hid||('ipl26-'+G.code);G.hostRole='host';G.independentSession=false;
+ G.stateRev=Math.max(G.stateRev||0,+d.sr||0);G.updatedAt=Date.now();
+ try{RCX().isIndependentSessionActive=false;RCX().independentSession=false}catch(e){}
+ try{saveRoom(G,ME)}catch(e){}try{SM.force()}catch(e){}
+ if(wasHost){G.xf=d.t;stepDown()}
+ try{rr()}catch(e){}}
+function hxYieldIfSuperseded(prevEpoch){if(HOST&&G&&(G.hostEpoch||0)>prevEpoch&&G.mhid&&G.mhid!==DPID){G.xf=G.oh||ME;stepDown()}}
 ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><AuthGate><App/><PlayerEditor/><RatingsEditor/></AuthGate></ErrorBoundary>);
 </script>
 <details style="max-width:760px;margin:24px auto 56px;padding:12px 16px;background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:12px;font:14px/1.6 system-ui,sans-serif"><summary style="cursor:pointer;font-weight:700;color:#fbbf24">About this IPL 2026 Auction &amp; Cricket Match Simulator (Game Guide)</summary>
