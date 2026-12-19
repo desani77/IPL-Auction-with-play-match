@@ -822,6 +822,182 @@ const CAPT=Object.fromEntries(CAPT_RAW.split('|').map(x=>{const i=x.lastIndexOf(
 const CAPT_ALT={'Vaibhav Suryavanshi':'Vaibhav Sooryavanshi','Thangarasu Natarajan':'T Natarajan','T. Natarajan':'T Natarajan','Varun Chakravarthy':'Varun Chakaravarthy','M. Siddharth':'Manimaran Siddharth'};
 P.forEach(q=>{try{let c=CAPT[q.n];if(c==null&&CAPT_ALT[q.n])c=CAPT[CAPT_ALT[q.n]];if(c==null){let h=0;for(const ch of String(q.n))h=(h*31+ch.charCodeAt(0))>>>0;c=Math.max(q.b,q.w)>=78?18+h%8:10+h%6}q.captaincy=Math.max(1,Math.min(100,Math.round(c)))}catch(e){q.captaincy=15}});
 
+/* ===== v2.0+ PART 1: CAPTAINCY_RATINGS (0-99, 155 players) + normalized lookup helper ===== */
+const CAPTAINCY_RATINGS={
+  "Rishabh Pant":89,
+  "Virat Kohli":88,
+  "Shubman Gill":91,
+  "Cameron Green":84,
+  "Shreyas Iyer":92,
+  "Jasprit Bumrah":89,
+  "Hardik Pandya":90,
+  "Heinrich Klaasen":88,
+  "KL Rahul":90,
+  "Suryakumar Yadav":90,
+  "Rashid Khan":88,
+  "Jos Buttler":88,
+  "Yuzvendra Chahal":70,
+  "Sanju Samson":89,
+  "Ruturaj Gaikwad":89,
+  "Nicholas Pooran":88,
+  "Kagiso Rabada":73,
+  "Pat Cummins":89,
+  "Matheesha Pathirana":50,
+  "Arshdeep Singh":60,
+  "Rohit Sharma":92,
+  "Axar Patel":88,
+  "Abhishek Sharma":86,
+  "Ishan Kishan":88,
+  "Kuldeep Yadav":79,
+  "Josh Hazlewood":73,
+  "Sunil Narine":80,
+  "Ravindra Jadeja":84,
+  "Varun Chakaravarthy":67,
+  "Mohammed Siraj":79,
+  "Jofra Archer":78,
+  "Travis Head":84,
+  "Mitchell Starc":80,
+  "Rinku Singh":86,
+  "Yashasvi Jaiswal":87,
+  "Liam Livingstone":84,
+  "Bhuvneshwar Kumar":84,
+  "Phil Salt":83,
+  "Tristan Stubbs":85,
+  "Ben Stokes":88,
+  "Mohammed Shami":78,
+  "Noor Ahmad":68,
+  "Shivam Dube":79,
+  "Sai Sudharsan":80,
+  "Rajat Patidar":92,
+  "Marcus Stoinis":83,
+  "Riyan Parag":86,
+  "Dhruv Jurel":85,
+  "Jitesh Sharma":85,
+  "T Natarajan":71,
+  "Shimron Hetmyer":82,
+  "Prasidh Krishna":54,
+  "Venkatesh Iyer":79,
+  "Mustafizur Rahman":69,
+  "Josh Inglis":84,
+  "Ravi Bishnoi":68,
+  "Jason Holder":84,
+  "MS Dhoni":90,
+  "Mayank Yadav":58,
+  "Mitchell Marsh":89,
+  "Mukesh Kumar":59,
+  "Marco Jansen":71,
+  "Aiden Markram":88,
+  "Harshal Patel":82,
+  "Krunal Pandya":84,
+  "Shardul Thakur":71,
+  "Tushar Deshpande":56,
+  "Vaibhav Sooryavanshi":82,
+  "Kartik Sharma":78,
+  "Prashant Veer":68,
+  "Auqib Dar":52,
+  "Nitish Kumar Reddy":80,
+  "Tilak Varma":86,
+  "Khaleel Ahmed":60,
+  "Sandeep Sharma":63,
+  "Harshit Rana":62,
+  "Ramandeep Singh":78,
+  "Abishek Porel":79,
+  "Prabhsimran Singh":80,
+  "Ashutosh Sharma":79,
+  "Nehal Wadhera":76,
+  "Nitish Rana":82,
+  "Yash Dayal":68,
+  "Mohsin Khan":56,
+  "Avesh Khan":53,
+  "Washington Sundar":70,
+  "Rahul Tewatia":78,
+  "Shahrukh Khan":79,
+  "Shashank Singh":83,
+  "Ayush Badoni":82,
+  "Priyansh Arya":76,
+  "Angkrish Raghuvanshi":78,
+  "Devdutt Padikkal":79,
+  "Tim David":79,
+  "Dewald Brevis":80,
+  "Glenn Phillips":81,
+  "Jacob Bethell":83,
+  "David Miller":84,
+  "Faf du Plessis":86,
+  "Jake Fraser-McGurk":76,
+  "Ajinkya Rahane":87,
+  "Manish Pandey":86,
+  "Karun Nair":84,
+  "Rovman Powell":85,
+  "Sherfane Rutherford":79,
+  "Sam Curran":86,
+  "Donovan Ferreira":82,
+  "Romario Shepherd":79,
+  "Jamie Overton":77,
+  "Azmatullah Omarzai":78,
+  "Mitchell Owen":69,
+  "Anshul Kamboj":58,
+  "Gurjapneet Singh":47,
+  "Nathan Ellis":51,
+  "Lockie Ferguson":58,
+  "Xavier Bartlett":47,
+  "Gerald Coetzee":60,
+  "Nandre Burger":47,
+  "Kwena Maphaka":39,
+  "Nuwan Thushara":45,
+  "Dushmantha Chameera":61,
+  "Brydon Carse":59,
+  "Eshan Malinga":58,
+  "Rasikh Salam":61,
+  "Vaibhav Arora":49,
+  "Umran Malik":49,
+  "Vyshak Vijaykumar":48,
+  "Yash Thakur":51,
+  "Ishant Sharma":65,
+  "Jaydev Unadkat":80,
+  "Akash Deep":70,
+  "Akash Madhwal":51,
+  "Akash Singh":42,
+  "Mukesh Choudhary":41,
+  "Suyash Sharma":50,
+  "Sai Kishore":50,
+  "Harpreet Brar":56,
+  "Mayank Markande":49,
+  "Shreyas Gopal":50,
+  "Zeeshan Ansari":48,
+  "Harsh Dubey":50,
+  "Anukul Roy":75,
+  "Ajay Mandal":41,
+  "Vipraj Nigam":62,
+  "Madhav Tiwari":50,
+  "Kumar Kushagra":78,
+  "Anuj Rawat":72,
+  "Vishnu Vinod":59,
+  "Urvil Patel":68,
+  "Ayush Mhatre":82,
+  "Aniket Verma":78,
+  "Sameer Rizvi":73,
+  "Abhinandan Singh":51,
+  "Arjun Tendulkar":48,
+  "Cooper Connolly":61
+};
+/* Aliases: normalized alternate spelling -> normalized canonical name used in CAPTAINCY_RATINGS */
+const CAPTAINCY_ALIASES={'mitch owen':'mitchell owen','r sai kishore':'sai kishore','vaibhav suryavanshi':'vaibhav sooryavanshi','thangarasu natarajan':'t natarajan','t. natarajan':'t natarajan','varun chakravarthy':'varun chakaravarthy','abhishek porel':'abishek porel','mukesh chaudhary':'mukesh choudhary','rasikh salam dar':'rasikh salam','vijaykumar vyshak':'vyshak vijaykumar','jake fraser mcgurk':'jake fraser-mcgurk','faf duplessis':'faf du plessis','ms dhoni.':'ms dhoni','mahendra singh dhoni':'ms dhoni','marco jensen':'marco jansen','mohammad siraj':'mohammed siraj','mohammad shami':'mohammed shami'};
+const capNorm=n=>String(n==null?'':n).trim().replace(/\s+/g,' ').toLowerCase();
+const CAPTAINCY_INDEX=(function(){const m=Object.create(null);Object.keys(CAPTAINCY_RATINGS).forEach(k=>{m[capNorm(k)]=CAPTAINCY_RATINGS[k]});return m})();
+const __capWarned=new Set();
+/* Returns the rating (0-99) or the supplied fallback (default null). Never silently returns 50: a missing/misspelled name logs one console warning. Pass quiet=true to skip the warning. */
+function getCaptaincyRating(name,fallback,quiet){
+ const k=capNorm(name),a=CAPTAINCY_ALIASES[k]||k;
+ if(Object.prototype.hasOwnProperty.call(CAPTAINCY_INDEX,a))return CAPTAINCY_INDEX[a];
+ if(!quiet&&!__capWarned.has(k)){__capWarned.add(k);try{console.warn('[CAPTAINCY_RATINGS] No captaincy rating found for player "'+name+'" (normalized: "'+k+'"). Check spelling or add an alias in CAPTAINCY_ALIASES.')}catch(e){}}
+ return fallback==null?null:fallback}
+try{window.getCaptaincyRating=getCaptaincyRating;window.CAPTAINCY_RATINGS=CAPTAINCY_RATINGS}catch(e){}
+/* Apply to the player database BEFORE the 96 hard cap and the BASE_PLAYERS_MASTER snapshot; generated fillers and players outside the 155 keep their existing registry value */
+(function(){try{const seen=new Set();
+ P.forEach(q=>{if(!q||q.gen)return;const r=getCaptaincyRating(q.n,null,true);if(r!=null){q.captaincy=Math.max(0,Math.min(99,Math.round(r)));seen.add(capNorm(CAPTAINCY_ALIASES[capNorm(q.n)]||q.n))}});
+ Object.keys(CAPTAINCY_RATINGS).forEach(k=>{const nk=capNorm(k);if(!seen.has(nk)&&!seen.has(CAPTAINCY_ALIASES[nk]||nk)&&!P.some(q=>q&&!q.gen&&(capNorm(CAPTAINCY_ALIASES[capNorm(q.n)]||q.n)===nk)))console.warn('[CAPTAINCY_RATINGS] "'+k+'" is in CAPTAINCY_RATINGS but no matching player exists in the player database (typo or not added yet).')})
+}catch(e){console.error('[CAPTAINCY_RATINGS]',e)}})();
+
 
 Object.assign(TC,{IND:'#1D4ED8',AUS:'#FACC15',ENG:'#1E40AF',SA:'#15803D',NZ:'#111827',PAK:'#14532D',SL:'#1E3A8A',AFG:'#DC2626'});
 const SP=new Set(['Ajay Mandal','Akeal Hosein','Allah Ghazanfar','Amit Kumar','Anukul Roy','Atharva Ankolekar','Axar Patel','Ayush Badoni','Cooper Connolly','Daksh Kamra','Digvesh Singh','Emanjot Singh Chahal','Harpreet Brar','Harsh Dubey','Jacob Bethell','Jayant Yadav','Kamindu Mendis','Kanishk Chouhan','Krains Fuletra','Krunal Pandya','Kuldeep Yadav','Liam Livingstone','M. Siddharth','Manav Suthar','Matthew Short','Mayank Markande','Mayank Rawat','Mitchell Santner','Musheer Khan','Naman Dhir','Nishant Sindhu','Nitish Rana','Noor Ahmad','Prashant Solanki','Pravin Dubey','Rachin Ravindra','Raghu Sharma','Rahul Chahar','Rahul Tewatia','Rashid Khan','Ravi Bishnoi','Ravindra Jadeja','Rehan Ahmed','Riyan Parag','Sai Kishore','Satvik Deswal','Shahbaz Ahmed','Shahrukh Khan','Shivang Kumar','Shreyas Gopal','Sunil Narine','Suyash Sharma','Swapnil Singh','Tripurana Vijay','Varun Chakaravarthy','Vicky Ostwal','Vignesh Puthur','Vihaan Malhotra','Vipraj Nigam','Vishal Nishad','Wanindu Hasaranga','Washington Sundar','Will Jacks','Yash Raj Punja','Yuzvendra Chahal','Zeeshan Ansari','Prashant Veer','Macneil Noronha']);
@@ -1550,6 +1726,60 @@ function healAllInjuries(g){if(!g||!g.teams)return 0;const n=injCount(g);if(!n)r
 /* New-season auto recovery. Runs exactly once per season rollover: guarded by g.seasonId / g.lastInjuryResetSeason (idempotent on re-entry, Go Back replay or duplicate delta). */
 function injSeasonReset(g,ns){if(!g)return false;ns=ns||((g.season||2026)+1);if(g.lastInjuryResetSeason===ns||g.seasonId===ns)return false;
  injWipeAll(g);injReset(g);g.lastInjuryResetSeason=ns;g.seasonId=ns;injBump(g);return true}
+/* ===== v2.0+ PART 2: CAPTAINCY END-OF-SEASON RATINGS (0-99 scale) =====
+   updateCaptaincyRatings(players, standingsByTeam, seasonId, {clampMin, clampMax}):
+   - touches ONLY players with a truthy isCaptain (non-captains are never altered)
+   - finish bonus: 1st +3, 2nd +2, 3rd/4th +1; 5th or lower (outside the top 4): -1; result clamped to [clampMin, clampMax]
+   - the old dead 0-10-scale penalties (<6, <7, <8) are gone
+   - per-room guard g.lastCaptaincySeasonApplied: a season that was already applied (or an older one) can never apply twice or compound
+   players: [{i, team, isCaptain, captaincy}] (mutated in place); standingsByTeam: {team: 1-based finish | {pos|position|rank}} */
+function updateCaptaincyRatings(players,standingsByTeam,seasonId,opts){
+ const o=opts||{},lo=Number.isFinite(+o.clampMin)?+o.clampMin:0,hi=Number.isFinite(+o.clampMax)?+o.clampMax:99;
+ const room=o.room!==undefined?o.room:(typeof G!=='undefined'?G:null),res={applied:false,skipped:'',changes:[]};
+ const sid=Number(seasonId);
+ if(!Array.isArray(players)||!standingsByTeam||typeof standingsByTeam!=='object'||!room||!Number.isFinite(sid)){res.skipped='bad-input';return res}
+ const last=room.lastCaptaincySeasonApplied;
+ if(last!=null&&Number.isFinite(+last)&&+last>=sid){res.skipped='already-applied';return res}
+ const posOf=t=>{if(t==null)return 0;const s=standingsByTeam[t];const n=(s&&typeof s==='object')?(s.pos!=null?s.pos:s.position!=null?s.position:s.rank):s;return Number.isFinite(+n)?Math.floor(+n):0};
+ players.forEach(p=>{
+  if(!p||!p.isCaptain)return;
+  const team=p.team!=null?p.team:p.t,pos=posOf(team),cur=Number(p.captaincy);
+  if(pos<1||!Number.isFinite(cur))return;
+  const d=pos===1?3:pos===2?2:pos<=4?1:-1;
+  if(d>0&&cur>=hi)return;
+  const nv=Math.max(lo,Math.min(hi,Math.round(cur+d)));
+  if(nv!==cur){p.captaincy=nv;res.changes.push({i:p.i,team,pos,from:cur,to:nv})}
+ });
+ room.lastCaptaincySeasonApplied=sid;res.applied=true;
+ return res}
+/* End-of-season wiring: final points-table finish -> captains of each franchise. Persisted in g.rcap (room-isolated, re-applied by mxApplyRup on every load / delta). */
+function captaincySeasonEnd(g){try{
+ if(!g||!g.tb||!g.teams)return false;
+ const sn=g.season||2026;
+ if(g.lastCaptaincySeasonApplied!=null&&+g.lastCaptaincySeasonApplied>=sn)return false;
+ const ts=AT(g).filter(t=>g.tb[t]);
+ if(ts.length<2||!ts.some(t=>(g.tb[t].p||0)>0))return false;
+ ts.sort((a,b)=>((g.tb[b].pts||0)-(g.tb[a].pts||0))||(nrr(g.tb[b])-nrr(g.tb[a])));
+ const standings={};ts.forEach((t,k)=>{standings[t]=k+1});
+ const players=[];
+ ts.forEach(t=>{const T=g.teams[t];if(!T)return;let c=null;try{c=teamLeaders(g,t).c}catch(e){}
+  (T.sq||[]).forEach(i=>{if(i>=1000||!P[i])return;players.push({i,team:t,isCaptain:i===c,captaincy:Number(P[i].captaincy)})})});
+ const r=updateCaptaincyRatings(players,standings,sn,{clampMin:0,clampMax:Math.min(99,MAX_RATING),room:g});
+ if(!r.applied)return false;
+ g.rcap=g.rcap||{};
+ r.changes.forEach(c=>{g.rcap[c.i]=c.to;if(P[c.i])P[c.i].captaincy=c.to});
+ g.capLog=(Array.isArray(g.capLog)?g.capLog:[]).concat({s:sn,ts:Date.now(),ch:r.changes.map(c=>({i:c.i,t:c.team,pos:c.pos,from:c.from,to:c.to}))}).slice(-30);
+ injBump(g);
+ return true
+}catch(e){console.error('[captaincySeasonEnd]',e);return false}}
+/* Persist + replicate after the season transition: SaveManager, PeerJS delta (stateRev already bumped) and a debounced Supabase upsert. */
+let CAP_T=0;
+function captaincyPersist(g){try{
+ if(!g||!HOST)return;
+ setTimeout(()=>{try{if(window.SM)SM.force()}catch(e){console.warn('[SaveManager]',e)}try{bc()}catch(e){}},0);
+ clearTimeout(CAP_T);
+ CAP_T=setTimeout(()=>{try{if(sb&&G&&G.code&&HOST)Promise.resolve(sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true)).catch(()=>{})}catch(e){}},700)
+}catch(e){console.warn('[captaincyPersist]',e)}}
 /* Host-only UI action: strictly main Host device; others are rejected here, in roomDispatch and again in apply() */
 function hostHealAll(){try{if(!HOST||!G||!isMainHost())return;const n=injCount(G);if(!n)return;if(!confirm('Heal all '+n+' injured player'+(n>1?'s':'')+'? Every injury and niggle will be cleared immediately for all teams.'))return;
  dispatch({k:'injclear'});try{injBump(G)}catch(e){}try{SM.saveRoom(G,ME,'host')}catch(e){}try{mxBroadcastG()}catch(e){}try{srCloudLater()}catch(e){}try{rr()}catch(e){}}catch(e){console.error('[hostHealAll]',e)}}
@@ -1708,7 +1938,7 @@ const live=x=>{try{if(sb)return hum(g,x);return hum(g,x)&&LIVE().includes(g.team
  case'nseason':{if(g.ph!=='done')break;safeMut(g,()=>{{const all=ATALL(g),ps=(Array.isArray(a.ps)?a.ps:all).filter(t=>all.includes(t));if(ps.length<2)return;all.forEach(t=>{if(g.teams?.[t])g.teams[t].isSpectator=!ps.includes(t)})}const c=(x,lo,hi)=>Math.max(lo,Math.min(hi,+x||0));const fmt0=a.fmt==='mini'?'mini':'mega',sq0=c(a.sqn||25,11,25);g.sqn=sq0;const pl0=[80,120,200,9999].includes(+a?.pl)?+a.pl:80;g.apl=pl0;g.sr={mr:fmt0==='mini'?sq0:Math.min(c(a.mr,0,25),sq0),rtm:c(a.rtm,0,25),top:fmt0==='mega'?0:c(a.top,0,300),fmt:fmt0,pl:pl0};g.rl=fmt0==='mega'?g.sr.mr:g.rl;delete g.nx;
 {const prevL=SPL(g),newL=a.pu!=null&&isFinite(+a.pu)?c(a.pu,80,300):prevL,inc=+(newL-prevL).toFixed(2);g.sr.prev=prevL;g.sr.lim=newL;g.sr.inc=fmt0==='mini'?inc:0;g.spl=newL;try{RCX().seasonPurseLimit=newL}catch(e){}
  if(fmt0==='mini'&&inc!==0)ATALL(g).forEach(t=>{const T=g.teams?.[t];if(T)T.purse=+Math.max(0,(+T.purse||0)+inc).toFixed(2)})}
-try{mxArchiveSeason(g)}catch(e){}injSeasonReset(g,(g.season||2026)+1);if(fmt0==='mega')megaReset(g);try{applySeasonRatingUpgrades(g)}catch(e){}g.season=(g.season||2026)+1;g.seasonId=g.season;g.fix=[];g.fi=0;g.po=[];g.pc=null;g.pcok=0;g.tb={};g.ms=[];g.dn=[];g.cm=[];g.fm={};g.st={};g.sti=innEmpty();g.mv={};g.mvp={};g.ch=null;g.cd=0;g.m=null;g.fx=null;AT(g).forEach(t=>{const T=g.teams[t];T.ok=0;T.rt=[]});trInit(g,'pre');});break}
+try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.error('[captaincy]',e)}injSeasonReset(g,(g.season||2026)+1);if(fmt0==='mega')megaReset(g);try{applySeasonRatingUpgrades(g)}catch(e){}g.season=(g.season||2026)+1;g.seasonId=g.season;g.fix=[];g.fi=0;g.po=[];g.pc=null;g.pcok=0;g.tb={};g.ms=[];g.dn=[];g.cm=[];g.fm={};g.st={};g.sti=innEmpty();g.mv={};g.mvp={};g.ch=null;g.cd=0;g.m=null;g.fx=null;AT(g).forEach(t=>{const T=g.teams[t];T.ok=0;T.rt=[]});trInit(g,'pre');});try{captaincyPersist(g)}catch(e){}break}
  case'mretain':{const T=g.teams[a.t];if(g.ph==='mret'&&T&&!T.ok){T.rt=mrCalc(g,T,a.ids||[]).keep;T.ok=1}break}
  case'mstart':if(g.ph==='mret')safeMut(g,()=>startMini(g));break;
  case'tpro':trPro(g,a);break;
