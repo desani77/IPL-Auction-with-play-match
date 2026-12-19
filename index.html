@@ -169,316 +169,7 @@ html,body,#root{max-width:100%;overflow-x:hidden}
   footer {
     z-index: 40 !important;
   }
-/* ===== PREMIUM MIDNIGHT STADIUM & DOUBLE-SLIDER LOGIN ===== */
-@keyframes cardGlowIn {
-  0% { opacity: 0; transform: translateY(22px) scale(0.97); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes goldSweep {
-  0% { transform: translateX(-130%) skewX(-22deg); }
-  100% { transform: translateX(240%) skewX(-22deg); }
-}
-@keyframes ballSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-@keyframes fireworkPop {
-  0%, 100% { transform: scale(0.7); opacity: 0.18; }
-  50% { transform: scale(1.18); opacity: 0.92; }
-}
-@keyframes beamSweepLeft {
-  0%, 100% { transform: rotate(-4deg); opacity: 0.45; }
-  50% { transform: rotate(5deg); opacity: 0.72; }
-}
-@keyframes beamSweepRight {
-  0%, 100% { transform: rotate(4deg); opacity: 0.45; }
-  50% { transform: rotate(-5deg); opacity: 0.72; }
-}
-@keyframes flashTwinkle {
-  0%, 100% { opacity: 0.15; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.4); }
-}
-@keyframes sparkRise {
-  0% { transform: translateY(0) scale(0.7); opacity: 0; }
-  20% { opacity: 0.85; }
-  80% { opacity: 0.6; }
-  100% { transform: translateY(-160px) scale(1.1); opacity: 0; }
-}
-
-.cs-stadium-bg {
-  position: relative;
-  min-height: 100vh;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 85% 32% at 50% 100%, rgba(16, 185, 129, 0.28) 0%, rgba(6, 78, 59, 0.18) 42%, transparent 72%),
-    radial-gradient(circle at 10% 8%, rgba(56, 189, 248, 0.35) 0%, transparent 38%),
-    radial-gradient(circle at 90% 8%, rgba(56, 189, 248, 0.35) 0%, transparent 38%),
-    radial-gradient(circle at 50% 18%, rgba(37, 99, 235, 0.25) 0%, transparent 50%),
-    linear-gradient(180deg, #020512 0%, #06122e 48%, #040d21 78%, #031512 100%);
-}
-
-/* Mowed Stadium Turf Perspective Grid at Bottom */
-.cs-turf-floor {
-  position: absolute;
-  bottom: 0;
-  left: -10%;
-  width: 120%;
-  height: 28vh;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(16, 185, 129, 0.08) 0px,
-      rgba(16, 185, 129, 0.08) 42px,
-      rgba(5, 150, 105, 0.02) 42px,
-      rgba(5, 150, 105, 0.02) 84px
-    );
-  border-top: 1.5px solid rgba(56, 189, 248, 0.25);
-  border-radius: 50% 50% 0 0 / 35% 35% 0 0;
-  box-shadow: inset 0 18px 45px rgba(56, 189, 248, 0.12);
-  pointer-events: none;
-}
-
-/* Sweeping Floodlight Cones */
-.cs-beam-left, .cs-beam-right {
-  position: absolute;
-  top: -30px;
-  width: 480px;
-  height: 620px;
-  pointer-events: none;
-  transform-origin: top center;
-}
-.cs-beam-left {
-  left: -110px;
-  background: conic-gradient(from 112deg at 20% 5%, transparent 0deg, rgba(125, 211, 252, 0.26) 16deg, rgba(251, 191, 36, 0.08) 26deg, transparent 44deg);
-  animation: beamSweepLeft 6s ease-in-out infinite;
-}
-.cs-beam-right {
-  right: -110px;
-  background: conic-gradient(from 204deg at 80% 5%, transparent 0deg, rgba(125, 211, 252, 0.26) 16deg, rgba(251, 191, 36, 0.08) 26deg, transparent 44deg);
-  animation: beamSweepRight 6s ease-in-out infinite;
-}
-
-/* Fireworks */
-.cs-firework {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: fireworkPop 3.8s ease-in-out infinite;
-}
-.cs-fw-blue {
-  width: 170px; height: 170px;
-  top: 4%; left: 13%;
-  background: repeating-conic-gradient(from 0deg, rgba(56, 189, 248, 0.9) 0deg 2deg, transparent 2deg 16deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 14%, black 38%, transparent 72%);
-  mask-image: radial-gradient(circle, transparent 14%, black 38%, transparent 72%);
-}
-.cs-fw-gold {
-  width: 190px; height: 190px;
-  top: 5%; right: 13%;
-  background: repeating-conic-gradient(from 10deg, rgba(251, 191, 36, 0.9) 0deg 2deg, transparent 2deg 15deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 14%, black 38%, transparent 72%);
-  mask-image: radial-gradient(circle, transparent 14%, black 38%, transparent 72%);
-  animation-delay: 1.6s;
-}
-.cs-fw-cyan {
-  width: 120px; height: 120px;
-  top: 22%; right: 6%;
-  background: repeating-conic-gradient(from 5deg, rgba(14, 165, 233, 0.85) 0deg 2deg, transparent 2deg 18deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 15%, black 38%, transparent 70%);
-  mask-image: radial-gradient(circle, transparent 15%, black 38%, transparent 70%);
-  animation-delay: 2.6s;
-}
-
-/* Crowd Camera Flashes & Rising Sparks */
-.cs-flash {
-  position: absolute;
-  width: 4px; height: 4px;
-  border-radius: 50%;
-  background: #e0f2fe;
-  box-shadow: 0 0 10px 2px rgba(125, 211, 252, 0.95);
-  pointer-events: none;
-  animation: flashTwinkle 2.4s ease-in-out infinite;
-}
-.cs-spark {
-  position: absolute;
-  width: 3px; height: 3px;
-  border-radius: 50%;
-  background: #fde047;
-  box-shadow: 0 0 8px #fbbf24;
-  pointer-events: none;
-  animation: sparkRise 5s linear infinite;
-}
-
-/* Double-Slider Main Card */
-.cs-slider-box {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  max-width: 840px;
-  min-height: 510px;
-  border-radius: 1.35rem;
-  background: linear-gradient(165deg, rgba(7, 15, 36, 0.92) 0%, rgba(3, 8, 22, 0.97) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 2px solid rgba(251, 191, 36, 0.78);
-  box-shadow:
-    0 0 32px rgba(56, 189, 248, 0.25),
-    0 0 18px rgba(251, 191, 36, 0.32),
-    0 28px 65px rgba(0, 0, 0, 0.88),
-    inset 0 0 22px rgba(56, 189, 248, 0.1);
-  animation: cardGlowIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.cs-form-panel {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: 50%;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease;
-}
-.cs-signin-panel {
-  left: 0;
-  z-index: 2;
-  opacity: 1;
-}
-.cs-signup-panel {
-  left: 0;
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
-}
-.cs-slider-box.cs-right-active .cs-signin-panel {
-  transform: translateX(100%);
-  opacity: 0;
-  pointer-events: none;
-}
-.cs-slider-box.cs-right-active .cs-signup-panel {
-  transform: translateX(100%);
-  opacity: 1;
-  z-index: 5;
-  pointer-events: auto;
-}
-
-/* Royal Stadium Blue + Gold Sliding Overlay (NO ORANGE) */
-.cs-overlay-wrap {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 50%;
-  height: 100%;
-  overflow: hidden;
-  z-index: 20;
-  border-left: 1px solid rgba(251, 191, 36, 0.35);
-  border-right: 1px solid rgba(251, 191, 36, 0.35);
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.cs-slider-box.cs-right-active .cs-overlay-wrap {
-  transform: translateX(-100%);
-}
-.cs-overlay {
-  position: relative;
-  left: -100%;
-  height: 100%;
-  width: 200%;
-  background:
-    radial-gradient(circle at 25% 20%, rgba(56, 189, 248, 0.32), transparent 48%),
-    radial-gradient(circle at 75% 80%, rgba(251, 191, 36, 0.22), transparent 45%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.025) 0px,
-      rgba(255, 255, 255, 0.025) 2px,
-      transparent 2px,
-      transparent 10px
-    ),
-    linear-gradient(145deg, #0b1f4d 0%, #091330 48%, #102a63 100%);
-  transform: translateX(0);
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.cs-slider-box.cs-right-active .cs-overlay {
-  transform: translateX(50%);
-}
-.cs-overlay-panel {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 0 2.2rem;
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.cs-overlay-left {
-  left: 0;
-  transform: translateX(-20%);
-}
-.cs-slider-box.cs-right-active .cs-overlay-left {
-  transform: translateX(0);
-}
-.cs-overlay-right {
-  right: 0;
-  transform: translateX(0);
-}
-.cs-slider-box.cs-right-active .cs-overlay-right {
-  transform: translateX(20%);
-}
-
-/* Inputs & Championship Gold Button */
-.cs-input-wrap {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1.5px solid rgba(148, 163, 184, 0.38);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.cs-input-wrap:focus-within {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-}
-.cs-gold-btn {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #fef08a 0%, #facc15 48%, #ca8a04 100%);
-  border: 1.5px solid #fef9c3;
-  box-shadow: 0 0 22px rgba(250, 204, 21, 0.45);
-  clip-path: polygon(3% 0%, 100% 0%, 97% 100%, 0% 100%);
-  transition: transform 0.16s ease, box-shadow 0.2s ease;
-}
-.cs-gold-btn:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.01);
-  box-shadow: 0 0 30px rgba(250, 204, 21, 0.78);
-}
-.cs-gold-btn::after {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; width: 42%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
-  transform: translateX(-130%) skewX(-22deg);
-}
-.cs-gold-btn:hover:not(:disabled)::after {
-  animation: goldSweep 0.8s ease;
-}
-.cricket-ball-spinner {
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
-  border: 2px dashed #fde68a;
-  display: inline-block;
-  animation: ballSpin 0.7s linear infinite;
-}
-
-/* Mobile fallback */
-@media (max-width: 720px) {
-  .cs-slider-box { max-width: 430px; min-height: 495px; }
-  .cs-overlay-wrap { display: none; }
-  .cs-form-panel { width: 100%; padding: 1.5rem; }
-  .cs-slider-box.cs-right-active .cs-signin-panel,
-  .cs-slider-box.cs-right-active .cs-signup-panel { transform: none; }
-}</style>
+</style>
 </head>
 <body class="overflow-x-hidden max-w-full w-full"><div id="root" class="overflow-x-hidden max-w-full w-full"></div><script>window.addEventListener('error',function(e){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>Load error</b><br>'+String(e.message||'A script failed to load (check your internet connection) and reload.')+(e.filename?'<div style=\"font-size:11px;opacity:.8;margin-top:6px\">'+String(e.filename).split('/').pop().slice(0,60)+':'+(e.lineno||0)+':'+(e.colno||0)+'</div>':'')+(String(e.message||'')==='Script error.'?'<div style=\"font-size:11px;opacity:.8;margin-top:6px\">A script from another site failed or was blocked. Check your connection, disable content blockers, then reload.</div>':'')+'</div>'},true);setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length)r.innerHTML='<div style="padding:16px;margin:16px;background:#7f1d1d;color:#fff;border-radius:12px;font-family:system-ui"><b>The game did not start.</b><br>A script may have failed to load. Check your connection and reload.</div>'},8000)</script>
 
@@ -494,6 +185,18 @@ html,body,#root{max-width:100%;overflow-x:hidden}
    While these still say YOUR_..., the game uses its built-in fallback: device storage (IndexedDB),
    the Cloud Sync ID / Sync Key and downloadable .json backups. Nothing is lost either way.
    ===================================================================================== */
+/* ===== LOCAL GUEST IDENTITY (no login / no Supabase Auth) =====
+   Stable per-device UUID v4 stored in localStorage. Used as host_uid / updated_by and for room ownership checks.
+   Supabase note: with no Auth session every request runs as role 'anon', so rooms + live_matches RLS must allow anon, e.g.
+     create policy "anon rw rooms" on rooms for all to anon using (true) with check (true);
+     create policy "anon rw live_matches" on live_matches for all to anon using (true) with check (true);
+   host_uid / updated_by columns must accept a UUID or text value. */
+const GUEST_ID=(()=>{const K='ipl_guest_id',ok=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v||'');let id='';
+  try{id=localStorage.getItem(K)||''}catch(e){}
+  if(!ok(id)){try{id=crypto.randomUUID()}catch(e){id='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+    try{localStorage.setItem(K,id)}catch(e){}}
+  window.__guestId=id;window.__sbUserId=id;return id})();
+
 /* ===== SUPABASE CLIENT & HOST-OFFLINE ROOM SYNC ===== */
 const SUPABASE_URL = 'https://srqrplvdiqcoafmvkxpl.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ZcwvcpEMZN9kmzhfHllZ4Q_V1Qyb2l9';
@@ -554,6 +257,7 @@ function isMatchDoneInRoom(g, mid, fi, po) {
 function applyCloudRoomSafely(cloudG, forceReplace = false) {
   if (!cloudG || !cloudG.teams) return;
   if (!srAcceptInc(cloudG, 'cloud')) return;
+  try { hxCloudEpoch(cloudG); } catch (e) {}
   const nextG = healRoom(JSON.parse(JSON.stringify(cloudG)));
   const prevMs = (!forceReplace && G && Array.isArray(G.ms)) ? G.ms : [];
 
@@ -602,8 +306,7 @@ async function sbLoadLiveMatches(code) {
 async function sbUpsertLiveMatch(code, m) {
   if (!sb || !code || !m || m.id == null || m.done) return false;
   try {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return false;
+    const user = { id: GUEST_ID };
     const rc = normCode(code);
     const prog = getMatchProg(m);
 
@@ -644,8 +347,7 @@ async function sbDeleteLiveMatch(code, matchId) {
 async function sbAtomicRoomUpdate(code, mutatorFn) {
   if (!sb || !code) return null;
   const rc = normCode(code);
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
+  const user = { id: GUEST_ID };
 
   for (let attempt = 0; attempt < 8; attempt++) {
     const { data: row, error } = await sb
@@ -766,8 +468,7 @@ async function sbCommitFinishedMatch(code, finishedMatch) {
 async function sbSaveRoom(code, rawJson, allowHubOverwrite = false) {
   if (!sb || !code || !rawJson) return false;
   const rc = normCode(code);
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return false;
+  const user = { id: GUEST_ID };
 
   const innerG = healRoom(unwrapRoomData(rawJson));
   if (!innerG || !innerG.teams) return false;
@@ -885,9 +586,6 @@ function sbWatchRoom(code) {
       try {
         if (!payload || payload.sender === DPID || !G) return;
 
-        // 0. Force Claim Host: a newer hostEpoch always outranks stale host heartbeats / snapshots
-        if (payload.kind === 'HOST_TAKEOVER' && payload.d) { try { hxRecvTakeover(payload.d, null, payload.sender); } catch (e) { console.error(e); } return; }
-
         // 1. Mergeable concurrent actions (XI, Ready/Go, Team Claim, Impact Sub, Super Over picks, Chat)
         if (payload.kind === 'action' && payload.a && payload.a.k) {
           apply(G, { ...payload.a, src: payload.sender });
@@ -950,13 +648,25 @@ function sbWatchRoom(code) {
     )
     .subscribe();
 }
-function AuthGate({ children }) {
-  const [user, setUser] = React.useState(undefined);
-  const [mode, setMode] = React.useState('login');
-  const [username, setUsername] = React.useState('');
-  const [password, setPassword] = React.useState('');
-  const [err, setErr] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
+function GuestChip() {
+  const [n, setN] = React.useState(() => { try { return localStorage.getItem('ipl_mgr') || ''; } catch (e) { return ''; } });
+  const ph = 'Guest-' + GUEST_ID.slice(0, 4).toUpperCase();
+  return (
+    <div className="fixed bottom-2 left-2 z-[90] flex items-center gap-1.5 rounded-full bg-slate-900/90 border border-slate-700 px-3 py-1 text-[11px] text-slate-200 shadow-lg">
+      <span>👤</span>
+      <input
+        value={n}
+        maxLength={24}
+        aria-label="Display name"
+        placeholder={ph + ' (optional name)'}
+        onChange={(e) => { const v = e.target.value; setN(v); try { localStorage.setItem('ipl_mgr', v); } catch (x) {} }}
+        className="bg-transparent outline-none w-36 text-white placeholder-slate-400"
+      />
+    </div>
+  );
+}
+
+function GuestShell({ children }) {
   const [saveStatus, setSaveStatus] = React.useState('idle');
   const [countdown, setCountdown] = React.useState(null);
 
@@ -994,430 +704,51 @@ function AuthGate({ children }) {
     };
   }, [saveStatus, countdown]);
 
+  // Non-blocking restore of rooms this guest created / already joined on this device
   React.useEffect(() => {
-    if (!sb) {
-      setErr('Database service failed to load. Check your internet connection and reload.');
-      setUser(null);
-      return;
-    }
-const syncRooms = async (u) => {
-      if (!u) { window.__sbUserId = null; setUser(null); return; }
-      window.__sbUserId = u.id;
-      const name = u.user_metadata?.username || u.user_metadata?.full_name || (u.email ? u.email.split('@')[0] : 'Player');
-      try { localStorage.setItem('ipl_mgr', name); } catch (e) {}
+    if (!sb) return;
+    let dead = false;
+    (async () => {
       try {
-        const { data: rows } = await sb.from('rooms').select('code, host_uid, data');
+        const codes = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (k.indexOf('ipl_saved_rooms_') === 0) {
+            const c = k.slice(16);
+            if (/^[A-Za-z0-9_-]{2,20}$/.test(c)) codes.push(c);
+          }
+        }
+        let q = sb.from('rooms').select('code, host_uid, data');
+        q = codes.length ? q.or('host_uid.eq.' + GUEST_ID + ',code.in.(' + codes.join(',') + ')') : q.eq('host_uid', GUEST_ID);
+        const { data: rows } = await q;
+        if (dead) return;
         (rows || []).forEach((row) => {
           if (!row || !row.code || !row.data) return;
-          const isCreator = row.host_uid === u.id;
+          const isCreator = row.host_uid === GUEST_ID;
           const localRaw = localStorage.getItem('ipl_saved_rooms_' + row.code);
-          // Only auto-sync rooms you created or already joined on this device
           if (!isCreator && !localRaw) return;
-
           const innerG = unwrapRoomData(row.data);
           if (!innerG || !innerG.teams) return;
           const mySavedTeam = localStorage.getItem('ipl_me_' + row.code) || null;
           const wrapped = JSON.stringify({
-            g: innerG,
-            me: mySavedTeam,
-            myTeam: mySavedTeam,
+            g: innerG, me: mySavedTeam, myTeam: mySavedTeam,
             myRole: isCreator ? 'host' : 'player',
-            host_uid: row.host_uid,
-            roomCode: row.code,
-            ts: Date.now()
+            host_uid: row.host_uid, roomCode: row.code, ts: Date.now()
           });
-
-          if (!localRaw) {
-            localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped);
-            return;
-          }
+          if (!localRaw) { localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped); return; }
           const localProg = getRoomProg(localRaw).score;
           const cloudProg = getRoomProg(innerG).score;
-          if (localProg > cloudProg) {
-            sbSaveRoom(row.code, localRaw);
-          } else {
-            localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped);
-          }
+          if (localProg > cloudProg) sbSaveRoom(row.code, localRaw);
+          else localStorage.setItem('ipl_saved_rooms_' + row.code, wrapped);
         });
       } catch (e) { console.warn('[supabase restore]', e); }
-      setUser(u);
-    };
-    sb.auth.getSession().then(({ data }) => syncRooms(data?.session?.user || null));
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
-      syncRooms(session?.user || null);
-    });
-    return () => subscription.unsubscribe();
+    })();
+    return () => { dead = true; };
   }, []);
 
-  const cleanId = (u) => u.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  const toEmail = (u) => cleanId(u) + '@iplsim.app';
-
-  const handleUsernameAuth = async (e) => {
-    e.preventDefault();
-    setErr('');
-    const rawUser = username.trim();
-    const id = cleanId(rawUser);
-
-    if (id.length < 3) return setErr('Username must be at least 3 letters or numbers.');
-    if (password.length < 6) return setErr('Password must be at least 6 characters.');
-
-    setBusy(true);
-    try {
-      const fakeEmail = toEmail(rawUser);
-      if (mode === 'signup') {
-        const { error } = await sb.auth.signUp({
-          email: fakeEmail,
-          password,
-          options: { data: { username: rawUser } }
-        });
-        if (error) setErr(error.message.includes('already registered') ? 'This username is already taken. Please Sign In.' : error.message);
-      } else {
-        const { error } = await sb.auth.signInWithPassword({ email: fakeEmail, password });
-        if (error) setErr('Incorrect username or password. Please check or Sign Up first.');
-      }
-    } catch (ex) {
-      setErr('Network error. Please check your internet connection.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleGoogle = async () => {
-    setErr('');
-    setBusy(true);
-    try {
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname }
-      });
-      if (error) setErr(error.message);
-    } catch (ex) {
-      setErr('Google sign-in failed. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await sb.auth.signOut();
-      if (typeof purgeRoomSession === 'function') purgeRoomSession();
-      localStorage.removeItem('ipl_mgr');
-    } catch (e) {
-      console.error('[logout]', e);
-    } finally {
-      setUser(null);
-      window.location.replace(window.location.pathname);
-    }
-  };
-  if (user === undefined) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-amber-400 font-bold text-lg">
-        🏏 Verifying account...
-      </div>
-    );
-  }
-
-  // Compulsory full-page login gate: <App/> is never mounted until user is authenticated
-  if (!user) {
-return (
-    <div className="cs-stadium-bg w-full flex flex-col items-center justify-center px-4 py-6 text-white">
-      {/* Sweeping Floodlight Beams & Fireworks */}
-      <div className="cs-beam-left" />
-      <div className="cs-beam-right" />
-      <div className="cs-firework cs-fw-blue" />
-      <div className="cs-firework cs-fw-gold" />
-      <div className="cs-firework cs-fw-cyan" />
-
-      {/* Mowed Turf Floor & Stadium Horizon Silhouette */}
-      <div className="cs-turf-floor" />
-      <svg
-        className="absolute bottom-[22vh] left-0 w-full h-24 opacity-35 pointer-events-none"
-        viewBox="0 0 1440 120"
-        preserveAspectRatio="none"
-      >
-        <path
-          d="M0,120 L0,70 Q360,15 720,45 Q1080,15 1440,70 L1440,120 Z"
-          fill="#020617"
-          stroke="#38bdf8"
-          strokeOpacity="0.35"
-          strokeWidth="1.5"
-        />
-      </svg>
-
-      {/* Stadium Floodlight Towers (Left & Right) */}
-      <div className="hidden sm:grid grid-cols-3 gap-1 p-1.5 rounded-lg bg-slate-900/90 border border-sky-400/60 shadow-[0_0_28px_rgba(56,189,248,0.75)] absolute top-5 left-6 -rotate-12 pointer-events-none">
-        {[...Array(9)].map((_, i) => (
-          <span key={i} className="w-2.5 h-2.5 rounded-full bg-sky-100 shadow-[0_0_8px_#fff]" />
-        ))}
-      </div>
-      <div className="hidden sm:grid grid-cols-3 gap-1 p-1.5 rounded-lg bg-slate-900/90 border border-sky-400/60 shadow-[0_0_28px_rgba(56,189,248,0.75)] absolute top-5 right-6 rotate-12 pointer-events-none">
-        {[...Array(9)].map((_, i) => (
-          <span key={i} className="w-2.5 h-2.5 rounded-full bg-sky-100 shadow-[0_0_8px_#fff]" />
-        ))}
-      </div>
-
-      {/* Twinkling Crowd Camera Flashes */}
-      <div className="cs-flash" style={{ bottom: '26vh', left: '8%', animationDelay: '0.2s' }} />
-      <div className="cs-flash" style={{ bottom: '28vh', left: '19%', animationDelay: '1.1s' }} />
-      <div className="cs-flash" style={{ bottom: '25vh', left: '34%', animationDelay: '1.9s' }} />
-      <div className="cs-flash" style={{ bottom: '27vh', right: '32%', animationDelay: '0.6s' }} />
-      <div className="cs-flash" style={{ bottom: '29vh', right: '18%', animationDelay: '1.5s' }} />
-      <div className="cs-flash" style={{ bottom: '25vh', right: '9%', animationDelay: '2.1s' }} />
-
-      {/* Rising Gold Stadium Sparks */}
-      <div className="cs-spark" style={{ bottom: '12%', left: '12%', animationDelay: '0s' }} />
-      <div className="cs-spark" style={{ bottom: '8%', left: '28%', animationDelay: '1.4s' }} />
-      <div className="cs-spark" style={{ bottom: '10%', right: '26%', animationDelay: '0.8s' }} />
-      <div className="cs-spark" style={{ bottom: '14%', right: '11%', animationDelay: '2.3s' }} />
-
-      {/* Top Golden Crown + Cricket Ball Logo */}
-      <div className="relative z-10 flex flex-col items-center mb-5">
-        <div className="relative flex items-center justify-center mb-1.5">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-yellow-200 via-amber-400 to-yellow-700 border-2 border-yellow-100 shadow-[0_0_30px_rgba(250,204,21,0.65)] flex items-center justify-center text-2xl">
-            🏏
-          </div>
-          <span className="absolute -top-4 text-xl drop-shadow-[0_0_10px_rgba(250,204,21,0.95)]">👑</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="h-[2px] w-10 sm:w-16 bg-gradient-to-r from-transparent via-sky-400 to-amber-400" />
-          <span className="text-lg sm:text-2xl font-black italic tracking-[0.2em] text-white drop-shadow-[0_2px_12px_rgba(56,189,248,0.5)]">
-            CRICKET SIMULATION
-          </span>
-          <div className="h-[2px] w-10 sm:w-16 bg-gradient-to-l from-transparent via-sky-400 to-amber-400" />
-        </div>
-      </div>
-
-      {/* Double-Slider Auth Card */}
-      <div className={`cs-slider-box relative z-10 ${mode === 'signup' ? 'cs-right-active' : ''}`}>
-        {/* SIGN IN PANEL (Left Side) */}
-        <div className="cs-form-panel cs-signin-panel">
-          <div className="text-center mb-5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold italic text-white">Sign In</h1>
-            <p className="text-xs text-slate-400 mt-1">Login to continue your cricket journey</p>
-          </div>
-
-          {err && mode === 'login' && (
-            <div className="mb-3 px-3 py-2 rounded-xl bg-red-500/20 border border-red-400/60 text-red-200 text-xs">
-              ⚠️ {err}
-            </div>
-          )}
-
-          <form onSubmit={handleUsernameAuth} className="space-y-3.5">
-            <div className="cs-input-wrap flex items-center gap-3 rounded-xl px-3.5 py-2.5">
-              <span>👤</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Username / Email"
-                required
-                className="w-full bg-transparent outline-none text-sm text-white placeholder-slate-400"
-              />
-            </div>
-
-            <div className="cs-input-wrap flex items-center gap-3 rounded-xl px-3.5 py-2.5">
-              <span>🔒</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                required
-                className="w-full bg-transparent outline-none text-sm text-white placeholder-slate-400"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
-                <input type="checkbox" defaultChecked className="accent-sky-400" />
-                <span>Remember Me</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setErr('Use "Sign in with Google" or ask the host to reset your password.')}
-                className="text-sky-400 hover:text-amber-300 underline cursor-pointer"
-              >
-                Forgot Password?
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="cs-gold-btn w-full py-3 text-slate-950 font-black italic text-base tracking-wider flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              {busy ? (
-                <>
-                  <span className="cricket-ball-spinner" />
-                  <span className="text-xs not-italic font-extrabold">ENTERING STADIUM...</span>
-                </>
-              ) : (
-                <span>LOGIN ❯</span>
-              )}
-            </button>
-          </form>
-
-          <div className="text-center text-[11px] font-bold tracking-widest text-slate-400 my-3">OR</div>
-
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            className="w-full py-2.5 rounded-full bg-slate-950/75 hover:bg-slate-900 border border-sky-400/50 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition-all hover:border-amber-300 disabled:opacity-60 cursor-pointer"
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            </svg>
-            <span>Sign in with Google</span>
-          </button>
-
-          <p className="md:hidden text-center text-xs text-slate-300 mt-4">
-            New here?{' '}
-            <button type="button" onClick={() => { setMode('signup'); setErr(''); }} className="text-amber-400 font-bold underline">
-              Create Account
-            </button>
-          </p>
-        </div>
-
-        {/* CREATE ACCOUNT PANEL (Right Side) */}
-        <div className="cs-form-panel cs-signup-panel">
-          <div className="text-center mb-5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold italic text-white">Create Account</h1>
-            <p className="text-xs text-slate-400 mt-1">Register your franchise manager account</p>
-          </div>
-
-          {err && mode === 'signup' && (
-            <div className="mb-3 px-3 py-2 rounded-xl bg-red-500/20 border border-red-400/60 text-red-200 text-xs">
-              ⚠️ {err}
-            </div>
-          )}
-
-          <form onSubmit={handleUsernameAuth} className="space-y-3.5">
-            <div className="cs-input-wrap flex items-center gap-3 rounded-xl px-3.5 py-2.5">
-              <span>👤</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Choose Username (e.g. rohit45)"
-                required
-                className="w-full bg-transparent outline-none text-sm text-white placeholder-slate-400"
-              />
-            </div>
-
-            <div className="cs-input-wrap flex items-center gap-3 rounded-xl px-3.5 py-2.5">
-              <span>🔒</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password (min 6 chars)"
-                required
-                className="w-full bg-transparent outline-none text-sm text-white placeholder-slate-400"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="cs-gold-btn w-full py-3 text-slate-950 font-black italic text-base tracking-wider flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              {busy ? (
-                <>
-                  <span className="cricket-ball-spinner" />
-                  <span className="text-xs not-italic font-extrabold">CREATING...</span>
-                </>
-              ) : (
-                <span>SIGN UP ❯</span>
-              )}
-            </button>
-          </form>
-
-          <div className="text-center text-[11px] font-bold tracking-widest text-slate-400 my-3">OR</div>
-
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            className="w-full py-2.5 rounded-full bg-slate-950/75 hover:bg-slate-900 border border-sky-400/50 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition-all hover:border-amber-300 disabled:opacity-60 cursor-pointer"
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            </svg>
-            <span>Continue with Google</span>
-          </button>
-
-          <p className="md:hidden text-center text-xs text-slate-300 mt-4">
-            Already have an account?{' '}
-            <button type="button" onClick={() => { setMode('login'); setErr(''); }} className="text-amber-400 font-bold underline">
-              Sign In
-            </button>
-          </p>
-        </div>
-
-        {/* ROYAL BLUE & GOLD SLIDING OVERLAY */}
-        <div className="cs-overlay-wrap">
-          <div className="cs-overlay">
-            {/* Left Overlay (Visible when on Sign Up) */}
-            <div className="cs-overlay-panel cs-overlay-left">
-              <div className="text-4xl mb-2 drop-shadow-[0_0_14px_rgba(250,204,21,0.75)]">🏆</div>
-              <h2 className="text-3xl font-black italic bg-gradient-to-r from-white via-sky-200 to-amber-300 bg-clip-text text-transparent">
-                Welcome Back!
-              </h2>
-              <p className="text-xs sm:text-sm text-sky-100/85 mt-3 mb-6 leading-relaxed">
-                Already own a franchise? Sign in to jump straight back into your live auction &amp; points table.
-              </p>
-              <button
-                type="button"
-                onClick={() => { setMode('login'); setErr(''); }}
-                className="px-9 py-2.5 rounded-full border-2 border-amber-400 text-amber-300 font-extrabold text-xs tracking-widest uppercase hover:bg-amber-400 hover:text-slate-950 shadow-[0_0_18px_rgba(251,191,36,0.35)] transition-all cursor-pointer"
-              >
-                Sign In
-              </button>
-            </div>
-
-            {/* Right Overlay (Visible when on Sign In) */}
-            <div className="cs-overlay-panel cs-overlay-right">
-              <div className="text-4xl mb-2 drop-shadow-[0_0_14px_rgba(56,189,248,0.8)]">⚡</div>
-              <h2 className="text-3xl font-black italic bg-gradient-to-r from-white via-sky-200 to-amber-300 bg-clip-text text-transparent">
-                Hello, Manager!
-              </h2>
-              <p className="text-xs sm:text-sm text-sky-100/85 mt-3 mb-6 leading-relaxed">
-                Build your dream IPL squad, bid live, and rule the stadium with automatic cloud sync.
-              </p>
-              <button
-                type="button"
-                onClick={() => { setMode('signup'); setErr(''); }}
-                className="px-9 py-2.5 rounded-full border-2 border-amber-400 text-amber-300 font-extrabold text-xs tracking-widest uppercase hover:bg-amber-400 hover:text-slate-950 shadow-[0_0_18px_rgba(251,191,36,0.35)] transition-all cursor-pointer"
-              >
-                Sign Up
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );  }
-
   return (
-    <>  
-      <div className="fixed bottom-2 left-2 z-[90] flex items-center gap-2 rounded-full bg-slate-900/90 border border-slate-700 px-3 py-1 text-[11px] text-slate-200 shadow-lg">
-        <span>👤 {user.user_metadata?.username || user.user_metadata?.full_name || user.email?.split('@')[0]}</span>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="text-rose-400 font-bold hover:underline"
-        >
-          Logout
-        </button>
-      </div>
+    <>
+      <GuestChip />
       {children}
     </>
   );
@@ -2395,6 +1726,9 @@ try{mxArchiveSeason(g)}catch(e){}injReset(g);if(fmt0==='mega')megaReset(g);try{a
  case'hreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&!(g.vt||[]).includes(a.t))g.hq={t:a.t};break}
  case'hdec':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src))g.hq=null;break}
  case'reclaim':{const t=g.oh;if(a.src&&t&&g.teams[t]&&g.teams[t].h===a.src&&!(PEER&&g.teams[t].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==t).concat(t);g.xf=t;g.hq=null;stepDown()}break}
+ case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
+ case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
+ case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
  case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
 /* ================= FAILOVER: backup, co-host hierarchy, watchdog ================= */
@@ -2534,7 +1868,7 @@ function bk(){try{if(EXITING||!G||!G.code)return;try{backupTournamentRoomState()
 function readBk(){try{const b=JSON.parse(localStorage.getItem('ipl_bk')||'null');return b&&b.roomCode&&Date.now()-b.ts<43200000?b:null}catch(e){return null}}
 if(!FOINIT){FOINIT=1;
  /* host heartbeat every 2s so idle phases never look dead */
- makeTicker(()=>{if(HOST&&G){const m={k:'HB',rev:G.rev||0,sr:G.stateRev||0,he:G.hostEpoch||0,mh:G.mhid||null,lv:LIVE()};CONNS.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}},2000);
+ makeTicker(()=>{if(HOST&&G){const m={k:'HB',rev:G.rev||0,sr:G.stateRev||0,he:G.hostEpoch||0,lv:LIVE()};CONNS.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}},2000);
  makeTicker(()=>{if(!HOST&&CONN&&CONN.open)try{CONN.send({k:'ping'})}catch(e){}},3000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){LRX=Date.now();if(!HOST&&G&&(!CONN||!CONN.open))retry(G.code)}});
  /* client watchdog: silent channel for 7s => treat host as dropped and recover */
@@ -3133,8 +2467,8 @@ function tick() {
   }, 550);
 }
 function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='HOST_TAKEOVER'){try{hxRecvTakeover(d,c,null)}catch(e){console.error(e)}return}if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
- PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+ PEER.on('open',()=>{if(gen!==HR.gen)return;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
    /* the broker still holds our old (zombie) socket: tear down, back off, retry — never a dead-end loader */
@@ -3179,7 +2513,6 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  CONN=c;
  const to=setTimeout(()=>{if(CONN===c&&!c.open){try{c.close()}catch(e){}CONN=null;jFail(code)}},3500);
  c.on('data',d=>{LRX=Date.now();
-  if(d&&d.k==='HOST_TAKEOVER'){try{hxRecvTakeover(d,null,null)}catch(e){console.error(e)}return}
   if(d&&d.k==='HB'){if(G&&d.he!=null&&d.he<(G.hostEpoch||0))return;if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();try{if(G&&d.sr>(G.stateRev||0)&&Date.now()-SRX.lastApply>4000)srRS(c)}catch(e){}return}
   if(d&&d.k==='AUP'){try{if(G&&G.au&&G.ph==='au'&&d.base===(G.stateRev||0)&&d.lot===srLot(G)){Object.assign(G.au,d.p);G.rt=d.rtn?d.rt:null;G.stateRev=d.sr;G.updatedAt=d.ts;SRX.lastApply=Date.now();rr()}else srRS(c)}catch(e){}return}
   if(d&&(d.k==='BID_ACK'||d.k==='BID_NACK')){try{if(d.k==='BID_NACK')srNack(d)}catch(e){}return}
@@ -3245,14 +2578,17 @@ async function resume(code) {
       ? (uid && row.host_uid === uid)
       : (r && r.myRole === 'host');
 
-    // Non-host players can NEVER resume as Host — route them to normal player join
-    if (!isOwner) {
-      return join(code);
+    {
+      const g0 = r && unwrapRoomData(r), cl0 = row && row.data ? unwrapRoomData(row.data) : null;
+      const top = (cl0 && (cl0.hostEpoch || 0) > ((g0 && g0.hostEpoch) || 0)) ? cl0 : g0;
+      const hxOn = !!(top && (top.hostEpoch || 0) > 0 && top.mhid);
+      if (hxOn && top.mhid !== DPID) return join(code);
+      if (!isOwner && !(hxOn && top.mhid === DPID)) return join(code);
     }
 
     let g = r && unwrapRoomData(r);
     const cloudG = row && row.data ? unwrapRoomData(row.data) : null;
-    if (cloudG && (!g || getRoomProg(cloudG).score >= getRoomProg(g).score)) {
+    if (cloudG && (!g || (cloudG.hostEpoch || 0) > (g.hostEpoch || 0) || ((cloudG.hostEpoch || 0) === (g.hostEpoch || 0) && getRoomProg(cloudG).score >= getRoomProg(g).score))) {
       g = cloudG;
     }
     if (!g) return;
@@ -3687,7 +3023,7 @@ function App(){
  const joined=G?AT(G).filter(t=>G.teams[t].h).length:0,holds=!!(G&&ME&&G.teams[ME]&&((PEER&&G.teams[ME].h===PEER.id)||(HOST&&String(G.teams[ME].h).indexOf('local-')===0))),full=!!G&&joined>=(G.n||10)&&!holds;
  const link=G?location.origin+location.pathname+'?room='+G.code:'';
  const isVice=!!(G&&!HOST&&holds&&(G.vt||[]).includes(ME)),isCo=!!(G&&!HOST&&holds&&autopilotOrder(G).includes(ME));
- useEffect(()=>{if(!G||HOST||!LOST||!(isCo||isVice))return;const ord=autopilotOrder(G),idx=Math.max(0,ord.indexOf(ME)),code=G.code;const go=()=>{if(!HOST&&LOST&&G){G.xf=null;try{RCX().isIndependentSessionActive=true}catch(e){}startHost(G,ME,idx===0?6:8,!isMainDevice(G))}};const tm=setTimeout(()=>{if(HOST||!LOST)return;if(G.xf===ME||idx===0)go();else probeHost(code,v=>{if(v===true){try{retry(code)}catch(e){}}else go()})},G.xf===ME?600:idx===0?150:400+idx*1200);return()=>clearTimeout(tm)},[LOST,isCo,isVice,!!G,LTRY]);
+ useEffect(()=>{if(!G||HOST||!LOST||!(isCo||isVice))return;const ord=autopilotOrder(G),idx=Math.max(0,ord.indexOf(ME)),code=G.code;const go=()=>{if(!HOST&&LOST&&G){G.xf=null;try{RCX().isIndependentSessionActive=true}catch(e){}try{if(!isMainDevice(G)&&G.viceHostId!==ME)window.__HXP={code:G.code,t:ME,pid:DPID}}catch(e){}startHost(G,ME,idx===0?6:8,!isMainDevice(G))}};const tm=setTimeout(()=>{if(HOST||!LOST)return;if(G.xf===ME||idx===0)go();else probeHost(code,v=>{if(v===true){try{retry(code)}catch(e){}}else go()})},G.xf===ME?600:idx===0?150:400+idx*1200);return()=>clearTimeout(tm)},[LOST,isCo,isVice,!!G,LTRY]);
  
  try{RCX().isMainHost=isMainHost();RCX().isTempManager=!!HOST&&!isMainHost();RCX().isHost=isMainHost();RCX().isCoHost=!!(isVice||isCo||isCoHostX())}catch(e){}
  const Top=<div className="tb w-full max-w-full overflow-x-hidden px-3 py-2" style={{...(G&&vm&&M&&!M.done?{position:'sticky',top:0,zIndex:35,backgroundColor:'var(--card)'}:null),background:`linear-gradient(90deg,${TC[ME]||'#0F1B3D'}77,var(--card) 70%,${TS[ME]||'#D4AF37'}55)`,borderBottom:'3px solid var(--acc)',boxShadow:'0 4px 24px '+(TC[ME]||'#F5C518')+'55'}}>
@@ -3717,11 +3053,11 @@ function App(){
     {!G&&<Pb onClick={()=>{if(confirm('Clear all remembered rooms on this device? Saved tournaments listed on the Home screen will be removed.')){clearAllSavedRooms();location.replace(location.pathname)}}}>🧹 Clear Stale Rooms</Pb>}
     {!HOST&&holds&&!isVice&&G&&<Pb onClick={()=>dispatch({k:'hreq',t:ME})}>🙋 Request Host</Pb>}
     {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}
-    {G&&!(RCX().isHost||RCX().isCoHost)&&hxCanClaim()&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
-     <Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);forceClaimHost()}}>👑 Force Claim Host</Pb></div>}
     {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
-     {hxCanClaim()&&<Pb c="bg-red-700 text-white" onClick={()=>{setDr(false);forceClaimHost()}}>👑 Force Claim Host</Pb>}
+     {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
+     {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
+     {isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="rounded-lg bg-slate-900 border border-amber-400 p-1.5 text-xs space-y-1"><div>🙋 <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.')){setDr(false);dispatch({k:'vhgrant'})}}}>✅ Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>❌ Deny</Btn></div></div>}
      {HOST&&<Pb c="bg-amber-600 text-white" disabled={!canGoBack()} onClick={()=>{setDr(false);hostGoBack()}}>↩️ Go Back{toSetup()?': Season Auction Setup':STK.length?': '+phName(STK[STK.length-1].ph):''}</Pb>}
      <Pb onClick={()=>dispatch({k:'npcset',v:!G.npcOk,t:HOST?undefined:ME})}>🤖 NPC Engine Control: {G.npcOk?'Enabled':'Disabled'}</Pb>
      {isMainHost()&&<NpcToggleCard/>}
@@ -3749,7 +3085,7 @@ function App(){
  useEffect(()=>{try{const to=G&&PEER&&G.chd&&G.chd[PEER.id];if(to&&G.teams[to]&&G.teams[to].h===PEER.id&&ME!==to){ME=to;try{localStorage.setItem('ipl_me',to);localStorage.setItem('ipl_me_'+G.code,to)}catch(e){}N(x=>x+1)}}catch(e){}},[G&&G.cqv]);
  const free=t=>!G.teams[t].h||!(G.lv||[]).includes(G.teams[t].h);
  const [rcx,setRcx]=useState(false);const LT=(()=>{try{return G&&G.teams?localStorage.getItem('ipl_last_'+G.code):null}catch(e){return null}})();
- const Ban=G&&<>{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.{hxCanClaim()&&<button type="button" onClick={forceClaimHost} className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black bg-amber-400 text-black active:scale-95 whitespace-nowrap">👑 Force Claim Host</button>}</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.{!RCX().isIndependentSessionActive&&hxCanClaim()&&<button type="button" onClick={forceClaimHost} className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black bg-amber-400 text-black active:scale-95 whitespace-nowrap">👑 Force Claim Host</button>}</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. </div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
+ const Ban=G&&<>{isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="fixed top-28 right-2 z-[85] max-w-[90%] rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div>🛡️ <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.'))dispatch({k:'vhgrant'})}}>Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>Deny</Btn></div></div>}{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. </div>}{HOST&&HERR>0&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room…</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
  const sv=!G?savedRooms():[];void svn;
 const SavedUI = !G && sv.length > 0 && (
     <div className="rounded-xl border-2 p-2 space-y-2" style={{ borderColor: 'var(--acc)' }}>
@@ -4115,34 +3451,6 @@ lastSig=sig;setSt('ok')}catch(e){const msg=String((e&&e.message)||e);
  else if(/failed to fetch|networkerror|load failed|abort|timed? ?out|unreachable/i.test(msg)){/* offline or CORS-blocked: keep data locally and retry on its own */
   setSt('pending','Cloud not reachable right now. Your progress is saved on this device and will sync automatically.');setTimeout(()=>{if(acct())touch()},30000)}
  else setSt('error',msg)}finally{busy=false;if(again){again=0;touch()}}}
-async function adopt(a,pre){setAcct(a);await saveRec(a);let changed=0;try{const d=pre||await pull(a);if(d)changed=mergeIn(d)}catch(e){setSt('error','Could not read the cloud save: '+((e&&e.message)||e))}
-ls.set('ipl_mgr',a.name||ls.get('ipl_mgr')||'');await push(true);return changed}
-const unreachable=()=>new Error('Cloud is unreachable right now. Check your connection and try again, or keep playing as Guest.');
-
-async function signUp(name,user,pw){user=norm(user);name=String(name||'').trim();if(!name||!user||String(pw||'').length<4)throw new Error('Enter a display name, a username/email and a password (4+ characters).');
-if(window.SM&&SM.fbOn()){if(String(pw||'').length<6)throw new Error('Cloud passwords need at least 6 characters.');const fb=await SM.fbAuth('up',user,pw);return adopt({mode:'pw',p:'fb',user,name,fb})}
-const ph=await sha('pw|'+user+'|'+pw);
-if(CFG.KVDB_BUCKET){const ak='a-'+await sha('acct|'+user);let ex;try{ex=await kvGet(ak)}catch(e){throw unreachable()}if(ex)throw new Error('That username is already taken. Try Login instead.');const dk='d-'+await sha('data|'+user+'|'+pw);try{await kvPut(ak,JSON.stringify({u:name,ph,dk}))}catch(e){throw new Error('Could not create the cloud account: '+e.message)}return adopt({mode:'pw',p:'kv',user,name,dk})}
-return adopt({mode:'pw',p:'jb',user,name,ph,jb:''})}
-async function login(user,pw){user=norm(user);if(!user||!pw)throw new Error('Enter your username/email and password.');if(window.SM&&SM.fbOn()){const fb=await SM.fbAuth('in',user,pw);const nm=await SM.fbName(fb);return adopt({mode:'pw',p:'fb',user,name:nm||user,fb})}
-const ph=await sha('pw|'+user+'|'+pw);
-if(CFG.KVDB_BUCKET){let ex;try{ex=await kvGet('a-'+await sha('acct|'+user))}catch(e){throw unreachable()}if(!ex)throw new Error('No account found with that username. Try Sign Up.');let rec;try{rec=JSON.parse(ex)}catch(e){throw new Error('That account record is damaged.')}if(rec.ph!==ph)throw new Error('Wrong password.');return adopt({mode:'pw',p:'kv',user,name:rec.u||user,dk:rec.dk})}
-const loc=ls.get('ipl_acc_'+await sha('acct|'+user));if(!loc)throw new Error('No account for that username on this device. On a new device, paste your Sync Key under "Restore".');const rec=JSON.parse(loc);if(rec.ph!==ph)throw new Error('Wrong password.');return adopt({mode:'pw',p:'jb',user,name:rec.u||user,ph,jb:rec.jb||''})}
-async function gmail(email,name){email=norm(email);if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(email))throw new Error('Enter a valid Gmail address (name@gmail.com).');const nm=String(name||'').trim()||email.split('@')[0];
-if(CFG.KVDB_BUCKET)return adopt({mode:'gmail',p:'kv',user:email,name:nm,dk:'d-'+await sha('data|gmail|'+email)});
-return adopt({mode:'gmail',p:'jb',user:email,name:nm,jb:ls.get('ipl_gm_'+await sha('gmail|'+email))||''})}
-/* v1.2.4: local secure fallback so the Sync Key never hangs on "Generating..." when the cloud is unreachable */
-function localKey(a){try{if(!a)return '';if(!a.lk){let hx='';try{hx=String(crypto?.randomUUID?.()||'').replace(/-/g,'')}catch(e){}
- if(hx.length<32){try{const u=new Uint8Array(16);crypto.getRandomValues(u);hx=Array.from(u,b=>b.toString(16).padStart(2,'0')).join('')}catch(e){hx=Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')}}
- a.lk=hx.slice(0,32);try{ls.set(AK,JSON.stringify(a))}catch(e){}}
- return 'IPLSYNC:loc:'+a.lk}catch(e){return ''}}
-function syncKey(){const a=acct();if(!a)return '';if(a.p==='kv')return 'IPLSYNC:kv:'+CFG.KVDB_BUCKET+':'+a.dk;return a.jb?'IPLSYNC:jb:'+a.jb:localKey(a)}
-async function restoreKey(key){const m=String(key||'').trim().split(':');if(m[0]!=='IPLSYNC')throw new Error('That does not look like a Sync Key.');let a;
-if(m[1]==='kv'){if(!CFG.KVDB_BUCKET||m[2]!==CFG.KVDB_BUCKET||!m[3])throw new Error('This key belongs to a different cloud bucket.');a={mode:'key',p:'kv',dk:m[3]}}
-else if(m[1]==='loc')throw new Error('That is an offline key made while the cloud was unreachable. On the original device tap Sync now to upgrade it, then use the new key.');else if(m[1]==='jb'&&m[2])a={mode:'key',p:'jb',jb:m[2]};else throw new Error('That Sync Key is not valid.');
-let d;try{d=await pull(a)}catch(e){throw unreachable()}if(!d)throw new Error('No cloud save was found for that key.');a.name=d.n||ls.get('ipl_mgr')||'Manager';return adopt(a,d)}
-function logout(){clearTimeout(tm);tm=0;lastSig='';setAcct(null);setSt('idle')}
-
 /* ---------- GLOBAL presence mesh: independent of lobby/rooms, runs on every screen ----------
    Own PeerJS identity (never touches PEER / the lobby peer). One browser claims the fixed relay id and
    counts everyone; all others connect to it as clients. If the relay leaves, someone else takes over. */
@@ -4183,7 +3491,7 @@ async()=>{const r=await jf('https://countapi.mileshilliard.com/api/v1/'+(first?'
 for(const t of tries){try{const n=await t();M.visits=n;ls.set('ipl_vc',String(n));if(first)try{sessionStorage.setItem('ipl_vc_hit','1')}catch(e){}emit();return n}catch(e){}}emit();return null}
 
 /* ---------- UID, friends, invites ---------- */
-function myUid(){const a=acct();if(!a)return '';const k=norm(a.user||a.dk||a.jb||a.name);if(!k)return '';return String(10000000+parseInt(sha256js('iplsim-uid|'+k).slice(0,8),16)%90000000)}
+function myUid(){return String(10000000+parseInt(sha256js('iplsim-uid|'+GUEST_ID).slice(0,8),16)%90000000)}
 const FK='ipl_friends';
 function getFriends(){try{const a=JSON.parse(ls.get(FK)||'[]');return Array.isArray(a)?a.filter(x=>x&&/^\d{8}$/.test(x.u)):[]}catch(e){return[]}}
 function setFriends(a){ls.set(FK,JSON.stringify(a));touch();emit()}
@@ -4238,65 +3546,19 @@ const INP='w-full bg-slate-700 rounded px-2 py-2 text-sm text-white outline-none
 const fmt=n=>(typeof n==='number'?n.toLocaleString():'—');
 function ago(t){if(!t)return 'never';const s=Math.max(0,(Date.now()-t)/1000|0);return s<10?'just now':s<60?s+'s ago':s<3600?(s/60|0)+'m ago':(s/3600|0)+'h ago'}
 
-function AuthModal(p){useX();const a=acct(),[tab,setTab]=React.useState(a?'account':'signup'),[f,setF]=React.useState({name:ls.get('ipl_mgr')||'',user:'',pw:''}),[gm,setGm]=React.useState(false),[ge,setGe]=React.useState(''),[key,setKey]=React.useState(''),[busyM,setBusyM]=React.useState(false),[err,setErr]=React.useState(''),[ok,setOk]=React.useState('');
-const upd=k=>e=>setF(Object.assign({},f,{[k]:e.target.value}));
-React.useEffect(()=>{if(a&&a.p!=='kv'&&!a.jb)push(true)},[!!a]);
-const run=async fn=>{if(busyM)return;setBusyM(true);setErr('');setOk('');try{const ch=await fn();if(ch>0){setOk('✅ Signed in. Loading your progress…');setTimeout(()=>{try{location.reload()}catch(e){}},700)}else{setBusyM(false);setGm(false);setTab('account');setOk('✅ Signed in. Save your Sync Key below!')}}catch(e){setErr(String((e&&e.message)||e));setBusyM(false)}};
-const copy=async()=>{const k=syncKey();if(!k){setErr('No Sync Key yet. Tap "Sync now" first.');return}try{await navigator.clipboard.writeText(k);setOk('📋 Sync Key copied')}catch(e){const el=document.getElementById('ix-key');if(el){el.select();try{document.execCommand('copy');setOk('📋 Sync Key copied')}catch(x){}}}};
-const enter=fn=>e=>{if(e.key==='Enter')fn()};
-const tabB=(id,l)=>h('button',{key:id,onClick:()=>{setTab(id);setErr('');setOk('')},className:'flex-1 py-1.5 text-xs font-bold rounded-lg '+(tab===id?'bg-amber-400 text-black':'bg-slate-700 text-white')},l);
-const gBtn=h('button',{onClick:()=>{setGm(true);setErr('')},className:'w-full flex items-center justify-center gap-2 rounded-lg bg-white text-slate-800 font-bold text-sm py-2 active:scale-95'},h('span',{className:'font-black',style:{color:'#4285F4'}},'G'),' Continue with Gmail');
-let body;
-if(gm){body=h('div',{className:'space-y-3'},h('div',{className:'text-center'},h('div',{className:'text-2xl font-black'},h('span',{style:{color:'#4285F4'}},'G'),h('span',{style:{color:'#EA4335'}},'o'),h('span',{style:{color:'#FBBC05'}},'o'),h('span',{style:{color:'#4285F4'}},'g'),h('span',{style:{color:'#34A853'}},'l'),h('span',{style:{color:'#EA4335'}},'e')),h('div',{className:'text-sm text-slate-300'},'Choose an account to continue to IPL 2026 Sim')),
-h('input',{className:INP,placeholder:'name@gmail.com',value:ge,onChange:e=>setGe(e.target.value),inputMode:'email',autoCapitalize:'none'}),
-h('input',{className:INP,placeholder:'Display / Manager name (optional)',value:f.name,maxLength:24,onChange:upd('name')}),
-h('div',{className:'text-[10px] text-slate-400'},'Demo sign-in: links this Gmail address to your cloud save. No Google password is requested or stored.'),
-h('div',{className:'flex gap-2'},h('button',{disabled:busyM,onClick:()=>run(()=>gmail(ge,f.name)),className:'flex-1 rounded-lg bg-blue-600 text-white font-bold py-2 disabled:opacity-40 active:scale-95'},busyM?'Linking…':'Continue'),h('button',{onClick:()=>setGm(false),className:'rounded-lg bg-slate-700 text-white font-bold px-3 py-2 active:scale-95'},'Back')))}
-else if(tab==='account'&&a){const k=syncKey();body=h('div',{className:'space-y-3 text-sm'},h('div',null,'Signed in as ',h('b',null,a.name||a.user||'Player'),a.user?h('div',{className:'text-xs text-slate-400 break-all'},a.user):null),
-h('div',{className:'rounded-lg bg-slate-800 p-2 text-xs'},h('div',null,'☁️ Cloud: ',h('b',null,ST.state==='ok'?'Synchronized | System Active':ST.state==='syncing'?'Syncing…':ST.state==='pending'?'Changes waiting to sync':ST.state==='error'?'Sync problem':'Ready')),h('div',{className:'text-slate-400'},'Last synced: '+ago(ST.last)+' · Mode: '+(a.p==='kv'?'account sync':'Sync Key')),ST.msg?h('div',{className:'text-red-300 break-words'},ST.msg):null),
-h('button',{onClick:()=>push(true),className:BTN+'bg-emerald-600 w-full text-xs'},'🔄 Sync now'),
-(()=>{const u=myUid();return u?h('div',{className:'rounded-lg bg-slate-800 p-2 space-y-1'},h('div',{className:'text-xs font-bold'},'🆔 Your Player UID'),h('div',{className:'text-2xl font-black text-amber-300 tracking-widest'},u),h('div',{className:'flex flex-wrap gap-2'},h('button',{onClick:async()=>{setOk((await copyTxt(u))?'📋 UID copied':'Copy failed')},className:BTN+'bg-indigo-600'},'📋 Copy UID'),h('a',{href:waUrl(u),target:'_blank',rel:'noopener noreferrer',className:BTN+'bg-green-600 inline-block'},'📲 Share via WhatsApp'))):null})(),
-h('div',{className:'rounded-lg p-2 space-y-1',style:{background:'#1e293b',border:'1px solid #F5C518'}},h('div',{className:'text-xs font-bold'},'🔑 Your Sync Key'),h('input',{id:'ix-key',readOnly:true,className:INP+' text-xs',value:k||'',onFocus:e=>e.target.select()}),k&&/^IPLSYNC:loc:/.test(k)?h('div',{className:'text-[11px] text-sky-300'},'Offline key: the cloud is not reachable yet. It upgrades to a cloud key automatically once Sync succeeds.'):null,h('button',{onClick:copy,className:BTN+'bg-indigo-600 w-full'},'📋 Copy Sync Key'),h('div',{className:'text-[11px] text-amber-300'},'⚠️ Save this Sync Key! If you forget your password or clear your browser cache, you can restore your entire account data anytime using this key.')),
-h(StatsTabs,null),
-h(ReqList,null),
-h('div',{className:'space-y-1'},h('div',{className:'text-xs font-bold'},'♻️ Restore from a Sync Key'),h('div',{className:'flex gap-2'},h('input',{className:INP+' text-xs',placeholder:'IPLSYNC:…',value:key,onChange:e=>setKey(e.target.value)}),h('button',{disabled:busyM||!key.trim(),onClick:()=>run(()=>restoreKey(key)),className:BTN+'bg-amber-600 disabled:opacity-40'},'Restore'))),
-h('button',{onClick:()=>{if(window.confirm('Log out? Your progress stays on this device.')){logout();p.close()}},className:BTN+'bg-red-700 w-full text-xs'},'🚪 Log Out'))}
-else{const su=tab==='signup';body=h('div',{className:'space-y-2'},gBtn,h('div',{className:'text-center text-[10px] text-slate-400'},'— or —'),
-su?h('input',{className:INP,placeholder:'Display / Manager name',value:f.name,maxLength:24,onChange:upd('name')}):null,
-h('input',{className:INP,placeholder:'Username or email',value:f.user,onChange:upd('user'),autoCapitalize:'none'}),
-h('input',{className:INP,type:'password',placeholder:'Password (4+ characters)',value:f.pw,onChange:upd('pw'),onKeyDown:enter(()=>run(()=>su?signUp(f.name,f.user,f.pw):login(f.user,f.pw)))}),
-h('button',{disabled:busyM,onClick:()=>run(()=>su?signUp(f.name,f.user,f.pw):login(f.user,f.pw)),className:'w-full rounded-lg bg-emerald-600 text-white font-bold py-2 disabled:opacity-40 active:scale-95'},busyM?'Please wait…':su?'Create account':'Log in'),
-h('div',{className:'space-y-1 pt-1'},h('div',{className:'text-xs font-bold'},'♻️ Have a Sync Key? Restore it'),h('div',{className:'flex gap-2'},h('input',{className:INP+' text-xs',placeholder:'IPLSYNC:…',value:key,onChange:e=>setKey(e.target.value)}),h('button',{disabled:busyM||!key.trim(),onClick:()=>run(()=>restoreKey(key)),className:BTN+'bg-amber-600 disabled:opacity-40'},'Restore'))),
-h('div',{className:'text-[10px] text-slate-400'},'Playing as Guest works with no account. Signing in backs up your teams, logos, saved tournaments and records to the cloud.'))}
-const modal=h('div',{className:'fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-3',onClick:p.close},h('div',{className:'w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-2xl p-4 space-y-3 text-white',style:{background:'#0f172a',border:'2px solid #F5C518'},onClick:e=>e.stopPropagation()},
-h('div',{className:'flex items-center justify-between'},h('b',{className:'text-lg'},'👤 '+(a?'Account':'Sign Up / Login')),h('button',{onClick:p.close,className:'text-xl px-2','aria-label':'Close'},'×')),
-(!gm&&!a)||(!gm&&a)?h('div',{className:'flex gap-1'},a?tabB('account','Account'):null,a?null:tabB('signup','Sign Up'),a?null:tabB('login','Login')):null,
-body,err?h('div',{className:'text-xs text-red-300 break-words'},err):null,ok?h('div',{className:'text-xs text-emerald-300'},ok):null));
-return ReactDOM.createPortal(modal,document.body)}
-
-const STK='ipl_career_stats';
-const emptyS=()=>({matches:0,runs:0,wickets:0,highest:0,centuries:0,fifties:0,fivew:0});
-function statsGet(){let o={};try{o=JSON.parse(LS.getItem(STK)||'{}')||{}}catch(e){}return{global:{...emptyS(),...(o.global||{})},tourney:{...emptyS(),...(o.tourney||{})},quick:{...emptyS(),...(o.quick||{})}}}
-function statsRecord(mode,d){try{d=d||{};const s=statsGet(),add=b=>{b.matches+=d.matches||0;b.runs+=d.runs||0;b.wickets+=d.wickets||0;b.highest=Math.max(b.highest,d.highest||0);b.centuries+=d.centuries||0;b.fifties+=d.fifties||0;b.fivew+=d.fivew||0};add(s.global);add(mode==='quick'?s.quick:s.tourney);LS.setItem(STK,JSON.stringify(s));touch()}catch(e){}}
-function StatsTabs(){const[t,setT]=React.useState('global'),s=statsGet()[t],L=[['matches','Matches Played'],['runs','Total Career Runs Scored'],['wickets','Total Career Wickets Taken'],['highest','Highest Individual Score'],['centuries','Total 100s Smashed'],['fifties','Total 50s Smashed'],['fivew','Total 5-Wicket Hauls Managed']];
-return h('div',{className:'rounded-lg p-2 space-y-2',style:{background:'#fff',border:'1px solid #E2E8F0',color:'#0F172A'}},h('div',{className:'text-xs font-bold'},'📈 Career Stats'),h('div',{className:'grid grid-cols-3 gap-1'},[['global','🌍 Global All-Time'],['tourney','🏆 Tournament Mode'],['quick','⚔️ Quick Match & Series']].map(([k,l])=>h('button',{key:k,type:'button',onClick:()=>setT(k),className:'rounded px-1 py-1.5 text-[10px] font-bold leading-tight',style:t===k?{background:'#059669',color:'#fff'}:{background:'#F1F5F9',color:'#334155'}},l))),h('div',{className:'grid grid-cols-2 gap-1'},L.map(([k,l])=>h('div',{key:k,className:'rounded p-2',style:{background:'#F8FAFC',border:'1px solid #E2E8F0'}},h('div',{className:'text-[10px]',style:{color:'#475569'}},l),h('div',{className:'text-lg font-black',style:{color:'#047857'}},String(s[k]))))))}
-function OnlineTag(){useX();return h('span',{className:'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-emerald-900/70 text-emerald-300 shrink-0'},[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},onN()+' Online Now')])}
-function HomeMeta(){useX();const[open,setOpen]=React.useState(false),[fo,setFo]=React.useState(false),a=acct();
+function HomeMeta(){useX();const[fo,setFo]=React.useState(false);
 const pill=(cls,kids)=>h('span',{className:'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold '+cls},kids);
 return h('div',{className:'flex flex-wrap items-center gap-2 mt-1.5 w-full max-w-full'},
 pill('bg-emerald-900/70 text-emerald-300',[h('span',{key:'d',className:'ipl-dot'}),h('span',{key:'t'},onN()+' Online Now')]),
 pill('bg-slate-800 text-amber-300','👁️ '+fmt(M.visits)+' Total Visits'),
-h('div',{className:'flex flex-wrap items-center gap-2 ml-auto justify-end'},
-h('button',{onClick:()=>setOpen(true),className:BTN+'bg-indigo-600'},a?'👤 Sign Up / Account':'👤 Sign Up / Login'),
-a?h('button',{onClick:()=>{if(window.confirm('Log out? Your progress stays on this device.'))logout()},className:BTN+'bg-slate-700 max-w-[190px] truncate'},'👤 '+(a.name||a.user||'Player')+' · 🚪 Log Out'):null),
-open?h(AuthModal,{close:()=>setOpen(false)}):null,h('div',{className:'w-full'},h('button',{onClick:()=>setFo(!fo),className:BTN+'bg-teal-700'},'👥 Friends'),h(FriendsTray,{open:fo,close:()=>setFo(false)})))}
+h('div',{className:'w-full'},h('button',{onClick:()=>setFo(!fo),className:BTN+'bg-teal-700'},'👥 Friends'),h(FriendsTray,{open:fo,close:()=>setFo(false)})))}
 function FooterVisits(){useX();return h('span',null,' · 👁️ '+fmt(M.visits)+' Total Visits')}
 
 /* ---------- boot ---------- */
 try{document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();if(tm){clearTimeout(tm);tm=0;push()}}});window.addEventListener('pagehide',()=>{flushSave();if(tm){clearTimeout(tm);tm=0;push()}})}catch(e){}
 setTimeout(loadVisits,0);setTimeout(startPresence,600);
 setTimeout(async()=>{const a=acct();if(!a)return;try{const d=await pull(a);if(d&&mergeIn(d)>0){try{rr()}catch(e){}}setSt('ok')}catch(e){setSt('error','Offline — will retry on next save')}},1500);
-return{ST,emit,useX,statsRecord,statsGet,OnlineTag,AddFriendBtn,ReqList,InviteBtn,InviteToast,FriendsTray,myUid,CFG,mkRR,save,flushSave,bc,audioIdle,LBP,makePresence,PRES_ID,touch,push,pull,signUp,login,gmail,restoreKey,syncKey,logout,collect,mergeIn,sha,sha256js,pack,unpack,loadVisits,M,acct,HomeMeta,FooterVisits,AuthModal}
+return{ST,emit,useX,statsRecord,statsGet,OnlineTag,AddFriendBtn,ReqList,InviteBtn,InviteToast,FriendsTray,myUid,CFG,mkRR,save,flushSave,bc,audioIdle,LBP,makePresence,PRES_ID,touch,push,pull,collect,mergeIn,sha,sha256js,pack,unpack,loadVisits,M,acct,HomeMeta,FooterVisits}
 })();
 window.IX=IX;
 /* ===== v1.3.0 SAVE MANAGER: IndexedDB primary + localStorage mirror + cloud (Firebase or Sync Key) + guest record sync ===== */
@@ -4467,15 +3729,13 @@ function SaveStatus(){useSM();const[open,setOpen]=React.useState(false),st=SM.st
   {open&&<><div className="fixed inset-0 z-[70]" onClick={()=>setOpen(false)}/><div className="fixed left-2 top-14 z-[71] w-64 max-w-[90vw] rounded-xl bg-slate-900 p-3 space-y-2 shadow-2xl text-xs" style={{border:'2px solid var(--acc)'}}><div className="font-bold text-amber-300">💾 Save & Backup</div><div className="text-slate-300">{st.msg}</div><div className="text-slate-400">Rooms stored: {Object.keys(SM.S.mem).length} · Match records: {Object.keys(SM.S.mh).length}</div>
    <button type="button" className="w-full rounded bg-slate-700 py-1.5 font-bold" onClick={()=>{SM.force();setOpen(false)}}>💾 Save now</button><button type="button" className="w-full rounded bg-indigo-700 py-1.5 font-bold" onClick={()=>{setOpen(false);SM.exportFile()}}>⬇️ Export Save File (.json)</button>
    <label className="block w-full rounded bg-teal-700 py-1.5 text-center font-bold cursor-pointer">⬆️ Import Save File<input type="file" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setOpen(false);if(f)SM.importFile(f)}}/></label></div></>}</span>}
-function AccountChip(){useSM();const[open,setOpen]=React.useState(false),[auth,setAuth]=React.useState(false),a=IX.acct();
+function AccountChip(){useSM();const[open,setOpen]=React.useState(false);
  const item=(l,f,c)=><button type="button" className={'w-full text-left rounded px-3 py-2 font-bold text-white active:scale-95 '+(c||'bg-slate-700')} onClick={()=>{setOpen(false);f()}}>{l}</button>;
- return<span className="relative inline-flex items-center">{a?<button type="button" onClick={()=>setOpen(!open)} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-700 text-white max-w-[170px] truncate">👤 {a.name||a.user||'Player'} ☁️</button>:<button type="button" onClick={()=>setAuth(true)} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-600 text-white">👤 Sign Up / Login</button>}
+ const nm=(()=>{try{return(localStorage.getItem('ipl_mgr')||'').trim()}catch(e){return''}})()||('Guest-'+GUEST_ID.slice(0,4).toUpperCase());
+ return<span className="relative inline-flex items-center"><button type="button" onClick={()=>setOpen(!open)} className="rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-700 text-white max-w-[170px] truncate">👤 {nm}</button>
   {open&&<><div className="fixed inset-0 z-[70]" onClick={()=>setOpen(false)}/><div className="fixed right-2 top-14 z-[71] w-64 max-w-[90vw] rounded-xl bg-slate-900 p-2 space-y-1 shadow-2xl text-sm" style={{border:'2px solid var(--acc)'}}>
-   {item('☁️ Sync Now',()=>SM.syncNow(),'bg-sky-700')}{item('⬇️ Restore from Cloud',()=>SM.restoreCloud())}{item('📤 Export Save File (.json)',()=>SM.exportFile())}
-   <label className="block w-full rounded bg-slate-700 px-3 py-2 font-bold text-white cursor-pointer">📥 Import Save File<input type="file" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setOpen(false);if(f)SM.importFile(f)}}/></label>
-   {item('🔑 Copy Cloud Sync ID',()=>{try{const k=IX.syncKey?IX.syncKey():'';if(k){navigator.clipboard.writeText(k);SM.flash('🔑 Sync ID copied')}else SM.flash('Sync once first')}catch(e){}})}
-   {item('🚪 Log Out',()=>{if(window.confirm('Log out? Your progress stays on this device.'))IX.logout()},'bg-red-800')}</div></>}
-  {auth&&<IX.AuthModal close={()=>setAuth(false)}/>}</span>}
+   {item('📤 Export Save File (.json)',()=>SM.exportFile())}
+   <label className="block w-full rounded bg-slate-700 px-3 py-2 font-bold text-white cursor-pointer">📥 Import Save File<input type="file" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setOpen(false);if(f)SM.importFile(f)}}/></label></div></>}</span>}
 function VisitsTag(){IX.useX();const v=IX.M.visits;return<span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-slate-800 text-amber-300 shrink-0">👁️ {typeof v==='number'?v.toLocaleString():'—'} Total Visits</span>}
 
 function OnlineTag(){return IX.OnlineTag()}
@@ -4483,19 +3743,15 @@ function HomeMeta(){return IX.HomeMeta()}
 function RoomNameModal({g,close}){const[v,setV]=useState(String(g.rn||''));
  const save=()=>{try{dispatch({k:'rname',v,t:HOST?undefined:ME})}catch(e){console.error(e)}close()};
  return<div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-3" onClick={close}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 bg-slate-900 text-white" style={{border:'2px solid var(--acc)'}} onClick={e=>e.stopPropagation()}><b className="text-lg">✏️ Edit Room Name</b><input autoFocus className="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-white" maxLength={32} value={v} placeholder={'Cricket Room #'+(g.code||'')} onChange={e=>setV(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save()}}/><div className="text-[11px] text-slate-400">Everyone in the room sees the new name instantly. Leave it empty to use the default name.</div><div className="flex gap-2"><button type="button" className="flex-1 rounded-lg bg-emerald-600 py-2 font-bold active:scale-95" onClick={save}>💾 Save</button><button type="button" className="rounded-lg bg-slate-700 px-4 py-2 font-bold active:scale-95" onClick={close}>Cancel</button></div></div></div>}
-function AccountHub({close}){useSM();const a=IX.acct(),st=SM.status(),[auth,setAuth]=React.useState(false),[fo,setFo]=React.useState(false);
+function AccountHub({close}){useSM();const st=SM.status(),[fo,setFo]=React.useState(false);
  const item=(l,f,c)=><button type="button" className={'w-full text-left rounded-lg px-3 py-2 font-bold text-white text-sm active:scale-95 '+(c||'bg-slate-700')} onClick={f}>{l}</button>;
  return ReactDOM.createPortal(<div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 p-3" onClick={close}><div className="w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-2xl p-4 space-y-3 text-white" style={{background:'#0f172a',border:'2px solid #F5C518'}} onClick={e=>e.stopPropagation()}>
   <div className="flex items-center justify-between"><b className="text-lg">👤 Account</b><button type="button" aria-label="Close" onClick={close} className="text-xl px-2">×</button></div>
-  <div className="rounded-lg bg-slate-800 p-2 text-xs space-y-1"><div>{a?<>Signed in as <b>{a.name||a.user||'Player'}</b> ☁️</>:<>Playing as <b>Guest</b>. Sign up to back up your progress to the cloud.</>}</div><div className="text-slate-300">{SM.S.flash||st.msg}</div><div className="text-slate-400">Rooms stored: {Object.keys(SM.S.mem).length} · Match records: {Object.keys(SM.S.mh).length}</div>{st.k==='warn'&&<button type="button" className="rounded bg-red-600 px-2 py-1 font-bold" onClick={()=>SM.retry()}>Retry save</button>}</div>
+  <div className="rounded-lg bg-slate-800 p-2 text-xs space-y-1"><div>Playing as <b>{(()=>{try{return(localStorage.getItem('ipl_mgr')||'').trim()}catch(e){return''}})()||'Guest'}</b>. Your progress is saved on this device.</div><div className="text-slate-300">{SM.S.flash||st.msg}</div><div className="text-slate-400">Rooms stored: {Object.keys(SM.S.mem).length} · Match records: {Object.keys(SM.S.mh).length}</div>{st.k==='warn'&&<button type="button" className="rounded bg-red-600 px-2 py-1 font-bold" onClick={()=>SM.retry()}>Retry save</button>}</div>
   <div className="flex flex-wrap items-center gap-1.5"><OnlineTag/><VisitsTag/></div>
-  {item(a?'👤 Account Details · Sync Key · Stats':'👤 Sign Up / Login',()=>setAuth(true),'bg-indigo-600')}
-  {a&&<>{item('☁️ Sync Now',()=>SM.syncNow(),'bg-sky-700')}{item('⬇️ Restore from Cloud',()=>SM.restoreCloud())}{item('🔑 Copy Cloud Sync ID',()=>{try{const k=IX.syncKey?IX.syncKey():'';if(k){navigator.clipboard.writeText(k);SM.flash('🔑 Sync ID copied')}else SM.flash('Sync once first')}catch(e){}})}</>}
   <div className="rounded-lg border border-slate-600 p-2 space-y-1.5"><b className="text-xs text-amber-300">💾 Save & Backup</b>{item('💾 Save now',()=>SM.force())}{item('⬇️ Export Save File (.json)',()=>SM.exportFile(),'bg-indigo-700')}<label className="block w-full rounded-lg bg-teal-700 px-3 py-2 text-sm font-bold text-white cursor-pointer">⬆️ Import Save File<input type="file" className="hidden" onChange={e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)SM.importFile(f)}}/></label></div>
   {item('👥 Friends',()=>setFo(!fo),'bg-teal-700')}<IX.FriendsTray open={fo} close={()=>setFo(false)}/>
-  {a&&item('🚪 Log Out',()=>{if(window.confirm('Log out? Your progress stays on this device.')){IX.logout();close()}},'bg-red-800')}
   <div className="text-center text-[10px] text-slate-500">Cricket simulator · {APP_VERSION}</div>
-  {auth&&<IX.AuthModal close={()=>setAuth(false)}/>}
  </div></div>,document.body)}
 function FooterVisits(){return IX.FooterVisits()}
 function InviteBtn(p){return IX.InviteBtn(p)}
@@ -5465,60 +4721,33 @@ apply=function(g,a){
  if(host){g.stateRev=Math.max(g.stateRev||0,r0)+1;g.roomId=g.roomId||g.code;g.updatedAt=Date.now();g.auctionStarted=g.ph==='au';
   try{const s1=g.au?Object.keys(g.au.res||{}).length:0;if((a&&(a.k==='pause'||a.k==='aurestart'||a.k==='apvgo'||a.k==='skip'||a.k==='autofill'))||g.ph!==ph0||(g.ph==='au'&&s1>s0))srCheckpointSoon()}catch(e){}}
  return out};
-/* ===== Force Claim Host (Independent Session / Co-Host mode) =====
-   hostEpoch : monotonic host-term counter. A snapshot / heartbeat / cloud write with a LOWER hostEpoch is always rejected (srAcceptInc, srCloudWriteOk,
-               srPickBest, HB guard), and a HIGHER hostEpoch is accepted even when its stateRev is lower -> a stale offline Host can never demote the claimant.
-   HOST_TAKEOVER : broadcast over PeerJS (host link + every client) and Supabase (pvp_sync); persisted by SaveManager (SM.force) and the cloud room row. */
-let HXC=0;
+/* ===== Offline Co-Host takeover + permanent Vice-Host (approval-only reclaim) =====
+   hostEpoch  : host-term counter, +1 on every role transition. Lower-epoch snapshots / heartbeats / cloud writes are rejected, a higher epoch always wins,
+                so a stale Host can never roll the room back or restart it. stateRev stays monotonic inside an epoch.
+   takeover   : Host offline (heartbeat timeout) -> first live Co-Host that really opens the host peer becomes Host (hostId = host peer id);
+                the previous Host is stored permanently as viceHostId (+ in vt). The Vice-Host never auto-claims: it may only relay.
+   reclaim    : Vice-Host sends 'vhreq' -> current Host approves 'vhgrant' (or 'vhdeny') in Host Controls -> roles swap, hostEpoch +1. No unapproved claim exists. */
 const hxNewer=(c,g)=>{const a=(c&&c.hostEpoch)||0,b=(g&&g.hostEpoch)||0;return a>b||(a===b&&((c&&c.stateRev)||0)>((g&&g.stateRev)||0))};
-function hxEligible(g,t,pid){try{const T=g&&g.teams&&g.teams[t];if(!T)return false;if(g.mhid&&pid===g.mhid)return true;const seq=[].concat(g.vt||[],g.oh?[g.oh]:[],g.co||[],g.coht||[]);return T.pid===pid&&seq.includes(t)}catch(e){return false}}
-function hxCanClaim(){try{const g=G;if(EXITING||!g||!g.code||!ME||!g.teams||!g.teams[ME])return false;if(isMainHost(g))return false;
- const indep=!!(RCX().isIndependentSessionActive||(HOST&&!isMainHost(g))||(g.rly&&g.rly!==DPID)||LOST);if(!indep)return false;
- return hxEligible(g,ME,DPID)}catch(e){return false}}
+function hxRole(g,o){g.hostEpoch=(g.hostEpoch||0)+1;
+ if(o.vice&&o.vice!==o.host&&g.teams&&g.teams[o.vice]){g.viceHostId=o.vice;g.viceHostPid=o.vicePid||g.teams[o.vice].pid||null;g.vt=(g.vt||[]).filter(x=>x!==o.vice).concat(o.vice)}
+ g.mhid=o.hostPid;g.oh=o.host;g.rly=null;g.hq=null;g.vhq=null;g.hostId='ipl26-'+g.code;g.hostRole='host';
+ try{srBump(g)}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
-function hxBroadcast(msg){try{(CONNS||[]).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}})}catch(e){}try{sbBroadcastPvp({kind:'HOST_TAKEOVER',d:msg})}catch(e){}try{pub()}catch(e){}}
-function forceClaimHost(){try{
- if(EXITING||!G||!G.code||!ME||!G.teams||!G.teams[ME])return;
- if(isMainHost()){srToast('👑 You are already the Host');return}
- if(!hxEligible(G,ME,DPID)){srToast('Only the original Host or a Co-Host can claim Host');return}
- if(Date.now()-HXC<4000)return;
- if(!confirm('Force claim Host? You become the Host of this room and any stale / offline Host can no longer take it back.'))return;
- HXC=Date.now();
- const code=G.code,wasHost=!!HOST,live=!!(!HOST&&CONN&&CONN.open),he=(G.hostEpoch||0)+1;
- G.hostEpoch=he;G.mhid=DPID;G.oh=ME;G.rly=null;G.xf=null;G.hq=null;
- G.hostId='ipl26-'+code;G.hostRole='host';G.independentSession=false;G.hostClaim={t:ME,pid:DPID,he,ts:Date.now()};
- srBump(G);
- try{const x=RCX();x.isIndependentSessionActive=false;x.independentSession=false;x.isHost=true;x.isMainHost=true;x.role='host'}catch(e){}
- const msg={k:'HOST_TAKEOVER',type:'HOST_TAKEOVER',room:code,t:ME,pid:DPID,he,hid:G.hostId,sr:G.stateRev,ts:Date.now()};
- hxPersist();
- const again=()=>[900,3000,7000].forEach(ms=>setTimeout(()=>{try{if(HOST&&G&&G.code===code&&(G.hostEpoch||0)===he){hxPersist();hxBroadcast(msg)}}catch(e){}},ms));
- if(wasHost){hxBroadcast(msg);again();srToast('👑 You are now the Host');rr();return}
- try{if(live)CONN.send(msg)}catch(e){}try{sbBroadcastPvp({kind:'HOST_TAKEOVER',d:msg})}catch(e){}
- setTimeout(()=>{try{
-   if(EXITING||HOST||!G||G.code!==code||(G.hostEpoch||0)!==he)return;
-   try{CONN&&CONN.close()}catch(e){}CONN=null;LOST=false;try{PEER&&PEER.destroy()}catch(e){}CONNS=[];
-   startHost(G,ME,0,false);
-   try{RCX().isIndependentSessionActive=false}catch(e){}
-   again();srToast('👑 You are now the Host');rr()}catch(e){console.error(e)}},live?2600:50);
- rr()}catch(e){console.error('[forceClaimHost]',e)}}
-/* receive: validate (newer epoch, eligible claimant, authenticated peer), adopt the new Host, yield the host peer if we were a temporary manager */
-function hxRecvTakeover(d,c,sender){
- if(!G||!d||d.room!==G.code||d.pid===DPID)return;
- if((+d.he||0)<=(G.hostEpoch||0))return;
- if(!hxEligible(G,d.t,d.pid))return;
- if(c&&HOST){const T=G.teams[d.t];if(!T||T.h!==c.peer)return}
- if(!c&&sender&&sender!==d.pid)return;
- if(HOST&&isMainHost())return;
- const wasHost=!!HOST;
- G.hostEpoch=+d.he;G.mhid=d.pid;G.oh=d.t;G.rly=null;G.hq=null;G.hostId=d.hid||('ipl26-'+G.code);G.hostRole='host';G.independentSession=false;
- G.stateRev=Math.max(G.stateRev||0,+d.sr||0);G.updatedAt=Date.now();
- try{RCX().isIndependentSessionActive=false;RCX().independentSession=false}catch(e){}
- try{saveRoom(G,ME)}catch(e){}try{SM.force()}catch(e){}
- if(wasHost){G.xf=d.t;stepDown()}
- try{rr()}catch(e){}}
-function hxYieldIfSuperseded(prevEpoch){if(HOST&&G&&(G.hostEpoch||0)>prevEpoch&&G.mhid&&G.mhid!==DPID){G.xf=G.oh||ME;stepDown()}}
-ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><AuthGate><App/><PlayerEditor/><RatingsEditor/></AuthGate></ErrorBoundary>);
+function hxPromoteOnOpen(){const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
+ if(!G.teams||!G.teams[P.t]||G.viceHostId===P.t||isMainDevice(G))return;
+ const oldT=G.oh,oldPid=G.mhid;
+ hxRole(G,{host:P.t,hostPid:P.pid,vice:(oldT&&oldT!==P.t)?oldT:null,vicePid:oldPid});
+ try{RCX().isIndependentSessionActive=false;RCX().role='host'}catch(e){}
+ hxPersist();try{srToast('👑 Host offline — you are now the Host')}catch(e){}}
+let HXY=0;
+function hxYield(){if(!HOST||!G||Date.now()-HXY<5000)return;HXY=Date.now();const code=G.code;
+ try{CONNS.forEach(c=>{try{c.open&&c.send({k:'HOST_BYE',handoff:1})}catch(e){}})}catch(e){}
+ setTimeout(()=>{if(EXITING||!HOST)return;HOST=false;LOST=false;try{PEER&&PEER.destroy()}catch(e){}CONNS=[];CONN=null;join(code);rr()},300)}
+function hxCloudEpoch(c){if(HOST&&G&&c&&(c.hostEpoch||0)>(G.hostEpoch||0)&&c.mhid&&c.mhid!==DPID)hxYield()}
+function hxYieldIfSuperseded(pe){if(HOST&&G&&(G.hostEpoch||0)>pe&&G.mhid&&G.mhid!==DPID)hxYield()}
+HOSTPOWER.add('vhgrant');HOSTPOWER.add('vhdeny');
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><GuestShell><App/><PlayerEditor/><RatingsEditor/></GuestShell></ErrorBoundary>);
 </script>
 <details style="max-width:760px;margin:24px auto 56px;padding:12px 16px;background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:12px;font:14px/1.6 system-ui,sans-serif"><summary style="cursor:pointer;font-weight:700;color:#fbbf24">About this IPL 2026 Auction &amp; Cricket Match Simulator (Game Guide)</summary>
 <h2 style="font-size:16px;color:#f1f5f9;margin:12px 0 4px">IPL 2026 auction simulator you can play online</h2>
