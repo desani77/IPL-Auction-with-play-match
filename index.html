@@ -42,6 +42,7 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body,#root{overflow-x:hidden;max-width:100%;width:100%}body{overscroll-behavior-x:none}.tb button,.tb select{clip-path:none!important;padding-left:.625rem!important;padding-right:.625rem!important;border-radius:.5rem!important}.tb .exit{padding-left:.625rem!important}.ftr{padding-bottom:env(safe-area-inset-bottom,0px)}.cred{background:linear-gradient(90deg,transparent,rgba(245,197,24,.18),transparent);border:1px solid var(--acc);color:var(--acc)}[data-theme=espn] .cred{color:#0F172A;background:#fff;border-color:#E2E8F0}:root{--bg1:#060B19;--bg2:#0F1B3D;--card:#0d1630;--card2:#16244d;--acc:#F5C518;--acc2:#D4AF37}[data-theme=aaa]{--bg1:#050811;--bg2:#0B132B;--card:#0c1430;--card2:#16244a;--acc:#F5C518;--acc2:#8fa0c4}
@@ -595,6 +596,7 @@ function sbWatchRoom(code) {
     .on('broadcast', { event: 'pvp_sync' }, async ({ payload }) => {
       try {
         if (!payload || payload.sender === DPID || !G) return;
+        try { scrubLocalId(payload); if (payload.a) scrubLocalId(payload.a); } catch (e) {}
 
         // 1. Mergeable concurrent actions (XI, Ready/Go, Team Claim, Impact Sub, Super Over picks, Chat)
         if (payload.kind === 'action' && payload.a && payload.a.k) {
@@ -759,7 +761,7 @@ function GuestShell({ children }) {
           if (!isCreator && !localRaw) return;
           const innerG = unwrapRoomData(row.data);
           if (!innerG || !innerG.teams) return;
-          const mySavedTeam = localStorage.getItem('ipl_me_' + row.code) || null;
+          const mySavedTeam = meGet(row.code) || null;
           let lr = null;
           try { lr = localRaw ? JSON.parse(localRaw) : null; } catch (x) {}
           const wrapped = JSON.stringify({
@@ -786,9 +788,9 @@ function GuestShell({ children }) {
   );
 }
 
-const APP_VERSION="v2.3.0";
+const APP_VERSION="v2.4.0";
 const CHANGELOG_HISTORY=[
-{v:'v2.3.0',tag:'🆕 Latest Update',items:['🎓 Coach rating pool: every role now draws from a 0-99 COACH_POOL (Head 19, Mentor 18, Batting 19, Bowling 18, Fielding 18) shown best-first with tier badges (Elite 90+, Senior 88-89, Core 85-87). Deal prices are unchanged. Match-engine buffs now scale proportionally with each coach\'s rating (rating 84 = minimum buff, 92 = maximum). Virendra Sehwag has no source rating (⚠ estimate). Host can edit any coach rating with ✏️ in the market or the Deals List; edits are saved and synced. Coaches and the Host can see every finalized coach and sponsor deal, and the Host can cancel any of them']},{v:'v2.2.0',tag:'Previous Update',items:['👔 Coach Advantages are wired into the match engine (Economy ON only): Head Coach +2 to +5 effective Captaincy, steadier XI and fewer collapses; Mentor composure in close finishes / knockouts / death overs plus lower injury and fatigue risk; Batting Coach +2 to +4 batting, boundary edge, fewer middle-over dots and faster out-of-form recovery; Bowling Coach +2 to +4 bowling, tighter economy and death overs; Fielding Coach more catches and run-outs, ~5-10 runs saved per innings. Each bonus scales with the coach price, with safety caps on stacked modifiers','🎖️ Captaincy Tier Bonuses: Elite Tactician 88-99, Solid Leader 78-87, Average 65-77 (neutral), Inexperienced below 65 (death-over and pressure-chase penalty). Head Coach boost is added and clamped to 0-99. Active buffs are shown for each team in Team Info and Match Info']},{v:'v2.1.0',tag:'Previous Update',items:['💰 Economy Update: Sponsor Offers Pool of 7-8 offers per team. Main Sponsor 18-25 Cr standard tiers or a Special offer (15-20 Cr base + 3-4 Cr Orange/Purple Cap OR 2-3 Cr Playoffs + 5 Cr Title). Second Sponsor 8-14 Cr standard tiers or a Special offer (6-11 Cr base + 1.5 Cr Cap OR 1.5 Cr Playoffs + 3 Cr Title). Milestones are paid once, never double-counted','✈️ Traveling cost is now 7-15 Lakh per trip with a cumulative Total Traveling Expense per team','🏁 Compulsory 1 Cr season-start cost, applied once per season while Economy is ON','🏟️ Team Info now shows Main & Second Sponsor terms, all coaches, team balance and total traveling expense for every team']},{v:'v1.3.9',tag:'Previous Update',items:['👔 All 5 coaching roles now change live matches and the season: Head Coach clutch cohesion (+1 / +2) and +2 Brand Value, Batting Coach (+1 / +2 batting, ~5% fewer mistimed-shot wickets), Bowling Coach (+1 / +2 bowling, Yorker slot-ball misses 18% to 12%, sharper spin and slower balls), Fielding Coach (catch drops roughly halved, more run-outs and boundary saves) and Mentor (+1 end-of-season growth for sub-80 players with 3+ matches, ❄️ Out-of-Form recovers 1 match faster)','👔 New Active Coaching Boosts pill inside Team Info and the Playing XI overlay','🎩 Hat-Trick fix: wicket streaks are now tracked per bowler across overs, never shared between different bowlers. Run-outs no longer count. New 🎯 On a Hat-Trick! badge','⚡ Interactive Super Over replaces the auto-simulated one: 2nd-batting team bats first, 3 nominated batters + 1 nominated bowler, 1 over, 2 wickets = all out, repeated Super Overs on a tie, season stats untouched, works in Pro Tactical and Classic and over PeerJS multiplayer']},{v:'v1.3.8',tag:'Previous Update',items:['🏟️ New Team Info card on the Tournament Hub with a team selector (defaults to your team): Points Table place, Pts and NRR, Captain (C), Home Ground, 🩺 injury updates, ✅ completed matches with scorecard shortcut, 📅 upcoming matches (stadium, pitch, slot) and the 👥 full squad with role, ratings, (C), ✈️, form, injury and sold / retention price','👕 Player career stats now show a Previous Franchises strip with the short names of every franchise the player has represented, e.g. RCB • MI • GT']},
+{v:'v2.4.0',tag:'🆕 Latest Update',items:['🔐 Multiplayer identity fix: your team, role and peer / client id now belong only to this tab and room. A guest joining or claiming a team (e.g. CSK) can no longer switch the Host away from their own team (e.g. RR). The Host validates every claim (a team held by another active player is rejected), updates only the shared claim map and sends the joiner a JOIN_ACK / CLAIM_ACK with the confirmed team and a fresh room snapshot. Shared room broadcasts never carry the Host\'s personal team / host flags, and recovery keys are kept per tab and room so two tabs or a reconnect cannot mix identities']},{v:'v2.3.0',tag:'Previous Update',items:['🎓 Coach rating pool: every role now draws from a 0-99 COACH_POOL (Head 19, Mentor 18, Batting 19, Bowling 18, Fielding 18) shown best-first with tier badges (Elite 90+, Senior 88-89, Core 85-87). Deal prices are unchanged. Match-engine buffs now scale proportionally with each coach\'s rating (rating 84 = minimum buff, 92 = maximum). Virendra Sehwag has no source rating (⚠ estimate). Host can edit any coach rating with ✏️ in the market or the Deals List; edits are saved and synced. Coaches and the Host can see every finalized coach and sponsor deal, and the Host can cancel any of them']},{v:'v2.2.0',tag:'Previous Update',items:['👔 Coach Advantages are wired into the match engine (Economy ON only): Head Coach +2 to +5 effective Captaincy, steadier XI and fewer collapses; Mentor composure in close finishes / knockouts / death overs plus lower injury and fatigue risk; Batting Coach +2 to +4 batting, boundary edge, fewer middle-over dots and faster out-of-form recovery; Bowling Coach +2 to +4 bowling, tighter economy and death overs; Fielding Coach more catches and run-outs, ~5-10 runs saved per innings. Each bonus scales with the coach price, with safety caps on stacked modifiers','🎖️ Captaincy Tier Bonuses: Elite Tactician 88-99, Solid Leader 78-87, Average 65-77 (neutral), Inexperienced below 65 (death-over and pressure-chase penalty). Head Coach boost is added and clamped to 0-99. Active buffs are shown for each team in Team Info and Match Info']},{v:'v2.1.0',tag:'Previous Update',items:['💰 Economy Update: Sponsor Offers Pool of 7-8 offers per team. Main Sponsor 18-25 Cr standard tiers or a Special offer (15-20 Cr base + 3-4 Cr Orange/Purple Cap OR 2-3 Cr Playoffs + 5 Cr Title). Second Sponsor 8-14 Cr standard tiers or a Special offer (6-11 Cr base + 1.5 Cr Cap OR 1.5 Cr Playoffs + 3 Cr Title). Milestones are paid once, never double-counted','✈️ Traveling cost is now 7-15 Lakh per trip with a cumulative Total Traveling Expense per team','🏁 Compulsory 1 Cr season-start cost, applied once per season while Economy is ON','🏟️ Team Info now shows Main & Second Sponsor terms, all coaches, team balance and total traveling expense for every team']},{v:'v1.3.9',tag:'Previous Update',items:['👔 All 5 coaching roles now change live matches and the season: Head Coach clutch cohesion (+1 / +2) and +2 Brand Value, Batting Coach (+1 / +2 batting, ~5% fewer mistimed-shot wickets), Bowling Coach (+1 / +2 bowling, Yorker slot-ball misses 18% to 12%, sharper spin and slower balls), Fielding Coach (catch drops roughly halved, more run-outs and boundary saves) and Mentor (+1 end-of-season growth for sub-80 players with 3+ matches, ❄️ Out-of-Form recovers 1 match faster)','👔 New Active Coaching Boosts pill inside Team Info and the Playing XI overlay','🎩 Hat-Trick fix: wicket streaks are now tracked per bowler across overs, never shared between different bowlers. Run-outs no longer count. New 🎯 On a Hat-Trick! badge','⚡ Interactive Super Over replaces the auto-simulated one: 2nd-batting team bats first, 3 nominated batters + 1 nominated bowler, 1 over, 2 wickets = all out, repeated Super Overs on a tie, season stats untouched, works in Pro Tactical and Classic and over PeerJS multiplayer']},{v:'v1.3.8',tag:'Previous Update',items:['🏟️ New Team Info card on the Tournament Hub with a team selector (defaults to your team): Points Table place, Pts and NRR, Captain (C), Home Ground, 🩺 injury updates, ✅ completed matches with scorecard shortcut, 📅 upcoming matches (stadium, pitch, slot) and the 👥 full squad with role, ratings, (C), ✈️, form, injury and sold / retention price','👕 Player career stats now show a Previous Franchises strip with the short names of every franchise the player has represented, e.g. RCB • MI • GT']},
 {v:'v1.3.7',tag:'Previous Update',items:['🔘 Three equal-width buttons above the live scoreboard: ℹ️ Match Info, 👥 Playing XI and 📋 Scoreboard','ℹ️ Match Info is now clean: Match number / title, Toss Update, Stadium and Pitch Type (plus the Match Slot when set)','👥 Playing XI opens both teams side by side with (C), 🧤 WK, ✈️ overseas, 🔥 in-form and injury / niggle badges','🏟️ Stadium name and 🌿 Pitch type now sit in small letters in the scorecard header (live and completed matches)','🏏 Yet to Bat list under Fall of Wickets in every innings (hidden when all 11 have batted)','🎳 Select Next Bowler now shows each bowler’s O-M-R-W for the current innings and a Max Overs Reached tag']},
 {v:'v1.3.6',tag:'Previous Update',items:['🕒 Match Slots in Fixture Edit Mode: assign ☀️ Afternoon (3:30 PM), 🌙 Night / Prime Time (7:30 PM) or a custom Match Day / Slot label to each unplayed match; the badge shows on the fixture card and in ℹ️ Match Info','➕ Add Match Slot / 🗑️ Remove Match Slot now live inside ✏️ Fixture Edit Mode and save together with the reorder, pitch and stadium changes in one 💾 Save & broadcast','🛡️ TEAMs Management (⋮ → Host Controls, Host only): ⏸️ Pause / ▶️ Resume Team with an ⏸️ PAUSED badge and an optional 🤖 AI Auto-Play Paused Team switch, plus 🗑️ Remove Team with confirmation (unplayed fixtures cancelled, results kept, squad released, Points Table updated)','🧹 Hub cleanup: the Hub Fixtures section, the ⋮ menu Fixtures button and the Teams & Fixtures admin panel are removed (use the top 📅 Fixtures / 📊 Stats / 🏆 Points Table bar, ✏️ Fixture Edit Mode and 🛡️ TEAMs Management)','📰 BREAKING NEWS ticker under the Season / Room bar: live injuries, recoveries and replacement signings for every team, the same for all players in the room']},
 {v:'v1.3.5',tag:'📜 Previous Update',items:['✏️ Fixture Edit Mode (Host only, ⋮ menu → Host Controls): move unplayed matches ⬆️ / ⬇️ (match numbers renumber automatically, played matches never move), change Pitch and Stadium per match, then 💾 Save Fixture Changes to save and sync to every player; the normal 📅 Fixtures view is now clean','📋 Auction Sets are now sorted Highest Rated → Lowest Rated (best of BAT / BOWL), including 0–500 pool expansions and the unsold round; the Host can still move players ⬆️ / ⬇️','📈 New season rating rules: 90+ gain +1 only; 80–89 gain +1 to +3; 70–79 gain +3 to +5; under 70 breakout +8 to +12. Poor seasons (4+ matches) drop 90+ by −1 to −3 and 80–89 by −1 to −2; players under 80 never lose rating','🔒 Strict maximum rating of 96 for Batting, Bowling and Captaincy across the whole player database and every future rating change']},
@@ -1207,7 +1209,25 @@ const TEAM_BADGE={MI:'bg-sky-600/20 text-sky-400 border border-sky-500/30 px-2 p
 const TEAM_BADGE_DEF='bg-slate-700/40 text-slate-200 border border-slate-500/40 px-2 py-0.5 rounded-md';
 const ov=b=>(b/6|0)+'.'+b%6;
 const rnd=a=>a[Math.random()*a.length|0];
-let MUTE=localStorage.getItem('ipl_mute')==='1',G=null,ME=localStorage.getItem('ipl_me')||null,HOST=false,PEER=null,CONNS=[],CONN=null,rr=()=>{},TK=0,AC=null;
+/* the ONLY writer of the local team: used for this tab's own claim / confirmed ACK, never for a remote payload */
+function setMe(t,code){ME=t||null;if(t){meSet('',t);const c=code||(G&&G.code);if(c)meSet(c,t)}}
+function claimIsMine(a){try{return !!a&&!a.src&&(!a.pid||a.pid===DPID)&&(!a.id||(PEER&&a.id===PEER.id)||a.id===DPID)}catch(e){return false}}
+const LOCAL_ID_KEYS=['me','myTeam','myTeamId','myRole','isHost','localClientId','myPeerId'];
+function scrubLocalId(o){try{if(o&&typeof o==='object')LOCAL_ID_KEYS.forEach(k=>{if(k in o)delete o[k]})}catch(e){}return o}
+/* ===== v2.4 IDENTITY ISOLATION: local identity (team / peer / client id / role) is scoped to THIS browser tab + room code =====
+   Two tabs of one browser (Host + Guest) used to share ipl_me / ipl_dpid / ipl_host / ipl_bk, so a guest's claim leaked into the Host tab.
+   sessionStorage = this tab (survives reload); localStorage is only a cold-start fallback and is ignored while ANOTHER live tab owns the key. */
+const TAB_ID=(()=>{try{let v=sessionStorage.getItem('ipl_tab_id');if(!v){v='T'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);sessionStorage.setItem('ipl_tab_id',v)}return v}catch(e){return 'T'+Math.random().toString(36).slice(2,10)}})();
+const tabAlive=id=>{try{return !!id&&(Date.now()-(+localStorage.getItem('ipl_alive_'+id)||0))<90000}catch(e){return false}};
+(function(){const beat=()=>{try{localStorage.setItem('ipl_alive_'+TAB_ID,String(Date.now()))}catch(e){}};beat();try{setInterval(beat,5000);document.addEventListener('visibilitychange',beat);window.addEventListener('pagehide',()=>{try{localStorage.removeItem('ipl_alive_'+TAB_ID)}catch(e){}});window.addEventListener('beforeunload',()=>{try{localStorage.removeItem('ipl_alive_'+TAB_ID)}catch(e){}});
+ for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('ipl_alive_')===0&&!tabAlive(k.slice(10)))localStorage.removeItem(k)}}catch(e){}})();
+const kvOwn=k=>'ipl_o_'+k;
+function kvGet(k){try{let v=null;try{v=sessionStorage.getItem(k)}catch(e){}if(v)return v;const o=localStorage.getItem(kvOwn(k));if(o&&o!==TAB_ID&&tabAlive(o))return null;return localStorage.getItem(k)||null}catch(e){return null}}
+function kvSet(k,v){try{if(v==null)return;try{sessionStorage.setItem(k,v)}catch(e){}localStorage.setItem(k,v);localStorage.setItem(kvOwn(k),TAB_ID)}catch(e){}}
+function kvDel(k){try{try{sessionStorage.removeItem(k)}catch(e){}const o=localStorage.getItem(kvOwn(k));if(!o||o===TAB_ID||!tabAlive(o)){localStorage.removeItem(k);localStorage.removeItem(kvOwn(k))}}catch(e){}}
+const meKey=c=>c?'ipl_me_'+c:'ipl_me';
+const meGet=c=>kvGet(meKey(c)),meSet=(c,t)=>kvSet(meKey(c),t),meDel=c=>kvDel(meKey(c));
+let MUTE=localStorage.getItem('ipl_mute')==='1',G=null,ME=meGet('')||null,HOST=false,PEER=null,CONNS=[],CONN=null,rr=()=>{},TK=0,AC=null;
 
 function snd2(t){if(MUTE)return;try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();try{IX.audioIdle()}catch(e){}const T=AC.currentTime,tone=(f,s,d,ty,v,f2)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.setValueAtTime(f,T+s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+s+d);g.gain.setValueAtTime(v||.08,T+s);g.gain.exponentialRampToValueAtTime(.0001,T+s+d);o.connect(g);g.connect(AC.destination);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}};o.start(T+s);o.stop(T+s+d+.02)},noise=(s,d,v,hp)=>{const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const src=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type=hp?'highpass':'lowpass';fl.frequency.value=hp||1200;src.buffer=b;g.gain.value=v||.15;src.connect(fl);fl.connect(g);g.connect(AC.destination);src.onended=()=>{try{src.disconnect();fl.disconnect();g.disconnect();src.buffer=null}catch(e){}};src.start(T+s)},horn=a=>a.forEach((f,i)=>tone(f,i*.16,.35,'sawtooth',.07)),S={FOUR:()=>{noise(0,.08,.3,2000);tone(1200,.02,.25,'sine',.1);tone(1600,.1,.3,'sine',.08)},SIX:()=>{noise(0,.1,.4,1500);tone(120,0,.25,'sawtooth',.15,60);noise(.15,1.2,.25)},'OUT!':()=>{tone(220,0,.12,'square',.12,80);noise(.02,.25,.35,1800);noise(.15,.2,.25,2500)},'FIFTY!':()=>horn([523,659,784,1047]),'CENTURY!':()=>{horn([523,659,784,1047,1319]);noise(.3,1.2,.2,2500)},SOLD:()=>{noise(0,.1,.5);tone(90,0,.2,'sine',.3,50);tone(660,.2,.2,'triangle',.1);tone(880,.35,.35,'triangle',.1)},TOSS:()=>{[0,.12,.24].forEach((s,i)=>tone(1800+i*300,s,.15,'sine',.07));tone(2600,.4,.4,'sine',.06)},BID:()=>{tone(1400,0,.05,'square',.05);tone(1900,.04,.08,'square',.04)},TROPHY:()=>{horn([523,659,784,1047,784,1047,1319]);noise(.2,1.5,.15,3000)}};(S[t]||(()=>{}))()}catch(e){}}
 function snd(t){return snd2(t)}function snd_old(t){try{AC=AC||new AudioContext();const S={SOLD:[[200,.1],[150,.2],[660,.2],[880,.3]],FOUR:[[600,.1],[800,.15]],SIX:[[500,.1],[700,.1],[900,.2],[1200,.25]],'OUT!':[[300,.2],[180,.3]],'FIFTY!':[[700,.15],[900,.15],[1100,.3]],'CENTURY!':[[600,.1],[800,.1],[1000,.1],[1300,.4]],TOSS:[[900,.1],[1100,.1],[1500,.25]]}[t]||[];let at=AC.currentTime;S.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+d);at+=d})}catch(e){}}
@@ -2009,14 +2029,11 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
  case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
- case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}
- case'sethpw':{if(a.src&&!isMainSrc(g,a.src))break;g.hpw=a.h?String(a.h):'';if(!g.hpw||a.reset)g.coHosts=[];break}
- case'unlockhost':{if(!g.hpw||!a.pid||String(a.h||'')!==g.hpw)break;g.coHosts=Array.isArray(g.coHosts)?g.coHosts:[];if(!g.coHosts.includes(a.pid))g.coHosts.push(a.pid);break}
- case'revokehost':{if(a.src&&!isMainSrc(g,a.src))break;if(Array.isArray(g.coHosts))g.coHosts=g.coHosts.filter(x=>x!==a.pid);break}}}
+ case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
 window.__iplHostPeerReady=false;
 /* ================= FAILOVER: backup, co-host hierarchy, watchdog ================= */
-const DPID=(()=>{try{let i=localStorage.getItem('ipl_dpid');if(!i){i=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ipl_dpid',i)}return i}catch(e){return 'x'+Math.random().toString(36).slice(2)}})();
+const DPID=(()=>{try{let s0=null;try{s0=sessionStorage.getItem('ipl_dpid_tab')}catch(e){}if(s0)return s0;let i=localStorage.getItem('ipl_dpid');if(!i){i=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ipl_dpid',i)}const ow=localStorage.getItem('ipl_dpid_owner');let id=i;if(ow&&ow!==TAB_ID&&tabAlive(ow))id=i+'-'+TAB_ID.slice(-6);else localStorage.setItem('ipl_dpid_owner',TAB_ID);try{sessionStorage.setItem('ipl_dpid_tab',id)}catch(e){}return id}catch(e){return 'x'+Math.random().toString(36).slice(2)}})();
 let LRX=Date.now(),LTRY=0,FOINIT=0;
 /* ===== v1.2.5 NET PATCH: ICE, code normalising, timers, locks, roles ===== */
 const ICE_OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],iceCandidatePoolSize:4}};
@@ -2099,14 +2116,8 @@ function runAction(fn){if(isProcessingAction)return false;isProcessingAction=tru
 /* pointer-up tap: no 300 ms delay, auto-cancelled when the page scrolls, instant DOM highlight, keyboard still works through click */
 const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)return;b.classList.add('tap-hot');setTimeout(()=>b.classList.remove('tap-hot'),600)},onPointerUp:e=>{const b=e.currentTarget;if(b.disabled||(e.pointerType==='mouse'&&e.button!==0))return;b.__pd=Date.now();fn(e)},onPointerCancel:e=>e.currentTarget.classList.remove('tap-hot'),onClick:e=>{const b=e.currentTarget;if(Date.now()-(b.__pd||0)<700)return;fn(e)}});
 /* ----- roles: Main Host vs temporary manager (relay) ----- */
-function isMainDevice(g){try{const oldId=localStorage.getItem('ipl_dpid');return !!(g&&(g.mhid?(g.mhid===GUEST_ID||(oldId&&g.mhid===oldId)):(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
-function isSharedHost(g = G) {
-  return !!(g && Array.isArray(g.coHosts) && g.coHosts.includes(GUEST_ID));
-}
-function isMainHost(g = G) {
-  return !!(g && (isMainDevice(g) || isSharedHost(g)));
-}
-
+function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
+function isMainHost(g=G){return !!(HOST&&window.__iplHostPeerReady!==false&&isMainDevice(g))}
 function sha256(str){const b=unescape(encodeURIComponent(String(str))),pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0,K=pr.map(p=>fr(Math.cbrt(p))),H=pr.slice(0,8).map(p=>fr(Math.sqrt(p))),W=[],l=b.length;for(let i=0;i<l;i++)W[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);W[l>>2]|=0x80<<(24-(l%4)*8);const n=(((l+8)>>6)+1)*16;W[n-1]=l*8;for(let i=0;i<n;i++)W[i]=W[i]|0;const R=(x,k)=>(x>>>k)|(x<<(32-k));for(let o=0;o<n;o+=16){const w=W.slice(o,o+16);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}let[a,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(R(f,6)^R(f,11)^R(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&c)^(a&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}[a,c,d,e,f,g,h,j].forEach((v,i)=>H[i]=(H[i]+v)|0)}return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('')}
 /* actions a code-claimed Co-Host may run: stage progression, match start, season progression and Fixture Edit Mode */
 const COH_OK=new Set(['skip','autofill','unsgo','apvgo','apvall','apvmv','apvtg','apvpm','apvto','apvrs','apvmax','apvadd','apvdel','pcset','ldgo','nseason','seasoncfg','retlim','pause','mpause','tpause','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','ret','au','tfin','mode','pstart','fstart','mstart','play','lm','pset','pswap']);
@@ -2115,7 +2126,7 @@ function isCoSrc(g,src){return false}
 const HX=()=>!!(HOST||isCoHostX());
 
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['sethpw','revokehost','pcset','expand','injset','injclear','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg']);
+const HOSTPOWER=new Set(['pcset','expand','injset','injclear','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -2145,7 +2156,7 @@ function tryLocalSession(code) {
     const raw = typeof smRaw === 'function' ? smRaw(code) : localStorage.getItem(SK + code);
     const r = raw && JSON.parse(raw);
     if (!r || !r.g) return;
-    const me = r.me || localStorage.getItem('ipl_me_' + code) || ME;
+    const me = meGet(code) || r.me || ME;
     G = healRoom(r.g);
     ME = me;
     HOST = false;
@@ -2165,8 +2176,8 @@ function autoCo(g){const me=PEER&&PEER.id,lv=g.lv||[];g.co=(g.co||[]).filter(t=>
  AT(g).forEach(t=>{if(g.co.length>=3||t===ME)return;const h=g.teams[t].h;if(h&&h!==me&&lv.includes(h)&&!g.co.includes(t)&&!(g.vt||[]).includes(t))g.co.push(t)});
  if(!g.oh&&ME&&g.teams[ME])g.oh=ME;g.cph=coOrder(g).map(t=>g.teams[t].h)}
 /* continuous localStorage backup: role, room, manager, franchise (engine data goes via saveRoom) */
-function bk(){try{if(EXITING||!G||!G.code)return;try{backupTournamentRoomState()}catch(e){}localStorage.setItem('ipl_bk',JSON.stringify({roomCode:G.code,isHost:!!HOST,managerName:(localStorage.getItem('ipl_mgr')||'').trim(),franchiseId:ME||null,co:G.cph||[],ph:G.ph,ts:Date.now()}))}catch(e){}}
-function readBk(){try{const b=JSON.parse(localStorage.getItem('ipl_bk')||'null');return b&&b.roomCode&&Date.now()-b.ts<43200000?b:null}catch(e){return null}}
+function bk(){try{if(EXITING||!G||!G.code)return;try{backupTournamentRoomState()}catch(e){}localStorage.setItem('ipl_bk',JSON.stringify({tab:TAB_ID,roomCode:G.code,isHost:!!HOST,managerName:(localStorage.getItem('ipl_mgr')||'').trim(),franchiseId:ME||null,co:G.cph||[],ph:G.ph,ts:Date.now()}))}catch(e){}}
+function readBk(){try{const b=JSON.parse(localStorage.getItem('ipl_bk')||'null');return b&&b.roomCode&&Date.now()-b.ts<43200000&&(!b.tab||b.tab===TAB_ID||!tabAlive(b.tab))?b:null}catch(e){return null}}
 if(!FOINIT){FOINIT=1;
  /* host heartbeat every 2s so idle phases never look dead */
  makeTicker(()=>{if(HOST&&G){const m={k:'HB',rev:G.rev||0,sr:G.stateRev||0,he:G.hostEpoch||0,lv:LIVE()};CONNS.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}},2000);
@@ -2503,7 +2514,7 @@ function armPeer(p){try{if(!p||p.__arm)return p;p.__arm=1;p.on('disconnected',()
  const mark=()=>{try{root.dataset.orient=mq?.matches?'landscape':'portrait';root.style.setProperty('--vp-h',((window.visualViewport?.height)||window.innerHeight)+'px')}catch(x){}};
  const relayout=()=>{mark();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{rr()}catch(x){}})};
  mark();mq?.addEventListener?.('change',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,150));window.visualViewport?.addEventListener?.('resize',mark)}catch(x){}})();
-function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=(HOST&&window.__iplHostPeerReady!==false)?'host':'player';if(!HOST&&t)try{localStorage.setItem('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
+function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=(HOST&&window.__iplHostPeerReady!==false)?'host':'player';if(!HOST&&t)try{kvSet('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
 
 
 const __origSaveRoom = saveRoom;
@@ -2561,7 +2572,7 @@ function readBackupRecord(){try{
  const raw=localStorage.getItem(BK_KEY);if(!raw)return null;
  const rec=JSON.parse(raw);if(!rec||!rec.g||!rec.code||rec.g.ph==='done')return null;
  /* the normal auto-resume path owns these cases */
- if(localStorage.getItem('ipl_host')||localStorage.getItem('ipl_join')||readBk()||new URLSearchParams(location.search).get('room'))return null;
+ if(kvGet('ipl_host')||kvGet('ipl_join')||readBk()||new URLSearchParams(location.search).get('room'))return null;
  const t=rec.teamsData||{},n=Object.values(t).filter(x=>x&&x.h).length||Object.keys(t).length;
  return{code:rec.code,role:rec.role,n,ts:rec.ts}}catch(e){console.warn('[backup] unreadable record',e);return null}}
 function restoreTournamentBackup(){try{
@@ -2573,7 +2584,7 @@ function restoreTournamentBackup(){try{
  EXITING=false;
  if(rec.role==='host'){
   localStorage.setItem(SK+code,JSON.stringify({g,me,myTeam:me,myRole:'host',roomCode:code,hostPeerId:'ipl26-'+code,ts:Date.now()}));
-  if(me)localStorage.setItem('ipl_me_'+code,me);
+  if(me)meSet(code,me);
   resume(code)}
  else rejoin(code,me);
  try{rr()}catch(e){}
@@ -2589,22 +2600,21 @@ function pubHeavy(){if(!HOST||!G)return;try{updateTournamentCapLeaders(G);purgeF
 function pub(){if(HOST)pubHeavy();rr()}
 let HV_T=0;
 function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc()}catch(e){}rr();if(!HV_T)HV_T=setTimeout(()=>{HV_T=0;pubHeavy();rr()},300)}
-const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat', 'unlockhost']);
+const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat']);
 const MATCH_ACTIONS = new Set([
   'play', 'tcall', 'tchoose', 'opn', 'pickbo', 'dl', 'run', 'nextbat',
   'qser', 'qnext', 'qsim', 'qabort', 'qnb', 'qdec', 'qfo'
 ]);
 
 const roomDispatch = (a) => {
-  if (!sb && HOST && window.__iplHostPeerReady === false) {
+  if (HOST && window.__iplHostPeerReady === false) {
     try { showToast('⏳ Host connection is reopening. Please wait before making changes.', true); } catch (e) {}
     return;
   }
   if (!a?.src && GATEK.includes(a?.k) && ME && (G?.teams?.[ME]?.isPaused || G?.teams?.[ME]?.isSpectator)) return;
 
   // Non-host players can NEVER execute Host-only admin powers
-  const canHostAct = HOST || isMainDevice(G) || isSharedHost(G);
-if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
+  if (!HOST && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
   if (a.k === 'fclaim') return; /* Force Claim is local-only; remote 'fclaim' requests are rejected */
 
   const isHubMatchAction = !!(
@@ -2626,8 +2636,7 @@ if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) retu
       G.rev = (G.rev || 0) + 1;
 
       if (a.k === 'claim' && a.t) {
-        ME = a.t;
-        try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
+        if (claimIsMine(a)) setMe(a.t, G.code);
         sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
         sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
         try { __origSaveRoom(G, ME); } catch (e) {}
@@ -2665,7 +2674,7 @@ if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) retu
   }
 
   // 2. HOST ADMIN & LOBBY / AUCTION PATH
-  if (HOST || isMainDevice(G) || (isSharedHost(G) && HOSTPOWER.has(a.k))) {
+  if (HOST) {
     let sn = null;
     const b4 = G.ph;
     try {
@@ -2708,12 +2717,8 @@ if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) retu
       if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
       apply(G, a);
       G.rev = (G.rev || 0) + 1;
-    if (a.k === 'claim' && a.t) {
-        ME = a.t;
-        try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
-        sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
-      } else if (a.k === 'unlockhost') {
-        sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
+      if (a.k === 'claim' && a.t) {
+        if (claimIsMine(a)) setMe(a.t, G.code);
         sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
       }
       rr();
@@ -2776,7 +2781,7 @@ function tick() {
   if (TK) return;
   TK = 1;
   setInterval(() => {
-    if (!sb && HOST && window.__iplHostPeerReady === false) return;
+    if (HOST && window.__iplHostPeerReady === false) return;
     if (HOST && G && G.ph === 'au' && !G.au.ps && !G.au.wait) {
       let sn = null;
       try { if (G.au.i >= G.au.q.length - 1) sn = JSON.stringify(G); } catch (e) {}
@@ -2787,7 +2792,7 @@ function tick() {
   }, 1000);
 
   setInterval(() => {
-    if (!sb && HOST && window.__iplHostPeerReady === false) return;
+    if (HOST && window.__iplHostPeerReady === false) return;
     mxLoopGuard();
     if (!G || G.ph !== 'hub' || !G.ms || !G.ms.length) return;
 
@@ -2840,8 +2845,31 @@ function tick() {
     }
   }, 550);
 }
-function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=!!sb;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&(!g.mhid||isMainDevice(g)))g.mhid=GUEST_ID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+/* ===== v2.4 Host-side join / claim validation. Updates ONLY the room claim map; the Host's own ME is never touched. ===== */
+const hostHeldTeam=pid=>{try{return AT(G).find(t=>G.teams[t]&&G.teams[t].h===pid)||null}catch(e){return null}};
+function fcMirror(g){try{if(!g||!g.teams)return;const ch={},pa=[];AT(g).forEach(t=>{const T=g.teams[t];if(T&&T.h){ch[t]={clientId:T.pid||null,peerId:T.h,role:(g.mhid&&T.pid&&T.pid===g.mhid)?'host':((g.vt||[]).includes(t)?'cohost':'player')};pa.push({teamId:t,clientId:T.pid||null,peerId:T.h})}});
+ const a=JSON.stringify(ch);if(a!==JSON.stringify(g.franchiseClaims||{})){g.franchiseClaims=ch;g.participants=pa}}catch(e){}}
+function hostClaimFlow(c,d){
+ const a={...d,id:c.peer,src:c.peer};/* the peer id is taken from the connection itself, never from the payload */
+ const t=a.t,T=G&&G.teams&&G.teams[t];let reason='';
+ if(!T)reason='unknown_team';
+ else{const hd=T.h;if(hd&&hd!==a.id&&LIVE().includes(hd)&&!(a.pid&&T.pid&&T.pid===a.pid))reason='team_taken'}
+ if(!reason)dispatch(a);
+ const ok=!!(G.teams[t]&&G.teams[t].h===c.peer),held=hostHeldTeam(c.peer);
+ try{fcMirror(G)}catch(e){}
+ try{c.send({k:'CLAIM_ACK',ok,t,teamId:ok?t:null,held,reason:ok?'':(reason||'rejected'),peerId:c.peer,clientId:a.pid||null,role:ok?(G.franchiseClaims&&G.franchiseClaims[t]&&G.franchiseClaims[t].role)||'player':null,rev:G.rev||0,sr:G.stateRev||0})}catch(e){}
+ try{mxFullTo(c)}catch(e){try{c.send({g:G})}catch(x){}}
+}
+/* Client side: ACKs are addressed by peerId; only an ACK for THIS peer may change the local team. */
+function clientAck(d){
+ if(!d||!PEER||d.peerId!==PEER.id)return;
+ if(d.k==='JOIN_ACK'){if(d.teamId&&G&&G.teams&&G.teams[d.teamId]&&ME!==d.teamId)setMe(d.teamId,d.roomCode||(G&&G.code));rr();return}
+ if(d.k==='CLAIM_ACK'){
+  if(d.ok&&d.teamId){if(ME!==d.teamId)setMe(d.teamId,G&&G.code)}
+  else{const bad=d.t;if(bad&&ME===bad){ME=d.held||null;if(d.held)setMe(d.held,G&&G.code);else{meDel('');if(G&&G.code)meDel(G.code)}try{showToast('⚠️ '+bad+' is already taken. Please pick another team.',true)}catch(e){}}}
+  rr()}}
+function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=false;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;kvSet('ipl_host',g.code);kvDel('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}try{c.send({k:'JOIN_ACK',peerId:c.peer,roomCode:G.code,teamId:hostHeldTeam(c.peer),rev:G.rev||0,sr:G.stateRev||0})}catch(e){}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k==='claim'){try{hostClaimFlow(c,d)}catch(x){console.error('[claim]',x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;window.__iplHostPeerReady=true;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
@@ -2889,6 +2917,8 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
  CONN=c;
  const to=setTimeout(()=>{if(CONN===c&&!c.open){try{c.close()}catch(e){}CONN=null;jFail(code)}},3500);
  c.on('data',d=>{LRX=Date.now();
+  if(d&&(d.k==='JOIN_ACK'||d.k==='CLAIM_ACK')){try{clientAck(d)}catch(e){console.error(e)}return}
+  try{scrubLocalId(d);if(d&&d.g)scrubLocalId(d.g);if(d&&d.gd)scrubLocalId(d.gd)}catch(e){}
   if(d&&d.k==='HB'){if(G&&d.he!=null&&d.he<(G.hostEpoch||0))return;if(G&&Array.isArray(d.lv)&&d.lv.join()!==(G.lv||[]).join()){G.lv=d.lv;rr()}clearLost();try{if(G&&d.sr>(G.stateRev||0)&&Date.now()-SRX.lastApply>4000)srRS(c)}catch(e){}return}
   if(d&&d.k==='AUP'){try{if(G&&G.au&&G.ph==='au'&&d.base===(G.stateRev||0)&&d.lot===srLot(G)){Object.assign(G.au,d.p);G.rt=d.rtn?d.rt:null;G.stateRev=d.sr;G.updatedAt=d.ts;SRX.lastApply=Date.now();rr()}else srRS(c)}catch(e){}return}
   if(d&&d.k==='HOST_CLAIMED'){try{fcRecvClient(d)}catch(e){}return}
@@ -2927,9 +2957,9 @@ async function join(code) {
   try {
     // local guest identity: guestId + display name from localStorage (never blocks on a name)
     if (!(localStorage.getItem('ipl_mgr') || '').trim()) localStorage.setItem('ipl_mgr', 'Guest-' + GUEST_ID.slice(0, 4).toUpperCase());
-    localStorage.setItem('ipl_join', code);
-    localStorage.removeItem('ipl_host');
-    ME = localStorage.getItem('ipl_me_' + code) || ME;
+    kvDel('ipl_host');
+    kvSet('ipl_join', code);
+    ME = meGet(code) || ME;
   } catch (e) {}
   rr();
   try {
@@ -3012,13 +3042,13 @@ async function resume(code) {
     }
     if (!g) { showToast('⚠️ No saved data found for room ' + code, true); return; }
     sbWatchRoom(code);
-    startHost(g, (r && r.me) || localStorage.getItem('ipl_me_' + code) || null, 0, false);
+    startHost(g, meGet(code) || (r && r.me) || null, 0, false);
   } catch (e) { console.error(e); showToast('❌ Could not resume room ' + code + ': ' + ((e && e.message) || 'error'), true); }
 }
 function rejoin(code, team) {
   if (team) {
     ME = team;
-    try { localStorage.setItem('ipl_me_' + code, team); localStorage.setItem('ipl_me', team); } catch (e) {}
+    meSet(code, team); meSet('', team);
   }
   join(code);
 }
@@ -3043,7 +3073,7 @@ function probeHost(code,cb){code=normCode(code);let done=0,p,brokerTimer=0,conne
 function boot() {
   if (EXITING) return;
   const q = normCode(new URLSearchParams(location.search).get('room'));
-  let sh = localStorage.getItem('ipl_host'), sj = localStorage.getItem('ipl_join');
+  let sh = kvGet('ipl_host'), sj = kvGet('ipl_join');
   const B = readBk();
   if (!q && !sh && !sj && B) { if (B.isHost) sh = B.roomCode; else sj = B.roomCode; }
   if (B && B.franchiseId && !ME) ME = B.franchiseId;
@@ -3052,7 +3082,7 @@ function boot() {
   else if (sh) resume(sh);
   else if (sj) {
     if (B && B.roomCode === sj && B.franchiseId) {
-      try { localStorage.setItem('ipl_me_' + sj, localStorage.getItem('ipl_me_' + sj) || B.franchiseId); } catch (e) {}
+      try { if (!meGet(sj)) meSet(sj, B.franchiseId); } catch (e) {}
     }
     join(sj);
   }
@@ -3071,6 +3101,7 @@ const purgeRoomSession=()=>{
  /* b) reset runtime state (currentRoomCode == G.code, isUserRoomHost == HOST) */
  G=null;ME=null;HOST=false;LOST=false;LTRY=0;HERR=0;try{mxApplyRup(null)}catch(e){}
  /* c) remove every persisted room marker (saved tournaments are kept so they can be resumed from Home) */
+ try{Object.keys(sessionStorage).filter(k=>k==='ipl_host'||k==='ipl_join'||k==='ipl_me'||k.indexOf('ipl_me_')===0||k.indexOf('ipl_last_')===0).forEach(k=>sessionStorage.removeItem(k))}catch(e){}
  try{['ipl_bk','ipl_host','ipl_join','ipl_me','IPL_SIM_ACTIVE_ROOM_CODE'].forEach(k=>localStorage.removeItem(k));
   Object.keys(localStorage).filter(k=>k.indexOf('ipl_me_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
  try{sessionStorage.removeItem('ipl_pg')}catch(e){}
@@ -3415,123 +3446,6 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 
-function RoomAccessPanel({ g }) {
-  const [pw, setPw] = useState('');
-  const [revokeOld, setRevokeOld] = useState(true);
-  const [msg, setMsg] = useState('');
-  const isOrig = isMainDevice(g);
-  const isUnlocked = isSharedHost(g);
-  const lv = g.lv || [];
-
-  const savePw = () => {
-    const clean = pw.trim();
-    if (!clean) { setMsg('⚠️ Enter a password first'); return; }
-    const hadPw = !!g.hpw;
-    dispatch({ k: 'sethpw', h: sha256(clean), reset: hadPw && revokeOld });
-    setPw('');
-    setMsg(hadPw ? '✅ Host password updated' : '✅ Host password set');
-  };
-
-  const clearPw = () => {
-    setPw('');
-    dispatch({ k: 'sethpw', h: '', reset: true });
-    setMsg('🔓 Host password cleared');
-  };
-
-  const tryUnlock = () => {
-    const clean = pw.trim();
-    if (!clean) { setMsg('⚠️ Enter password first'); return; }
-    if (!g.hpw) { setMsg('⚠️ Original Host has not set a password yet'); return; }
-    if (sha256(clean) !== g.hpw) { setMsg('❌ Incorrect password'); return; }
-    dispatch({ k: 'unlockhost', pid: GUEST_ID, h: sha256(clean) });
-    setPw('');
-    setMsg('✅ Host controls unlocked!');
-  };
-
-  return (
-    <div className="space-y-3 text-sm">
-      {/* Online Status & Roles List (All Teams, Visible to Everyone) */}
-      <div className="rounded-lg bg-slate-800 p-2 space-y-1.5">
-        <div className="font-bold text-emerald-400">👥 Room Members & Roles ({ATALL(g).length})</div>
-        {ATALL(g).map(t => {
-          const T = g.teams?.[t] || {};
-          const claimed = !!T.h;
-          const online = claimed && (lv.includes(T.h) || (PEER && T.h === PEER.id));
-          const orig = (g.mhid && T.pid && T.pid === g.mhid) || (!g.mhid && g.oh === t);
-          const co = !orig && Array.isArray(g.coHosts) && T.pid && g.coHosts.includes(T.pid);
-          return (
-            <div key={t} className="flex items-center justify-between gap-2 rounded bg-slate-900/70 px-2 py-1.5 text-xs">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span>{online ? '🟢' : claimed ? '⚪' : '⚫'}</span>
-                <b className="truncate">{TDn(t)}</b>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${orig ? 'bg-amber-400 text-black' : co ? 'bg-emerald-600 text-white' : claimed ? 'bg-slate-700 text-slate-200' : 'bg-slate-800 text-slate-400'}`}>
-                  {orig ? '👑 Original Host' : co ? '🛡️ Host' : claimed ? '👤 Player' : '🤖 Open / NPC'}
-                </span>
-                {isOrig && co && (
-                  <button type="button" onClick={() => dispatch({ k: 'revokehost', pid: T.pid })} className="px-1.5 py-0.5 rounded bg-red-700 text-white text-[10px] font-bold">
-                    Revoke
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Host Password Box */}
-      <div className="rounded-lg bg-slate-800 p-2 space-y-2">
-        {isOrig ? (
-          <>
-            <div className="font-bold text-amber-300">
-              {g.hpw ? '🔑 Change / Update Host Password' : '🔑 Set Host Password (Shared Controls)'}
-            </div>
-            <div className="text-[11px] text-slate-400">
-              {g.hpw
-                ? 'Password is active. Enter a new password below to update it, or Clear to disable shared access.'
-                : 'No password set yet. Set one to share Host controls while keeping yours.'}
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type="password"
-                value={pw}
-                onChange={e => setPw(e.target.value)}
-                placeholder={g.hpw ? 'Enter new password to update' : 'Enter new host password'}
-                className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white"
-              />
-              <Btn c="bg-emerald-600 text-xs" onClick={savePw}>{g.hpw ? 'Update' : 'Set'}</Btn>
-              {g.hpw && <Btn c="bg-red-700 text-xs" onClick={clearPw}>Clear</Btn>}
-            </div>
-            {g.hpw && (
-              <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={revokeOld} onChange={e => setRevokeOld(e.target.checked)} />
-                Revoke previously unlocked players when updating password
-              </label>
-            )}
-          </>
-        ) : isUnlocked ? (
-          <div className="text-xs font-bold text-emerald-400">🛡️ You have Host Controls unlocked via password.</div>
-        ) : (
-          <>
-            <div className="font-bold text-amber-300">🔑 Unlock Host Controls</div>
-            <div className="flex gap-1.5">
-              <input
-                type="password"
-                value={pw}
-                onChange={e => setPw(e.target.value)}
-                placeholder="Enter Host password"
-                className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white"
-              />
-              <Btn c="bg-amber-500 text-black text-xs font-bold" onClick={tryUnlock}>Unlock</Btn>
-            </div>
-          </>
-        )}
-        {msg && <div className="text-xs text-amber-300">{msg}</div>}
-      </div>
-    </div>
-  );
-}
 function App(){
  const[,N]=useState(0);rr=IX.mkRR(N);
  const[fxs,setFx]=useState(null),[mm,setMm]=useState(false),[dr,setDr]=useState(false),[acm,setAcm]=useState(false),[rnmOpen,setRnmOpen]=useState(false),[winnerMid,setWinnerMid]=useState(null),[winnerTeam,setWinnerTeam]=useState(''),[lp,setLp]=useState(null),[wz,setWz]=useState(''),[qk,setQk]=useState('single'),[pg,setPgS]=useState(()=>{try{return sessionStorage.getItem('ipl_pg')||'hub'}catch(e){return'hub'}}),[md,setMd]=useState(null),[scT,setScT]=useState('bat'),[fso,setFso]=useState(false),[bkd,setBkd]=useState(false),[bkr]=useState(()=>readBackupRecord()),[trT,setTrT]=useState(null),[code,setCode]=useState(''),[np,setNp]=useState(4),[pubR,setPubR]=useState(true),[rateR,setRateR]=useState(true),[rnm,setRnm]=useState(''),[qmo,setQmo]=useState(false),[qa,setQa]=useState('CSK'),[qb,setQb]=useState('MI'),[qn,setQn]=useState(1),[cfR,setCfR]=useState(false),[qf,setQf]=useState('T20'),[gm,setGm]=useState(()=>{try{return localStorage.getItem('ipl_seen_version')!==APP_VERSION?'new':null}catch(e){return null}}),[mgr,setMgr]=useState(()=>{try{return localStorage.getItem('ipl_mgr')||''}catch(e){return ''}}),[sel,setSel]=useState(TN.slice(0,4)),[sqT,setSqT]=useState(null),[rs,setRs]=useState([]),[xs,setXs]=useState(null),[ops,setOps]=useState(null),[sbo,setSbo]=useState(null),[ip,setIp]=useState({o:'',i:''}),[th,setTh]=useState(['aaa','ipl','neon','vip','ice','espn','sonyliv','fut','day'].includes(localStorage.getItem('ipl_th'))?localStorage.getItem('ipl_th'):'day'),[xo,setXo]=useState(false),[mu,setMu]=useState(MUTE),[vm,setVm]=useState(null),[pm,setPm]=useState(null),[rc,setRc]=useState(false),[rsel,setRsel]=useState(null),[rtab,setRtab]=useState('tm'),[sr,setSr]=useState({mr:4,rtm:2,top:40}),[svn,setSvn]=useState(0),[nsp,setNsp]=useState(false),[psel,setPsel]=useState(null),[nfmt,setNfmt]=useState('mega'),[nsq,setNsq]=useState(25),[npu,setNpu]=useState(null),[puIn,setPuIn]=useState('');React.useEffect(()=>{window.__openPm=i=>setPm(+i);return()=>{try{delete window.__openPm}catch(e){}}},[]);
@@ -3550,9 +3464,9 @@ function App(){
  useEffect(()=>{setXs(null);setOps(null)},[ek]);
  useEffect(()=>{document.documentElement.dataset.theme=th;try{localStorage.setItem('ipl_th',th)}catch(e){}},[th]);
  CUG=(G&&G.cu)||{};
- const claim=t=>{ME=t;localStorage.setItem('ipl_me',t);try{localStorage.setItem('ipl_me_'+G.code,t)}catch(e){}dispatch({k:'claim',t,id:PEER&&PEER.id,pid:DPID,u:IX.myUid()});dispatch({k:'cust',t,mgr:(localStorage.getItem('ipl_mgr')||'').trim()})};
+ const claim=t=>{try{const T0=G&&G.teams&&G.teams[t];if(HOST&&T0&&T0.h&&T0.h!==(PEER&&PEER.id)&&LIVE().includes(T0.h)&&!(T0.pid&&T0.pid===DPID)){showToast('⚠️ '+t+' is already taken by another player',true);return}}catch(e){}setMe(t,G.code);dispatch({k:'claim',t,id:PEER&&PEER.id,pid:DPID,u:IX.myUid()});dispatch({k:'cust',t,mgr:(localStorage.getItem('ipl_mgr')||'').trim()})};
  const qmStart=()=>{if(qa===qb||((INTL_TEAMS[qa]||INTL_TEAMS[qb])&&!INTL_READY))return;if(!mgr.trim()){setOwnerErr(true);return}forcePurgeStaleRoomNetworkTokens();const c=rcode(),g=newG(c,2,[qa,qb]);g.pub=false;g.isTournamentFormat=false;g.qm={n:qn,f:qf};g.cu={[qa]:{mgr:mgr.trim()||'Manager'}};apply(g,{k:'direct'});g.teams[qa].h='local-'+c;saveRoom(g,qa);ME=qa;try{localStorage.setItem('ipl_me',qa);localStorage.setItem('ipl_me_'+c,qa)}catch(e){}startHost(g,qa)};
- const create=()=>{let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;localStorage.removeItem('ipl_me');const g=newG(c,np,sel);g.pub=pubR;g.enableRatingChanges=rateR;g.cf=cfR?1:0;g.rn=String(rnm||'').trim().slice(0,32);if(g.cf)cfNames(g);saveRoom(g,null);startHost(g,null)};
+ const create=()=>{let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;meDel('');const g=newG(c,np,sel);g.pub=pubR;g.enableRatingChanges=rateR;g.cf=cfR?1:0;g.rn=String(rnm||'').trim().slice(0,32);if(g.cf)cfNames(g);saveRoom(g,null);startHost(g,null)};
  const DM=a=>{
   if(!a)return;
   if(GATEK.includes(a.k)&&ME&&(G?.teams?.[ME]?.isPaused||G?.teams?.[ME]?.isSpectator))return;
@@ -3602,8 +3516,8 @@ function App(){
     {!G&&<Pb onClick={()=>{if(confirm('Clear all remembered rooms on this device? Saved tournaments listed on the Home screen will be removed.')){clearAllSavedRooms();location.replace(location.pathname)}}}>🧹 Clear Stale Rooms</Pb>}
     {!HOST&&holds&&!isVice&&G&&<Pb onClick={()=>dispatch({k:'hreq',t:ME})}>🙋 Request Host</Pb>}
     {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}
-    {G&&<Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>}
-    {G&&(RCX().isHost||RCX().isCoHost||isMainHost())&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
+    {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
+     <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
      {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
      {!HOST&&LOST&&holds&&ME&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('The Host connection has been lost. Check whether the Host is really offline and transfer control only if it cannot be reached?'))return;setDr(false);fcClaimNow()}}>👑 Verify Host Offline & Take Over</Pb>}
      {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
@@ -3636,9 +3550,9 @@ function App(){
   </aside>
  </div>;
  const SubBar=<div data-subbar="1" className="w-full max-w-full flex items-center gap-2 px-3 py-1 text-xs font-bold" style={{background:'var(--card2)',borderBottom:'1px solid rgba(148,163,184,.3)'}}><span className="shrink-0 rounded-full px-2 py-0.5 bg-amber-400 text-black font-black">Season {G?SN(G.season):1}</span><span className="min-w-0 flex-1 truncate" data-room-title="1" style={{color:'var(--acc)'}}>Room: {G?roomTitleOf(G):'—'}</span>{G&&G.code&&<span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">#{G.code}</span>}</div>;
- useEffect(()=>{try{const to=G&&PEER&&G.chd&&G.chd[PEER.id];if(to&&G.teams[to]&&G.teams[to].h===PEER.id&&ME!==to){ME=to;try{localStorage.setItem('ipl_me',to);localStorage.setItem('ipl_me_'+G.code,to)}catch(e){}N(x=>x+1)}}catch(e){}},[G&&G.cqv]);
+ useEffect(()=>{try{const to=G&&PEER&&G.chd&&G.chd[PEER.id];if(to&&G.teams[to]&&G.teams[to].h===PEER.id&&ME!==to){setMe(to,G.code);N(x=>x+1)}}catch(e){}},[G&&G.cqv]);
  const free=t=>!G.teams[t].h||!(G.lv||[]).includes(G.teams[t].h);
- const [rcx,setRcx]=useState(false);const LT=(()=>{try{return G&&G.teams?localStorage.getItem('ipl_last_'+G.code):null}catch(e){return null}})();
+ const [rcx,setRcx]=useState(false);const LT=(()=>{try{return G&&G.teams?kvGet('ipl_last_'+G.code):null}catch(e){return null}})();
  const Ban=G&&<>{isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="fixed top-28 right-2 z-[85] max-w-[90%] rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div>🛡️ <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.'))dispatch({k:'vhgrant'})}}>Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>Deny</Btn></div></div>}{isMainHost()&&(G.cq||[]).length>0&&<div className="fixed top-14 right-2 z-[85] space-y-1 max-w-[90%]">{G.cq.map(q=><div key={q.from} className="rounded-lg bg-slate-900 border-2 border-amber-400 p-2 text-xs space-y-1"><div><b>{TMg(q.from)||'A player'}</b> wants to switch <b>{TDn(q.from)}</b> → <b>{TDn(q.to)}</b></div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:1})}>Accept</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'tchres',from:q.from,to:q.to,ok:0})}>Decline</Btn></div></div>)}</div>}{G?.rl!=null&&G?.ph==='done'&&<div className="mx-auto my-1 w-fit rounded-full px-3 py-1 text-xs font-black bg-amber-400 text-black border-2 border-black">🔒 Retention limit: {G.rl} Players</div>}{RCX().isIndependentSessionActive&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Independent Session — original Host is offline; players are running the room.</div>}{G&&G.rly&&!isMainHost()&&!LOST&&<div className="bg-sky-900/80 text-sky-100 text-[11px] px-2 py-1 text-center font-bold">🛰️ Temporary manager is relaying the room — Main Host powers stay with the original Host.</div>}{!HOST&&LOST&&!HANDOFF&&<div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1 max-w-[92%]" style={{transition:'opacity .3s'}}><div className="pointer-events-none rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold text-white bg-slate-900/90 border border-amber-400 animate-pulse">{isCo||isVice?'🔄 Host offline. Independent Session starting — match continues...':'🔄 Host offline. Independent Session starting — match continues...'}</div>{(isCo||isVice)&&<button className="rounded-full px-3 py-0.5 text-[10px] font-bold bg-amber-400 text-black active:scale-95" onClick={()=>{G.xf=null;startHost(G,ME,0,!isMainDevice(G))}}>🛡️ Become temporary manager</button>}</div>}{!HOST&&holds&&G&&G.oh===ME&&!LOST&&<div className="bg-amber-900/70 text-amber-100 text-[11px] px-2 py-1 text-center">✅ You rejoined as Co-Host. </div>}{HOST&&window.__iplHostPeerReady===false&&<div className="bg-amber-700 text-white text-xs p-1 text-center">Re-opening room… Host controls will return after the connection is restored.</div>}{mxFrozenUI()&&<div data-keep="1" className="bg-slate-800/90 text-slate-300 text-[10px] px-2 py-0.5 text-center animate-pulse">Waiting for Host connection re-sync...</div>}{window.__mxNote&&Date.now()-window.__mxNote.t<5000&&<div className="bg-red-900/90 text-red-100 text-[11px] px-2 py-1 text-center font-bold">{window.__mxNote.msg}</div>}{G.ph!=='lobby'&&G.ph!=='done'&&!holds&&!nsp&&<div className="bg-slate-800 p-2 text-xs space-y-1"><b className="text-amber-300">🔁 Reclaim your franchise seat</b><div className="flex flex-wrap gap-1">{AT(G).filter(free).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}<Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn></div></div>}{!HOST&&!holds&&!nsp&&!rcx&&LT&&G.teams[LT]&&<div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{background:'rgba(0,0,0,.75)'}}><div className="w-full max-w-sm rounded-2xl p-4 space-y-3 text-center" style={{background:'var(--card)',border:'2px solid var(--acc)'}}><div className="hd text-xl" style={{color:'var(--acc)'}}>Reclaim Your Team</div><button disabled={!free(LT)} onClick={()=>claim(LT)} className="w-full rounded-xl p-3 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-white" style={{background:TC[LT],boxShadow:'0 0 18px '+TC[LT]}}><TeamLogo teamId={LT} size={32}/>{free(LT)?'Reclaim '+LT:LT+' is still releasing… try again in a moment'}</button><div className="text-xs text-slate-300">Or take another open team</div><div className="flex flex-wrap gap-1 justify-center">{AT(G).filter(t=>t!==LT&&free(t)).map(t=><Btn key={t} c="bg-emerald-700" onClick={()=>claim(t)}>{TDn(t)}</Btn>)}</div><div className="flex gap-2 justify-center"><Btn onClick={()=>setNsp(true)}>👀 Spectate</Btn><Btn onClick={()=>setRcx(true)}>Close</Btn></div></div></div>}</>;
  const sv=!G?savedRooms():[];void svn;
 const SavedUI = !G && sv.length > 0 && (
@@ -3650,7 +3564,7 @@ const SavedUI = !G && sv.length > 0 && (
         const c = g0.code;
         const uid = window.__sbUserId;
         const isHostRoom = r.myRole === 'host' || !!(r.host_uid && uid && r.host_uid === uid);
-        const myTeam = r.me || r.myTeam || localStorage.getItem('ipl_me_' + c) || null;
+        const myTeam = meGet(c) || r.me || r.myTeam || null;
         return (
           <div key={c} className="rounded-lg bg-slate-800/90 border border-slate-700 p-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -3688,7 +3602,7 @@ const SavedUI = !G && sv.length > 0 && (
     </div>
   );
  const goPg=p=>{setPgS(p);try{sessionStorage.setItem('ipl_pg',p)}catch(e){}};
- const createT=()=>{if(!mgr.trim()){setOwnerErr(true);return}forcePurgeStaleRoomNetworkTokens();let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;localStorage.removeItem('ipl_me');const g=newG(c,np,TN.slice(0,np));g.pub=pubR;g.enableRatingChanges=rateR;g.cf=0;saveRoom(g,null);startHost(g,null)};
+ const createT=()=>{if(!mgr.trim()){setOwnerErr(true);return}forcePurgeStaleRoomNetworkTokens();let c;do{c=rcode()}while(localStorage.getItem(SK+c));ME=null;meDel('');const g=newG(c,np,TN.slice(0,np));g.pub=pubR;g.enableRatingChanges=rateR;g.cf=0;saveRoom(g,null);startHost(g,null)};
  const FLOW=!G&&pg==='flow'&&<div className="p-4 max-w-md mx-auto space-y-3">
   <div className="flex items-center justify-between"><button className="text-xs underline text-slate-300" onClick={()=>goPg('hub')}>← Home</button><button className="text-xs underline text-slate-400" onClick={()=>goPg('classic')}>Classic single-page setup</button></div>
   <LobbyPanel/>
@@ -3895,8 +3809,8 @@ const SavedUI = !G && sv.length > 0 && (
   {md==='qmx'&&G&&ME&&<QxPanel g={G} me={ME} close={()=>setMd(null)}/>}
   {md==='cust'&&G&&ME&&<CustForm g={G} me={ME}/>}
   {md==='aset'&&G&&HOST&&<AucSettings/>}{md==='plt'&&G&&<PlayersTeams g={G}/>}{md==='cml'&&G&&<CompletedMatches g={G}/>}{md==='own'&&G&&ME&&<OwnerEdit g={G} me={ME} close={()=>setMd(null)}/>}{md==='chf'&&G&&ME&&<ChgFranchise g={G} me={ME} close={()=>setMd(null)}/>}{md==='trec'&&G&&trT&&<TeamRecord g={G} t={trT}/>}{md==='cancelm'&&G&&<div className="space-y-2"><b className="text-lg">🚫 Cancel Active Match</b><div className="text-[11px] text-slate-400">Choose the live match to purge. Its data is erased and the tournament rolls back to the moment before kickoff.</div>{(G.ms||[]).filter(x=>x&&!x.done).map(x=><Btn key={x.id} c="bg-red-700 w-full" onClick={()=>{if(window.confirm('Cancel '+x.a+' vs '+x.b+'? This cannot be undone.'))cancelAndPurgeActiveMatch(x.id);setMd(null)}}>{x.a} vs {x.b}</Btn>)}<Btn onClick={()=>setMd(null)}>Close</Btn></div>}{md==='plist'&&G&&<div className="space-y-2"><b className="text-lg">📋 Total Players List ({poolN(G)})</b><div className="text-[11px] text-slate-400">Exact auction pool, highest rated first. Sets: {aucOrder(G).join(' → ')} · Bid timer {G.tm||10}s · Max squad {LIM(G).max} · Max overseas {G.osm||8}</div><div className="max-h-[60vh] overflow-y-auto space-y-1">{poolIds(G).map((i,k)=>{const q=pl(i);return<div key={i} className="flex items-center gap-2 rounded bg-slate-800 px-2 py-1 text-xs"><span className="w-7 text-slate-400">{k+1}.</span><b className="flex-1 min-w-0 truncate">{q?.n}</b><span className="text-slate-300">{rl(i)}</span><span>{q?.o==='O'?'✈️':'🇮🇳'}</span><span className="text-slate-400">BAT {q?.b} · BOWL {q?.w}</span></div>})}</div></div>}
-    {md==='room'&&<div className="space-y-2"><RoomAccessPanel g={G}/>{isMainHost()&&<><b className="text-lg">👥 Players / Room Manager</b><div className="flex gap-2 flex-wrap"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'addteam'})}>➕ Add Team (lobby)</Btn><Btn c="bg-red-700" onClick={()=>{AT(G).forEach(t=>{const h=G.teams[t].h;if(h&&!(G.lv||[]).includes(h)&&!(PEER&&h===PEER.id))kick(t)})}}>🧹 Purge disconnected players</Btn></div><Btn c={G.pub?'bg-emerald-600 w-full':'bg-slate-600 w-full'} onClick={()=>dispatch({k:'pubset',v:!G.pub})}>{G.pub?'🌍 Public — tap to make Private':'🔒 Private — tap to make Public'}</Btn>{AT(G).map(t=>{if(!t||!G?.teams?.[t])return null;const h=G.teams[t].h,me2=!!(h&&PEER&&h===PEER.id),live=h&&(G.lv||[]).includes(h);return<div key={t} className="flex flex-wrap items-center gap-2 rounded bg-slate-800 p-2 text-sm"><TeamLogo teamId={t} size={28}/><b style={{color:TC[t]}}>{TDn(t)}</b><span className="flex-1 text-slate-300">{me2?'👑 Host (you)':h?((G.vt||[]).includes(t)?'🛡️ Vice-Host · ':'')+'Player …'+h.slice(-4)+(live?'':' (offline)'):'NPC / Open'}</span>{h&&!me2&&<Btn c={(G.vt||[]).includes(t)?'bg-amber-700':'bg-indigo-700'} onClick={()=>dispatch({k:'vh',t,on:!(G.vt||[]).includes(t)})}>{(G.vt||[]).includes(t)?'Remove Vice-Host':'Make Vice-Host'}</Btn>}{h&&!me2&&<Btn c="bg-slate-700" onClick={()=>dispatch({k:'mute',t,on:!(G.mu||[]).includes(t)})}>{(G.mu||[]).includes(t)?'Unmute':'Mute'}</Btn>}{h&&!me2&&<Btn c="bg-amber-700" onClick={()=>{if(confirm('Transfer Host to '+t+'? You become a regular player.'))dispatch({k:'xfer',t})}}>👑 Transfer Host</Btn>}{h&&!me2&&G.teams[t].u&&<AddFriendBtn u={G.teams[t].u} n={TMg(t)||TDn(t)}/>}{h&&!me2&&<Btn c="bg-red-700" onClick={()=>{if(confirm('Kick the player on '+t+' and free the slot?'))kick(t)}}>Kick / Free Slot</Btn>}</div>})}</>}</div>}
-    {md==='set'&&G.au&&<>{auHE()&&<AuAddPanel/>}{auHE()&&<div className="text-[11px] text-slate-400">Host: move upcoming sets or players, or remove a player. Started / sold sets and sold players are locked. Tap a player name for career stats.</div>}{G.au.sets.map((s,k)=><div key={k}><div className="flex items-center gap-1 flex-wrap"><b>Set {k+1}{k<3?' (Stars)':''}</b>{auHE()&&<><button type="button" disabled={!auMovable(G,k,-1)} onClick={()=>dispatch({k:'auset',s:k,d:-1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬆️ Set</button><button type="button" disabled={!auMovable(G,k,1)} onClick={()=>dispatch({k:'auset',s:k,d:1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬇️ Set</button></>}</div>{s.map(i=>{const r=G.au.res[i];return<div key={i} className="ml-2"><button type="button" className="underline decoration-dotted underline-offset-2 text-left" onClick={e=>{e.stopPropagation();setPm(+i)}}>{pl(i).n}</button>{capSpans(i)}<RoleSP i={i}/><EditBtn i={i}/> {r==='S'?'SOLD':r==='U'?'UNSOLD':i===G.au.q[G.au.i]?'● NOW':'pending'}{auRowCtl(G,i,k)}</div>})}</div>)}</>}
+{md==='room'&&(isMainHost()||isVice)&&<div className="space-y-2"><b className="text-lg">👥 Players / Room Manager</b><div className="flex gap-2 flex-wrap"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'addteam'})}>➕ Add Team (lobby)</Btn><Btn c="bg-red-700" onClick={()=>{AT(G).forEach(t=>{const h=G.teams[t].h;if(h&&!(G.lv||[]).includes(h)&&!(PEER&&h===PEER.id))kick(t)})}}>🧹 Purge disconnected players</Btn></div><Btn c={G.pub?'bg-emerald-600 w-full':'bg-slate-600 w-full'} onClick={()=>dispatch({k:'pubset',v:!G.pub})}>{G.pub?'🌍 Public — tap to make Private':'🔒 Private — tap to make Public'}</Btn>{AT(G).map(t=>{if(!t||!G?.teams?.[t])return null;const h=G.teams[t].h,me2=!!(h&&PEER&&h===PEER.id),live=h&&(G.lv||[]).includes(h);return<div key={t} className="flex flex-wrap items-center gap-2 rounded bg-slate-800 p-2 text-sm"><TeamLogo teamId={t} size={28}/><b style={{color:TC[t]}}>{TDn(t)}</b><span className="flex-1 text-slate-300">{me2?'👑 Host (you)':h?((G.vt||[]).includes(t)?'🛡️ Vice-Host · ':'')+'Player …'+h.slice(-4)+(live?'':' (offline)'):'NPC / Open'}</span>{h&&!me2&&<Btn c={(G.vt||[]).includes(t)?'bg-amber-700':'bg-indigo-700'} onClick={()=>dispatch({k:'vh',t,on:!(G.vt||[]).includes(t)})}>{(G.vt||[]).includes(t)?'Remove Vice-Host':'Make Vice-Host'}</Btn>}{h&&!me2&&<Btn c="bg-slate-700" onClick={()=>dispatch({k:'mute',t,on:!(G.mu||[]).includes(t)})}>{(G.mu||[]).includes(t)?'Unmute':'Mute'}</Btn>}{h&&!me2&&<Btn c="bg-amber-700" onClick={()=>{if(confirm('Transfer Host to '+t+'? You become a regular player.'))dispatch({k:'xfer',t})}}>👑 Transfer Host</Btn>}{h&&!me2&&G.teams[t].u&&<AddFriendBtn u={G.teams[t].u} n={TMg(t)||TDn(t)}/>}{h&&!me2&&<Btn c="bg-red-700" onClick={()=>{if(confirm('Kick the player on '+t+' and free the slot?'))kick(t)}}>Kick / Free Slot</Btn>}</div>})}</div>}
+  {md==='set'&&G.au&&<>{auHE()&&<AuAddPanel/>}{auHE()&&<div className="text-[11px] text-slate-400">Host: move upcoming sets or players, or remove a player. Started / sold sets and sold players are locked. Tap a player name for career stats.</div>}{G.au.sets.map((s,k)=><div key={k}><div className="flex items-center gap-1 flex-wrap"><b>Set {k+1}{k<3?' (Stars)':''}</b>{auHE()&&<><button type="button" disabled={!auMovable(G,k,-1)} onClick={()=>dispatch({k:'auset',s:k,d:-1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬆️ Set</button><button type="button" disabled={!auMovable(G,k,1)} onClick={()=>dispatch({k:'auset',s:k,d:1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬇️ Set</button></>}</div>{s.map(i=>{const r=G.au.res[i];return<div key={i} className="ml-2"><button type="button" className="underline decoration-dotted underline-offset-2 text-left" onClick={e=>{e.stopPropagation();setPm(+i)}}>{pl(i).n}</button>{capSpans(i)}<RoleSP i={i}/><EditBtn i={i}/> {r==='S'?'SOLD':r==='U'?'UNSOLD':i===G.au.q[G.au.i]?'● NOW':'pending'}{auRowCtl(G,i,k)}</div>})}</div>)}</>}
   {md==='info'&&M&&(()=>{const mm=M,tcc=(mm.toss&&mm.toss.st==='done'&&mm.toss.win)?tossElected(mm):null,dayN=Math.min(5,Math.floor((mm.tb||0)/540)+1),
  ttl=mm.po!=null?G.po[mm.po].n.replace('IPL 2026','Season '+SN(G.season)):(mm.fi!=null&&G.fix&&G.fix[mm.fi]?'Match #'+(mm.fi+1)+' · League match '+(mm.fi+1)+' / '+G.fix.length:(mm.qx?'Quick Match / Series':'Match')),
  card=(ic,k,v,full)=><div key={k} className={'rounded-lg px-2.5 py-2 '+(full?'col-span-2':'')} style={{background:'#FFFFFF',border:'1px solid #E2E8F0',boxShadow:'0 1px 2px rgba(15,23,42,.06)'}}><div className="text-[10px] font-bold uppercase tracking-wide" style={{color:'#64748B'}}>{ic} {k}</div><div className="text-sm font-extrabold break-words" style={{color:'#0F172A'}}>{v}</div></div>;
@@ -3974,7 +3888,7 @@ async function jbPut(id,v){const r=await jf(JB+'/'+encodeURIComponent(id),{metho
 async function jbNew(v){const r=await jf(JB,{method:'POST',body:v,headers:JH},20000);if(!r.ok)throw new Error('jsonblob '+r.status);const loc=r.headers.get('Location')||r.headers.get('location')||'',id=loc.split('/').pop();if(!id)throw new Error('jsonblob did not expose the blob id');return id}
 
 /* ---------- what gets synced ---------- */
-const SYNC_RE=/^(ipl_mgr|ipl_th|ipl_saved_rooms_.+|ipl_last_.+|ipl_me_.+|ipl_friends|ipl_career.*|ipl_bilat.*|ipl_cust.*)$/;
+const SYNC_RE=/^(ipl_mgr|ipl_th|ipl_saved_rooms_.+|ipl_last_.+|ipl_friends|ipl_career.*|ipl_bilat.*|ipl_cust.*)$/;
 function collect(){const o={};try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&SYNC_RE.test(k))o[k]=LS.getItem(k)}}catch(e){}try{if(window.SM)Object.assign(o,SM.lsExtra())}catch(e){}return o}
 function mergeIn(d){let changed=0;try{if(d&&d.sm&&window.SM)changed+=SM.mergeBundle(d.sm)}catch(e){}const r=(d&&d.ls)||{};Object.keys(r).forEach(k=>{if(!SYNC_RE.test(k)||typeof r[k]!=='string')return;const cur=ls.get(k);if(cur===r[k])return;
 if(k==='ipl_friends'){try{const a=JSON.parse(cur||'[]'),b=JSON.parse(r[k]),m=a.slice();b.forEach(x=>{if(x&&x.u&&!m.some(y=>y.u===x.u))m.push(x)});if(m.length!==a.length&&ls.set(k,JSON.stringify(m)))changed++}catch(e){}return}
@@ -4796,7 +4710,7 @@ function csSealFor(M,team){if(!M)return M;const cnt={};Object.values(M.bids||{})
  const rest={...M};delete rest.prev;rest.cnt=cnt;rest.bids=team&&M.bids&&M.bids[team]?{[team]:M.bids[team]}:{};return rest}
 const csPeerTeam=c=>{try{return ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer)||null}catch(e){return null}};
 function csWireCs(c){return G.cs?csSealFor(G.cs,csPeerTeam(c)):G.cs}
-function csWireG(c){return G.cs?{...G,cs:csWireCs(c)}:G}
+function csWireG(c){try{scrubLocalId(G)}catch(e){}return G.cs?{...G,cs:csWireCs(c)}:G}
 /* committed-treasury guard: one active offer per role per team, and all active offers together can never exceed the treasury */
 function csCan(g,t,r,c,amt){const R=CR.find(x=>x[0]===r);return!!(R&&csOpen(g)&&g.teams[t]&&!csOf(g,t,r)&&R[5].split(',').includes(c)&&!csTaken(csMarket(g),c)&&amt>=R[2]&&amt<=R[3]&&amt+csPending(g,t,r)<=frInfo(g,t).f.tr+1e-9)}
 function csBid(g,t,r,c,amt){amt=+(+amt).toFixed(2);if(!csCan(g,t,r,c,amt))return;const M=g.cs=csMarket(g);(M.bids[t]=M.bids[t]||{})[r]={c,amt}}
@@ -5484,6 +5398,8 @@ function dispatch(a){
   if(A&&a.lot==null)a={...a,lot:srLot(G),seen:A.bid,qid:++SRX.qid}}}catch(e){}
  if(a&&a.k==='tmadd'&&HOST){const r=srDispatch(a);try{if(G&&G.ph==='au'&&G.au)srAUP()}catch(e){}return r}
  return srDispatch(a)}
+/* v2.4: after every claim-type mutation the shared claim map (franchiseClaims / participants) is refreshed; it never reads or writes ME */
+const fcApply0=apply;apply=function(g,a){const out=fcApply0(g,a);try{if(a&&(a.k==='claim'||a.k==='kick'||a.k==='unclaim'||a.k==='cust'||a.k==='reclaim'))fcMirror(g)}catch(e){}return out};
 /* every Host mutation bumps stateRev (never lower, even after Go Back / Restart) and checkpoints on sale / pause / phase change */
 const srApplyBase=apply;
 apply=function(g,a){
