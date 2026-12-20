@@ -42,7 +42,6 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body,#root{overflow-x:hidden;max-width:100%;width:100%}body{overscroll-behavior-x:none}.tb button,.tb select{clip-path:none!important;padding-left:.625rem!important;padding-right:.625rem!important;border-radius:.5rem!important}.tb .exit{padding-left:.625rem!important}.ftr{padding-bottom:env(safe-area-inset-bottom,0px)}.cred{background:linear-gradient(90deg,transparent,rgba(245,197,24,.18),transparent);border:1px solid var(--acc);color:var(--acc)}[data-theme=espn] .cred{color:#0F172A;background:#fff;border-color:#E2E8F0}:root{--bg1:#060B19;--bg2:#0F1B3D;--card:#0d1630;--card2:#16244d;--acc:#F5C518;--acc2:#D4AF37}[data-theme=aaa]{--bg1:#050811;--bg2:#0B132B;--card:#0c1430;--card2:#16244a;--acc:#F5C518;--acc2:#8fa0c4}
@@ -2010,7 +2009,10 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
  case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
- case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
+ case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}
+ case'sethpw':{if(a.src&&!isMainSrc(g,a.src))break;g.hpw=a.h?String(a.h):'';if(!g.hpw||a.reset)g.coHosts=[];break}
+ case'unlockhost':{if(!g.hpw||!a.pid||String(a.h||'')!==g.hpw)break;g.coHosts=Array.isArray(g.coHosts)?g.coHosts:[];if(!g.coHosts.includes(a.pid))g.coHosts.push(a.pid);break}
+ case'revokehost':{if(a.src&&!isMainSrc(g,a.src))break;if(Array.isArray(g.coHosts))g.coHosts=g.coHosts.filter(x=>x!==a.pid);break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
 window.__iplHostPeerReady=false;
 /* ================= FAILOVER: backup, co-host hierarchy, watchdog ================= */
@@ -2113,7 +2115,7 @@ function isCoSrc(g,src){return false}
 const HX=()=>!!(HOST||isCoHostX());
 
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
-const HOSTPOWER=new Set(['pcset','expand','injset','injclear','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg']);
+const HOSTPOWER=new Set(['sethpw','revokehost','pcset','expand','injset','injclear','rdec','apvmax','apvadd','apvdel','unsgo','rslab','apvmv','apvtg','apvall','apvpm','apvto','apvrs','apvgo','autofill','back','apvret','addteam','rmteam','delteam','swapbrand','vh','mute','pubset','xfer','hdec','rname','npcset','npcenable','ldgo','npcall','refix','retlim','seasoncfg','aucfg','abandon','cancelmatch','voidmatch','pause','mpause','tpause','nseason','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','paiset','hostwinner','ratecfg']);
 /* ----- grace-window disconnect logic ----- */
 const GRACE_MS=9000;
 let LOST_T=0,LOSTAT=0,HANDOFF=false;
@@ -2587,7 +2589,7 @@ function pubHeavy(){if(!HOST||!G)return;try{updateTournamentCapLeaders(G);purgeF
 function pub(){if(HOST)pubHeavy();rr()}
 let HV_T=0;
 function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc()}catch(e){}rr();if(!HV_T)HV_T=setTimeout(()=>{HV_T=0;pubHeavy();rr()},300)}
-const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat']);
+const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat', 'unlockhost']);
 const MATCH_ACTIONS = new Set([
   'play', 'tcall', 'tchoose', 'opn', 'pickbo', 'dl', 'run', 'nextbat',
   'qser', 'qnext', 'qsim', 'qabort', 'qnb', 'qdec', 'qfo'
@@ -2706,9 +2708,12 @@ if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) retu
       if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
       apply(G, a);
       G.rev = (G.rev || 0) + 1;
-      if (a.k === 'claim' && a.t) {
+    if (a.k === 'claim' && a.t) {
         ME = a.t;
         try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
+        sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
+      } else if (a.k === 'unlockhost') {
+        sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
         sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
       }
       rr();
@@ -2771,7 +2776,7 @@ function tick() {
   if (TK) return;
   TK = 1;
   setInterval(() => {
-    if (HOST && window.__iplHostPeerReady === false) return;
+    if (!sb && HOST && window.__iplHostPeerReady === false) return;
     if (HOST && G && G.ph === 'au' && !G.au.ps && !G.au.wait) {
       let sn = null;
       try { if (G.au.i >= G.au.q.length - 1) sn = JSON.stringify(G); } catch (e) {}
@@ -2782,7 +2787,7 @@ function tick() {
   }, 1000);
 
   setInterval(() => {
-    if (HOST && window.__iplHostPeerReady === false) return;
+    if (!sb && HOST && window.__iplHostPeerReady === false) return;
     mxLoopGuard();
     if (!G || G.ph !== 'hub' || !G.ms || !G.ms.length) return;
 
@@ -2835,7 +2840,7 @@ function tick() {
     }
   }, 550);
 }
-function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=false;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&(!g.mhid||isMainDevice(g)))g.mhid=GUEST_ID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
+function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=!!sb;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&(!g.mhid||isMainDevice(g)))g.mhid=GUEST_ID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
  PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;window.__iplHostPeerReady=true;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
@@ -3410,7 +3415,7 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 
-function App(){function RoomAccessPanel({ g }) {
+function RoomAccessPanel({ g }) {
   const [pw, setPw] = useState('');
   const [revokeOld, setRevokeOld] = useState(true);
   const [msg, setMsg] = useState('');
@@ -3527,6 +3532,7 @@ function App(){function RoomAccessPanel({ g }) {
     </div>
   );
 }
+function App(){
  const[,N]=useState(0);rr=IX.mkRR(N);
  const[fxs,setFx]=useState(null),[mm,setMm]=useState(false),[dr,setDr]=useState(false),[acm,setAcm]=useState(false),[rnmOpen,setRnmOpen]=useState(false),[winnerMid,setWinnerMid]=useState(null),[winnerTeam,setWinnerTeam]=useState(''),[lp,setLp]=useState(null),[wz,setWz]=useState(''),[qk,setQk]=useState('single'),[pg,setPgS]=useState(()=>{try{return sessionStorage.getItem('ipl_pg')||'hub'}catch(e){return'hub'}}),[md,setMd]=useState(null),[scT,setScT]=useState('bat'),[fso,setFso]=useState(false),[bkd,setBkd]=useState(false),[bkr]=useState(()=>readBackupRecord()),[trT,setTrT]=useState(null),[code,setCode]=useState(''),[np,setNp]=useState(4),[pubR,setPubR]=useState(true),[rateR,setRateR]=useState(true),[rnm,setRnm]=useState(''),[qmo,setQmo]=useState(false),[qa,setQa]=useState('CSK'),[qb,setQb]=useState('MI'),[qn,setQn]=useState(1),[cfR,setCfR]=useState(false),[qf,setQf]=useState('T20'),[gm,setGm]=useState(()=>{try{return localStorage.getItem('ipl_seen_version')!==APP_VERSION?'new':null}catch(e){return null}}),[mgr,setMgr]=useState(()=>{try{return localStorage.getItem('ipl_mgr')||''}catch(e){return ''}}),[sel,setSel]=useState(TN.slice(0,4)),[sqT,setSqT]=useState(null),[rs,setRs]=useState([]),[xs,setXs]=useState(null),[ops,setOps]=useState(null),[sbo,setSbo]=useState(null),[ip,setIp]=useState({o:'',i:''}),[th,setTh]=useState(['aaa','ipl','neon','vip','ice','espn','sonyliv','fut','day'].includes(localStorage.getItem('ipl_th'))?localStorage.getItem('ipl_th'):'day'),[xo,setXo]=useState(false),[mu,setMu]=useState(MUTE),[vm,setVm]=useState(null),[pm,setPm]=useState(null),[rc,setRc]=useState(false),[rsel,setRsel]=useState(null),[rtab,setRtab]=useState('tm'),[sr,setSr]=useState({mr:4,rtm:2,top:40}),[svn,setSvn]=useState(0),[nsp,setNsp]=useState(false),[psel,setPsel]=useState(null),[nfmt,setNfmt]=useState('mega'),[nsq,setNsq]=useState(25),[npu,setNpu]=useState(null),[puIn,setPuIn]=useState('');React.useEffect(()=>{window.__openPm=i=>setPm(+i);return()=>{try{delete window.__openPm}catch(e){}}},[]);
  const[npl,setNpl]=useState(80);const[pnIn,setPnIn]=useState('');const[ownerErr,setOwnerErr]=useState(false);const setNx=(f,q,pl)=>{const fm0=f==='mini'?'mini':'mega',n=Math.max(11,Math.min(25,parseInt(q,10)||25)),pp=[80,120,200,9999].includes(+pl)?+pl:npl;setNfmt(fm0);setNsq(n);setNpl(pp);nxBroadcast(fm0,n,pp)};const puV=npu==null?SPL(G):npu,setPu=n=>{setNpu(n);puBroadcast(n)};
@@ -3596,8 +3602,8 @@ function App(){function RoomAccessPanel({ g }) {
     {!G&&<Pb onClick={()=>{if(confirm('Clear all remembered rooms on this device? Saved tournaments listed on the Home screen will be removed.')){clearAllSavedRooms();location.replace(location.pathname)}}}>🧹 Clear Stale Rooms</Pb>}
     {!HOST&&holds&&!isVice&&G&&<Pb onClick={()=>dispatch({k:'hreq',t:ME})}>🙋 Request Host</Pb>}
     {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}
-    {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
-     <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
+    {G&&<Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>}
+    {G&&(RCX().isHost||RCX().isCoHost||isMainHost())&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
      {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
      {!HOST&&LOST&&holds&&ME&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('The Host connection has been lost. Check whether the Host is really offline and transfer control only if it cannot be reached?'))return;setDr(false);fcClaimNow()}}>👑 Verify Host Offline & Take Over</Pb>}
      {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
