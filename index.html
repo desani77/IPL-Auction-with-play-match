@@ -2005,6 +2005,9 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'mute':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){g.mu=(g.mu||[]).filter(x=>x!==a.t);if(a.on)g.mu.push(a.t)}break}
  case'hreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&!(g.vt||[]).includes(a.t))g.hq={t:a.t};break}
  case'hdec':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src))g.hq=null;break}
+ case'sethpw':{if(a.src&&!isMainSrc(g,a.src))break;g.hpw=a.h?String(a.h):'';if(!g.hpw)g.coHosts=[];break}
+ case'unlockhost':{if(!g.hpw||!a.h||a.h!==g.hpw||!a.pid)break;g.coHosts=Array.isArray(g.coHosts)?g.coHosts:[];if(!g.coHosts.includes(a.pid))g.coHosts.push(a.pid);break}
+ case'revokehost':{if(a.src&&!isMainSrc(g,a.src))break;g.coHosts=(g.coHosts||[]).filter(x=>x!==a.pid);break}
  case'reclaim':break;
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
@@ -2097,7 +2100,15 @@ function runAction(fn){if(isProcessingAction)return false;isProcessingAction=tru
 const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)return;b.classList.add('tap-hot');setTimeout(()=>b.classList.remove('tap-hot'),600)},onPointerUp:e=>{const b=e.currentTarget;if(b.disabled||(e.pointerType==='mouse'&&e.button!==0))return;b.__pd=Date.now();fn(e)},onPointerCancel:e=>e.currentTarget.classList.remove('tap-hot'),onClick:e=>{const b=e.currentTarget;if(Date.now()-(b.__pd||0)<700)return;fn(e)}});
 /* ----- roles: Main Host vs temporary manager (relay) ----- */
 function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===GUEST_ID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
-function isMainHost(g=G){return !!(HOST&&(sb||window.__iplHostPeerReady!==false)&&isMainDevice(g))}
+function isSharedHost(g = G) {
+  return !!(g && Array.isArray(g.coHosts) && g.coHosts.includes(GUEST_ID));
+}
+function isMainHost(g = G) {
+  return !!(g && (
+    (HOST && (sb || window.__iplHostPeerReady !== false) && isMainDevice(g)) ||
+    isSharedHost(g)
+  ));
+}
 function sha256(str){const b=unescape(encodeURIComponent(String(str))),pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0,K=pr.map(p=>fr(Math.cbrt(p))),H=pr.slice(0,8).map(p=>fr(Math.sqrt(p))),W=[],l=b.length;for(let i=0;i<l;i++)W[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);W[l>>2]|=0x80<<(24-(l%4)*8);const n=(((l+8)>>6)+1)*16;W[n-1]=l*8;for(let i=0;i<n;i++)W[i]=W[i]|0;const R=(x,k)=>(x>>>k)|(x<<(32-k));for(let o=0;o<n;o+=16){const w=W.slice(o,o+16);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}let[a,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(R(f,6)^R(f,11)^R(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&c)^(a&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}[a,c,d,e,f,g,h,j].forEach((v,i)=>H[i]=(H[i]+v)|0)}return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('')}
 /* actions a code-claimed Co-Host may run: stage progression, match start, season progression and Fixture Edit Mode */
 const COH_OK=new Set(['skip','autofill','unsgo','apvgo','apvall','apvmv','apvtg','apvpm','apvto','apvrs','apvmax','apvadd','apvdel','pcset','ldgo','nseason','seasoncfg','retlim','pause','mpause','tpause','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','ret','au','tfin','mode','pstart','fstart','mstart','play','lm','pset','pswap']);
@@ -2600,9 +2611,9 @@ const roomDispatch = (a) => {
     return;
   }
   if (!a?.src && GATEK.includes(a?.k) && ME && (G?.teams?.[ME]?.isPaused || G?.teams?.[ME]?.isSpectator)) return;
-
-  // Non-host players can NEVER execute Host-only admin powers
-  if (!HOST && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
+// Non-host players can NEVER execute Host-only admin powers (unless unlocked via Host Password)
+  const canHostAct = HOST || isSharedHost(G);
+  if (!canHostAct && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
   if (a.k === 'fclaim') return; /* Force Claim is local-only; remote 'fclaim' requests are rejected */
 
  const isHubMatchAction = !!(
@@ -2663,7 +2674,7 @@ const roomDispatch = (a) => {
   }
 
   // 2. HOST ADMIN & LOBBY / AUCTION PATH
-  if (HOST) {
+  if (HOST || (isSharedHost(G) && HOSTPOWER.has(a.k))) {
     let sn = null;
     const b4 = G.ph;
     try {
@@ -3411,7 +3422,91 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
   </div>})}
  <div className="font-bold pt-2">Playoff bracket</div>
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
+function RoomAccessPanel({ g }) {
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState('');
+  const isOrig = isMainDevice(g);
+  const isUnlocked = isSharedHost(g);
+  const lv = g.lv || [];
 
+  const savePw = () => {
+    const clean = pw.trim();
+    dispatch({ k: 'sethpw', h: clean ? sha256(clean) : '' });
+    setPw('');
+    setMsg(clean ? '✅ Host password updated' : '🔓 Host password cleared');
+  };
+
+  const tryUnlock = () => {
+    const clean = pw.trim();
+    if (!clean) { setMsg('⚠️ Enter password first'); return; }
+    if (!g.hpw) { setMsg('⚠️ Original Host has not set a password yet'); return; }
+    if (sha256(clean) !== g.hpw) { setMsg('❌ Incorrect password'); return; }
+    dispatch({ k: 'unlockhost', pid: GUEST_ID, h: sha256(clean) });
+    setPw('');
+    setMsg('✅ Host controls unlocked!');
+  };
+
+  return (
+    <div className="space-y-3 text-sm">
+      {/* Online Status & Roles List (Visible to Everyone) */}
+      <div className="rounded-lg bg-slate-800 p-2 space-y-1.5">
+        <div className="font-bold text-emerald-400">👥 Room Members & Roles</div>
+        {ATALL(g).filter(t => g.teams?.[t]?.h).map(t => {
+          const T = g.teams[t];
+          const online = lv.includes(T.h) || (PEER && T.h === PEER.id);
+          const orig = (g.mhid && T.pid === g.mhid) || (!g.mhid && g.oh === t);
+          const co = !orig && Array.isArray(g.coHosts) && T.pid && g.coHosts.includes(T.pid);
+          return (
+            <div key={t} className="flex items-center justify-between gap-2 rounded bg-slate-900/70 px-2 py-1.5 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span>{online ? '🟢' : '⚪'}</span>
+                <b className="truncate">{TDn(t)}</b>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${orig ? 'bg-amber-400 text-black' : co ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-200'}`}>
+                  {orig ? '👑 Original Host' : co ? '🛡️ Host' : '👤 Player'}
+                </span>
+                {isOrig && co && (
+                  <button type="button" onClick={() => dispatch({ k: 'revokehost', pid: T.pid })} className="px-1.5 py-0.5 rounded bg-red-700 text-white text-[10px] font-bold">
+                    Revoke
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Host Password Box */}
+      <div className="rounded-lg bg-slate-800 p-2 space-y-2">
+        {isOrig ? (
+          <>
+            <div className="font-bold text-amber-300">🔑 Set Host Password (Shared Controls)</div>
+            <div className="text-[11px] text-slate-400">
+              {g.hpw ? 'Password is SET. Anyone with it can unlock Host controls while you keep yours.' : 'No password set yet. Set one to share Host controls.'}
+            </div>
+            <div className="flex gap-1.5">
+              <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Enter new host password" className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white" />
+              <Btn c="bg-emerald-600 text-xs" onClick={savePw}>Save</Btn>
+              {g.hpw && <Btn c="bg-red-700 text-xs" onClick={() => { setPw(''); dispatch({ k: 'sethpw', h: '' }); setMsg('🔓 Password cleared'); }}>Clear</Btn>}
+            </div>
+          </>
+        ) : isUnlocked ? (
+          <div className="text-xs font-bold text-emerald-400">🛡️ You have Host Controls unlocked via password.</div>
+        ) : (
+          <>
+            <div className="font-bold text-amber-300">🔑 Unlock Host Controls</div>
+            <div className="flex gap-1.5">
+              <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Enter Host password" className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white" />
+              <Btn c="bg-amber-500 text-black text-xs font-bold" onClick={tryUnlock}>Unlock</Btn>
+            </div>
+          </>
+        )}
+        {msg && <div className="text-xs text-amber-300">{msg}</div>}
+      </div>
+    </div>
+  );
+}
 function App(){
  const[,N]=useState(0);rr=IX.mkRR(N);
  const[fxs,setFx]=useState(null),[mm,setMm]=useState(false),[dr,setDr]=useState(false),[acm,setAcm]=useState(false),[rnmOpen,setRnmOpen]=useState(false),[winnerMid,setWinnerMid]=useState(null),[winnerTeam,setWinnerTeam]=useState(''),[lp,setLp]=useState(null),[wz,setWz]=useState(''),[qk,setQk]=useState('single'),[pg,setPgS]=useState(()=>{try{return sessionStorage.getItem('ipl_pg')||'hub'}catch(e){return'hub'}}),[md,setMd]=useState(null),[scT,setScT]=useState('bat'),[fso,setFso]=useState(false),[bkd,setBkd]=useState(false),[bkr]=useState(()=>readBackupRecord()),[trT,setTrT]=useState(null),[code,setCode]=useState(''),[np,setNp]=useState(4),[pubR,setPubR]=useState(true),[rateR,setRateR]=useState(true),[rnm,setRnm]=useState(''),[qmo,setQmo]=useState(false),[qa,setQa]=useState('CSK'),[qb,setQb]=useState('MI'),[qn,setQn]=useState(1),[cfR,setCfR]=useState(false),[qf,setQf]=useState('T20'),[gm,setGm]=useState(()=>{try{return localStorage.getItem('ipl_seen_version')!==APP_VERSION?'new':null}catch(e){return null}}),[mgr,setMgr]=useState(()=>{try{return localStorage.getItem('ipl_mgr')||''}catch(e){return ''}}),[sel,setSel]=useState(TN.slice(0,4)),[sqT,setSqT]=useState(null),[rs,setRs]=useState([]),[xs,setXs]=useState(null),[ops,setOps]=useState(null),[sbo,setSbo]=useState(null),[ip,setIp]=useState({o:'',i:''}),[th,setTh]=useState(['aaa','ipl','neon','vip','ice','espn','sonyliv','fut','day'].includes(localStorage.getItem('ipl_th'))?localStorage.getItem('ipl_th'):'day'),[xo,setXo]=useState(false),[mu,setMu]=useState(MUTE),[vm,setVm]=useState(null),[pm,setPm]=useState(null),[rc,setRc]=useState(false),[rsel,setRsel]=useState(null),[rtab,setRtab]=useState('tm'),[sr,setSr]=useState({mr:4,rtm:2,top:40}),[svn,setSvn]=useState(0),[nsp,setNsp]=useState(false),[psel,setPsel]=useState(null),[nfmt,setNfmt]=useState('mega'),[nsq,setNsq]=useState(25),[npu,setNpu]=useState(null),[puIn,setPuIn]=useState('');React.useEffect(()=>{window.__openPm=i=>setPm(+i);return()=>{try{delete window.__openPm}catch(e){}}},[]);
@@ -3481,10 +3576,10 @@ function App(){
     {G&&<InviteBtn code={G.code}/>}
     {!G&&<Pb onClick={()=>{if(confirm('Clear all remembered rooms on this device? Saved tournaments listed on the Home screen will be removed.')){clearAllSavedRooms();location.replace(location.pathname)}}}>🧹 Clear Stale Rooms</Pb>}
     {!HOST&&holds&&!isVice&&G&&<Pb onClick={()=>dispatch({k:'hreq',t:ME})}>🙋 Request Host</Pb>}
-    {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}
-    {G&&(RCX().isHost||RCX().isCoHost)&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
-     <Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>
-     {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
+    {G&&vm&&<Pb onClick={()=>setVm(null)}>🏠 Hub</Pb>}{G&&<Pb onClick={()=>{setMd('room');setDr(false)}}>🔒 Room Management</Pb>}
+    {G&&(RCX().isHost||RCX().isCoHost||isMainHost())&&<div data-keep="1" className="rounded-lg border-2 p-2 space-y-1.5" style={{borderColor:'#059669'}}><b className="text-xs" style={{color:'#059669'}}>🛡️ Host Controls</b>
+      
+      {G.viceHostId&&G.teams[G.viceHostId]&&<div className="text-[10px] text-slate-300">🛡️ Vice-Host: <b>{TDn(G.viceHostId)}</b> (permanent)</div>}
      {!HOST&&LOST&&holds&&ME&&fcEligible(G,ME)&&<Pb c="bg-red-700 text-white" onClick={()=>{if(!confirm('The Host connection has been lost. Check whether the Host is really offline and transfer control only if it cannot be reached?'))return;setDr(false);fcClaimNow()}}>👑 Verify Host Offline & Take Over</Pb>}
      {!HOST&&holds&&G.viceHostId===ME&&<Pb c="bg-amber-600 text-white" disabled={!!(G.vhq&&G.vhq.t===ME)} onClick={()=>dispatch({k:'vhreq',t:ME})}>{G.vhq&&G.vhq.t===ME?'⏳ Host-back request sent — waiting for approval':'🙋 Request Host Back'}</Pb>}
      {isMainHost()&&G.vhq&&G.teams[G.vhq.t]&&<div className="rounded-lg bg-slate-900 border border-amber-400 p-1.5 text-xs space-y-1"><div>🙋 <b>{TDn(G.vhq.t)}</b> (Vice-Host) asks to take Host back</div><div className="flex gap-1"><Btn c="bg-emerald-600" onClick={()=>{if(confirm('Approve? You step down as Host and become the permanent Vice-Host.')){setDr(false);dispatch({k:'vhgrant'})}}}>✅ Approve</Btn><Btn c="bg-red-700" onClick={()=>dispatch({k:'vhdeny'})}>❌ Deny</Btn></div></div>}
@@ -3775,7 +3870,7 @@ const SavedUI = !G && sv.length > 0 && (
   {md==='qmx'&&G&&ME&&<QxPanel g={G} me={ME} close={()=>setMd(null)}/>}
   {md==='cust'&&G&&ME&&<CustForm g={G} me={ME}/>}
   {md==='aset'&&G&&HOST&&<AucSettings/>}{md==='plt'&&G&&<PlayersTeams g={G}/>}{md==='cml'&&G&&<CompletedMatches g={G}/>}{md==='own'&&G&&ME&&<OwnerEdit g={G} me={ME} close={()=>setMd(null)}/>}{md==='chf'&&G&&ME&&<ChgFranchise g={G} me={ME} close={()=>setMd(null)}/>}{md==='trec'&&G&&trT&&<TeamRecord g={G} t={trT}/>}{md==='cancelm'&&G&&<div className="space-y-2"><b className="text-lg">🚫 Cancel Active Match</b><div className="text-[11px] text-slate-400">Choose the live match to purge. Its data is erased and the tournament rolls back to the moment before kickoff.</div>{(G.ms||[]).filter(x=>x&&!x.done).map(x=><Btn key={x.id} c="bg-red-700 w-full" onClick={()=>{if(window.confirm('Cancel '+x.a+' vs '+x.b+'? This cannot be undone.'))cancelAndPurgeActiveMatch(x.id);setMd(null)}}>{x.a} vs {x.b}</Btn>)}<Btn onClick={()=>setMd(null)}>Close</Btn></div>}{md==='plist'&&G&&<div className="space-y-2"><b className="text-lg">📋 Total Players List ({poolN(G)})</b><div className="text-[11px] text-slate-400">Exact auction pool, highest rated first. Sets: {aucOrder(G).join(' → ')} · Bid timer {G.tm||10}s · Max squad {LIM(G).max} · Max overseas {G.osm||8}</div><div className="max-h-[60vh] overflow-y-auto space-y-1">{poolIds(G).map((i,k)=>{const q=pl(i);return<div key={i} className="flex items-center gap-2 rounded bg-slate-800 px-2 py-1 text-xs"><span className="w-7 text-slate-400">{k+1}.</span><b className="flex-1 min-w-0 truncate">{q?.n}</b><span className="text-slate-300">{rl(i)}</span><span>{q?.o==='O'?'✈️':'🇮🇳'}</span><span className="text-slate-400">BAT {q?.b} · BOWL {q?.w}</span></div>})}</div></div>}
-{md==='room'&&(isMainHost()||isVice)&&<div className="space-y-2"><b className="text-lg">👥 Players / Room Manager</b><div className="flex gap-2 flex-wrap"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'addteam'})}>➕ Add Team (lobby)</Btn><Btn c="bg-red-700" onClick={()=>{AT(G).forEach(t=>{const h=G.teams[t].h;if(h&&!(G.lv||[]).includes(h)&&!(PEER&&h===PEER.id))kick(t)})}}>🧹 Purge disconnected players</Btn></div><Btn c={G.pub?'bg-emerald-600 w-full':'bg-slate-600 w-full'} onClick={()=>dispatch({k:'pubset',v:!G.pub})}>{G.pub?'🌍 Public — tap to make Private':'🔒 Private — tap to make Public'}</Btn>{AT(G).map(t=>{if(!t||!G?.teams?.[t])return null;const h=G.teams[t].h,me2=!!(h&&PEER&&h===PEER.id),live=h&&(G.lv||[]).includes(h);return<div key={t} className="flex flex-wrap items-center gap-2 rounded bg-slate-800 p-2 text-sm"><TeamLogo teamId={t} size={28}/><b style={{color:TC[t]}}>{TDn(t)}</b><span className="flex-1 text-slate-300">{me2?'👑 Host (you)':h?((G.vt||[]).includes(t)?'🛡️ Vice-Host · ':'')+'Player …'+h.slice(-4)+(live?'':' (offline)'):'NPC / Open'}</span>{h&&!me2&&<Btn c={(G.vt||[]).includes(t)?'bg-amber-700':'bg-indigo-700'} onClick={()=>dispatch({k:'vh',t,on:!(G.vt||[]).includes(t)})}>{(G.vt||[]).includes(t)?'Remove Vice-Host':'Make Vice-Host'}</Btn>}{h&&!me2&&<Btn c="bg-slate-700" onClick={()=>dispatch({k:'mute',t,on:!(G.mu||[]).includes(t)})}>{(G.mu||[]).includes(t)?'Unmute':'Mute'}</Btn>}{h&&!me2&&<Btn c="bg-amber-700" onClick={()=>{if(confirm('Transfer Host to '+t+'? You become a regular player.'))dispatch({k:'xfer',t})}}>👑 Transfer Host</Btn>}{h&&!me2&&G.teams[t].u&&<AddFriendBtn u={G.teams[t].u} n={TMg(t)||TDn(t)}/>}{h&&!me2&&<Btn c="bg-red-700" onClick={()=>{if(confirm('Kick the player on '+t+' and free the slot?'))kick(t)}}>Kick / Free Slot</Btn>}</div>})}</div>}
+{md==='room'&&<div className="space-y-2"><RoomAccessPanel g={G}/>{(isMainHost()||isVice)&&<><b className="text-lg">👥 Players / Room Manager</b><div className="flex gap-2 flex-wrap"><Btn c="bg-emerald-700" onClick={()=>dispatch({k:'addteam'})}>➕ Add Team (lobby)</Btn><Btn c="bg-red-700" onClick={()=>{AT(G).forEach(t=>{const h=G.teams[t].h;if(h&&!(G.lv||[]).includes(h)&&!(PEER&&h===PEER.id))kick(t)})}}>🧹 Purge disconnected players</Btn></div><Btn c={G.pub?'bg-emerald-600 w-full':'bg-slate-600 w-full'} onClick={()=>dispatch({k:'pubset',v:!G.pub})}>{G.pub?'🌍 Public — tap to make Private':'🔒 Private — tap to make Public'}</Btn>{AT(G).map(t=>{if(!t||!G?.teams?.[t])return null;const h=G.teams[t].h,me2=!!(h&&PEER&&h===PEER.id),live=h&&(G.lv||[]).includes(h);return<div key={t} className="flex flex-wrap items-center gap-2 rounded bg-slate-800 p-2 text-sm"><TeamLogo teamId={t} size={28}/><b style={{color:TC[t]}}>{TDn(t)}</b><span className="flex-1 text-slate-300">{me2?'👑 Host (you)':h?((G.vt||[]).includes(t)?'🛡️ Vice-Host · ':'')+'Player …'+h.slice(-4)+(live?'':' (offline)'):'NPC / Open'}</span>{h&&!me2&&<Btn c={(G.vt||[]).includes(t)?'bg-amber-700':'bg-indigo-700'} onClick={()=>dispatch({k:'vh',t,on:!(G.vt||[]).includes(t)})}>{(G.vt||[]).includes(t)?'Remove Vice-Host':'Make Vice-Host'}</Btn>}{h&&!me2&&<Btn c="bg-slate-700" onClick={()=>dispatch({k:'mute',t,on:!(G.mu||[]).includes(t)})}>{(G.mu||[]).includes(t)?'Unmute':'Mute'}</Btn>}{h&&!me2&&<Btn c="bg-amber-700" onClick={()=>{if(confirm('Transfer Host to '+t+'? You become a regular player.'))dispatch({k:'xfer',t})}}>👑 Transfer Host</Btn>}{h&&!me2&&G.teams[t].u&&<AddFriendBtn u={G.teams[t].u} n={TMg(t)||TDn(t)}/>}{h&&!me2&&<Btn c="bg-red-700" onClick={()=>{if(confirm('Kick the player on '+t+' and free the slot?'))kick(t)}}>Kick / Free Slot</Btn>}</div>})}</>}</div>}
   {md==='set'&&G.au&&<>{auHE()&&<AuAddPanel/>}{auHE()&&<div className="text-[11px] text-slate-400">Host: move upcoming sets or players, or remove a player. Started / sold sets and sold players are locked. Tap a player name for career stats.</div>}{G.au.sets.map((s,k)=><div key={k}><div className="flex items-center gap-1 flex-wrap"><b>Set {k+1}{k<3?' (Stars)':''}</b>{auHE()&&<><button type="button" disabled={!auMovable(G,k,-1)} onClick={()=>dispatch({k:'auset',s:k,d:-1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬆️ Set</button><button type="button" disabled={!auMovable(G,k,1)} onClick={()=>dispatch({k:'auset',s:k,d:1})} className="px-1.5 py-0.5 rounded bg-slate-700 text-xs font-bold disabled:opacity-30">⬇️ Set</button></>}</div>{s.map(i=>{const r=G.au.res[i];return<div key={i} className="ml-2"><button type="button" className="underline decoration-dotted underline-offset-2 text-left" onClick={e=>{e.stopPropagation();setPm(+i)}}>{pl(i).n}</button>{capSpans(i)}<RoleSP i={i}/><EditBtn i={i}/> {r==='S'?'SOLD':r==='U'?'UNSOLD':i===G.au.q[G.au.i]?'● NOW':'pending'}{auRowCtl(G,i,k)}</div>})}</div>)}</>}
   {md==='info'&&M&&(()=>{const mm=M,tcc=(mm.toss&&mm.toss.st==='done'&&mm.toss.win)?tossElected(mm):null,dayN=Math.min(5,Math.floor((mm.tb||0)/540)+1),
  ttl=mm.po!=null?G.po[mm.po].n.replace('IPL 2026','Season '+SN(G.season)):(mm.fi!=null&&G.fix&&G.fix[mm.fi]?'Match #'+(mm.fi+1)+' · League match '+(mm.fi+1)+' / '+G.fix.length:(mm.qx?'Quick Match / Series':'Match')),
