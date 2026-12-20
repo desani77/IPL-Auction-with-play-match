@@ -42,7 +42,6 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body,#root{overflow-x:hidden;max-width:100%;width:100%}body{overscroll-behavior-x:none}.tb button,.tb select{clip-path:none!important;padding-left:.625rem!important;padding-right:.625rem!important;border-radius:.5rem!important}.tb .exit{padding-left:.625rem!important}.ftr{padding-bottom:env(safe-area-inset-bottom,0px)}.cred{background:linear-gradient(90deg,transparent,rgba(245,197,24,.18),transparent);border:1px solid var(--acc);color:var(--acc)}[data-theme=espn] .cred{color:#0F172A;background:#fff;border-color:#E2E8F0}:root{--bg1:#060B19;--bg2:#0F1B3D;--card:#0d1630;--card2:#16244d;--acc:#F5C518;--acc2:#D4AF37}[data-theme=aaa]{--bg1:#050811;--bg2:#0B132B;--card:#0c1430;--card2:#16244a;--acc:#F5C518;--acc2:#8fa0c4}
@@ -2006,15 +2005,15 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'mute':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){g.mu=(g.mu||[]).filter(x=>x!==a.t);if(a.on)g.mu.push(a.t)}break}
  case'hreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&!(g.vt||[]).includes(a.t))g.hq={t:a.t};break}
  case'hdec':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src))g.hq=null;break}
- case'reclaim':{const t=g.oh;if(a.src&&t&&g.teams[t]&&g.teams[t].h===a.src&&!(PEER&&g.teams[t].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==t).concat(t);g.xf=t;g.hq=null;stepDown()}break}
+ case'reclaim':break;
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
  case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
- case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
-const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
+ case'xfer':{if(a.src||!isMainHost(g))break;const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}break}}}
+ const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
 window.__iplHostPeerReady=false;
 /* ================= FAILOVER: backup, co-host hierarchy, watchdog ================= */
-const DPID=(()=>{try{let i=localStorage.getItem('ipl_dpid');if(!i){i=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ipl_dpid',i)}return i}catch(e){return 'x'+Math.random().toString(36).slice(2)}})();
+const DPID = GUEST_ID;
 let LRX=Date.now(),LTRY=0,FOINIT=0;
 /* ===== v1.2.5 NET PATCH: ICE, code normalising, timers, locks, roles ===== */
 const ICE_OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],iceCandidatePoolSize:4}};
@@ -2097,8 +2096,8 @@ function runAction(fn){if(isProcessingAction)return false;isProcessingAction=tru
 /* pointer-up tap: no 300 ms delay, auto-cancelled when the page scrolls, instant DOM highlight, keyboard still works through click */
 const fastTap=fn=>({onPointerDown:e=>{const b=e.currentTarget;if(b.disabled)return;b.classList.add('tap-hot');setTimeout(()=>b.classList.remove('tap-hot'),600)},onPointerUp:e=>{const b=e.currentTarget;if(b.disabled||(e.pointerType==='mouse'&&e.button!==0))return;b.__pd=Date.now();fn(e)},onPointerCancel:e=>e.currentTarget.classList.remove('tap-hot'),onClick:e=>{const b=e.currentTarget;if(Date.now()-(b.__pd||0)<700)return;fn(e)}});
 /* ----- roles: Main Host vs temporary manager (relay) ----- */
-function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===DPID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
-function isMainHost(g=G){return !!(HOST&&window.__iplHostPeerReady!==false&&isMainDevice(g))}
+function isMainDevice(g){try{return !!(g&&(g.mhid?g.mhid===GUEST_ID:(g.oh&&ME&&g.oh===ME)))}catch(e){return false}}
+function isMainHost(g=G){return !!(HOST&&(sb||window.__iplHostPeerReady!==false)&&isMainDevice(g))}
 function sha256(str){const b=unescape(encodeURIComponent(String(str))),pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0,K=pr.map(p=>fr(Math.cbrt(p))),H=pr.slice(0,8).map(p=>fr(Math.sqrt(p))),W=[],l=b.length;for(let i=0;i<l;i++)W[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);W[l>>2]|=0x80<<(24-(l%4)*8);const n=(((l+8)>>6)+1)*16;W[n-1]=l*8;for(let i=0;i<n;i++)W[i]=W[i]|0;const R=(x,k)=>(x>>>k)|(x<<(32-k));for(let o=0;o<n;o+=16){const w=W.slice(o,o+16);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}let[a,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(R(f,6)^R(f,11)^R(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&c)^(a&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}[a,c,d,e,f,g,h,j].forEach((v,i)=>H[i]=(H[i]+v)|0)}return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('')}
 /* actions a code-claimed Co-Host may run: stage progression, match start, season progression and Fixture Edit Mode */
 const COH_OK=new Set(['skip','autofill','unsgo','apvgo','apvall','apvmv','apvtg','apvpm','apvto','apvrs','apvmax','apvadd','apvdel','pcset','ldgo','nseason','seasoncfg','retlim','pause','mpause','tpause','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','ret','au','tfin','mode','pstart','fstart','mstart','play','lm','pset','pswap']);
@@ -2114,13 +2113,13 @@ let LOST_T=0,LOSTAT=0,HANDOFF=false;
 const SEEN={};
 function clearLost(){clearTimeout(LOST_T);LOST_T=0;HANDOFF=false;if(LOST){LOST=false;rr()}}
 function markLost(code) {
-  if (HOST || EXITING) return;
+  if (sb || HOST || EXITING) return;
   const room = normCode(code || (G && G.code));
-  if (LOST_T) return; // repeated reconnect failures must not restart the grace period
+  if (LOST_T) return;
   LOST = false;
   LOST_T = setTimeout(() => {
     LOST_T = 0;
-    if (HOST || EXITING || !G || normCode(G.code) !== room) return;
+    if (sb || HOST || EXITING || !G || normCode(G.code) !== room) return;
     if (CONN && CONN.open && Date.now() - LRX <= GRACE_MS) return;
     LOST = true;
     LOSTAT = Date.now();
@@ -2130,7 +2129,14 @@ function markLost(code) {
 }
 /* ----- join progress (never an endless spinner) ----- */
 const JN={n:0,max:5,msg:'',busy:''};
-function jFail(code){if(HOST||EXITING)return;JN.n++;if(JN.n===3)tryLocalSession(code);if(JN.n>=JN.max){JN.msg='Nobody from room '+code+' is online right now. Still trying in the background…';rr()}setTimeout(()=>retry(code),Math.min(400*Math.pow(1.6,JN.n-1),4000))}
+function jFail(code){
+  if (HOST || EXITING) return;
+  if (sb && G && normCode(G.code) === normCode(code)) { JN.msg = ''; return; }
+  JN.n++;
+  if (JN.n === 3) tryLocalSession(code);
+  if (JN.n >= JN.max) { JN.msg = 'Nobody from room ' + code + ' is online right now. Still trying in the background…'; rr(); }
+  setTimeout(() => retry(code), Math.min(400 * Math.pow(1.6, JN.n - 1), 4000));
+}
 function tryLocalSession(code) {
   try {
     if (HOST) return;
@@ -2584,12 +2590,13 @@ function pubFast(){if(!HOST||!G){rr();return}try{G.lv=LIVE()}catch(e){}try{IX.bc
 const MERGE_ACTIONS = new Set(['claim', 'xi', 'go', 'cstyle', 'imp', 'sosb', 'sosw', 'chat']);
 const MATCH_ACTIONS = new Set([
   'play', 'tcall', 'tchoose', 'opn', 'pickbo', 'dl', 'run', 'nextbat',
+  'bowl', 'over', 'flow', 'simm',
   'qser', 'qnext', 'qsim', 'qabort', 'qnb', 'qdec', 'qfo'
 ]);
 
 const roomDispatch = (a) => {
-  if (HOST && window.__iplHostPeerReady === false) {
-    try { showToast('⏳ Host connection is reopening. Please wait before making changes.', true); } catch (e) {}
+  if (!sb && HOST && window.__iplHostPeerReady === false) {
+  try { showToast('⏳ Host connection is reopening. Please wait before making changes.', true); } catch (e) {}
     return;
   }
   if (!a?.src && GATEK.includes(a?.k) && ME && (G?.teams?.[ME]?.isPaused || G?.teams?.[ME]?.isSpectator)) return;
@@ -2598,8 +2605,8 @@ const roomDispatch = (a) => {
   if (!HOST && HOSTPOWER.has(a.k) && !(COH_OK.has(a.k) && isCoHostX())) return;
   if (a.k === 'fclaim') return; /* Force Claim is local-only; remote 'fclaim' requests are rejected */
 
-  const isHubMatchAction = !!(
-    sb && window.__sbSub && window.__sbSub.state === 'joined' &&
+ const isHubMatchAction = !!(
+    sb &&
     G && G.ph === 'hub' && !HOSTPOWER.has(a.k) &&
     (a.mid != null || MATCH_ACTIONS.has(a.k) || MERGE_ACTIONS.has(a.k))
   );
@@ -2694,7 +2701,7 @@ const roomDispatch = (a) => {
     return;
   }
 
-  if (G) {
+ if (G) {
     try {
       if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
       apply(G, a);
@@ -2702,12 +2709,17 @@ const roomDispatch = (a) => {
       if (a.k === 'claim' && a.t) {
         ME = a.t;
         try { localStorage.setItem('ipl_me_' + G.code, a.t); localStorage.setItem('ipl_me', a.t); } catch (e) {}
+      }
+      if (sb && G.code) {
+        sbBroadcastPvp({ kind: 'action', a, rev: G.rev });
         sbAtomicRoomUpdate(G.code, (cloudG) => { apply(cloudG, a); return true; });
       }
+      try { __origSaveRoom(G, ME); } catch (e) {}
       rr();
-    } catch (e) { console.error('[lobby dispatch]', e); }
+    } catch (e) { console.error('[offline dispatch]', e); }
   }
 };
+
 
 const MATCH_TICK_SYNC_MS = 850;
 const MATCH_TICK_FALLBACK_MS = 1200;
@@ -2764,7 +2776,7 @@ function tick() {
   if (TK) return;
   TK = 1;
   setInterval(() => {
-    if (HOST && window.__iplHostPeerReady === false) return;
+    if (!sb && HOST && window.__iplHostPeerReady === false) return;
     if (HOST && G && G.ph === 'au' && !G.au.ps && !G.au.wait) {
       let sn = null;
       try { if (G.au.i >= G.au.q.length - 1) sn = JSON.stringify(G); } catch (e) {}
@@ -2775,7 +2787,7 @@ function tick() {
   }, 1000);
 
   setInterval(() => {
-    if (HOST && window.__iplHostPeerReady === false) return;
+    if (!sb && HOST && window.__iplHostPeerReady === false) return;
     mxLoopGuard();
     if (!G || G.ph !== 'hub' || !G.ms || !G.ms.length) return;
 
@@ -2828,16 +2840,20 @@ function tick() {
     }
   }, 550);
 }
-function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=false;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=!!sb;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;localStorage.setItem('ipl_host',g.code);localStorage.removeItem('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;window.__iplHostPeerReady=true;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
-   /* Do not grant Host controls until this device actually acquires the room PeerJS ID. */
+   if(sb){
+    window.__iplHostPeerReady=true;
+    HERR=0;
+    const d=Math.min(2000+n*1000,8000);clearTimeout(HR.t);
+    HR.t=setTimeout(()=>{if(HOST&&G===g&&!EXITING&&gen===HR.gen)startHost(g,me,Math.min(n+1,10),asRelay)},d);
+    return;
+   }
    window.__iplHostPeerReady=false;
-   /* the broker still holds our old (zombie) socket: tear down, back off, retry — never a dead-end loader */
    HERR=n<12?n+1:0;RCX().isIndependentSessionActive=true;try{rr()}catch(x){}
-   if(n>=12&&!HR.probed){HR.probed=1;probeHost(g.code,v=>{if(v===true&&gen===HR.gen&&HOST&&G===g){HOST=false;HERR=0;join(g.code)}})}
    const d=n<12?Math.min(600+n*350,3500):5000;clearTimeout(HR.t);
    HR.t=setTimeout(()=>{if(HOST&&G===g&&!EXITING&&gen===HR.gen)startHost(g,me,Math.min(n+1,13),asRelay)},d)}
   else if(['network','server-error','socket-error','socket-closed'].includes(ty)){
@@ -2981,17 +2997,10 @@ async function resume(code) {
       }
     } catch (e) { console.warn('[resume cloud]', e); }
 
-    const uid = window.__sbUserId;
-    // this device saved the room as Host, or the guest id matches the cloud owner
-    const isOwner = !!((r && r.myRole === 'host') || (row && row.host_uid && uid && row.host_uid === uid));
-
-    {
-      const g0 = r && unwrapRoomData(r), cl0 = row && row.data ? unwrapRoomData(row.data) : null;
-      const top = (cl0 && (cl0.hostEpoch || 0) > ((g0 && g0.hostEpoch) || 0)) ? cl0 : g0;
-      const hxOn = !!(top && (top.hostEpoch || 0) > 0 && top.mhid);
-      if (hxOn && top.mhid !== DPID) return join(code);
-      if (!isOwner && !(hxOn && top.mhid === DPID)) return join(code);
-    }
+const uid = GUEST_ID;
+    const cloudHost = row && row.host_uid;
+    const isOwner = cloudHost ? (cloudHost === uid) : !!(r && r.myRole === 'host');
+    if (!isOwner) return join(code);
 
     let g = r && unwrapRoomData(r);
     const cloudG = row && row.data ? unwrapRoomData(row.data) : null;
