@@ -2005,7 +2005,7 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'mute':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){g.mu=(g.mu||[]).filter(x=>x!==a.t);if(a.on)g.mu.push(a.t)}break}
  case'hreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&!(g.vt||[]).includes(a.t))g.hq={t:a.t};break}
  case'hdec':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src))g.hq=null;break}
- case'sethpw':{if(a.src&&!isMainSrc(g,a.src))break;g.hpw=a.h?String(a.h):'';if(!g.hpw)g.coHosts=[];break}
+case'sethpw':{if(a.src&&!isMainSrc(g,a.src))break;g.hpw=a.h?String(a.h):'';if(!g.hpw||a.reset)g.coHosts=[];break}
  case'unlockhost':{if(!g.hpw||!a.h||a.h!==g.hpw||!a.pid)break;g.coHosts=Array.isArray(g.coHosts)?g.coHosts:[];if(!g.coHosts.includes(a.pid))g.coHosts.push(a.pid);break}
  case'revokehost':{if(a.src&&!isMainSrc(g,a.src))break;g.coHosts=(g.coHosts||[]).filter(x=>x!==a.pid);break}
  case'reclaim':break;
@@ -3424,6 +3424,7 @@ function FixList({g,edit}){const T=AT(g),VS=[...new Set(Object.values(VN))],S='b
  {(T.length<4?[['IPL 2026 Final','#1 v #2']]:[['Qualifier 1','#1 v #2'],['Eliminator','#3 v #4'],['Qualifier 2','Loser Q1 v Winner Eliminator'],['IPL 2026 Final','Winner Q1 v Winner Q2']]).map(([n,d])=>{const x=g.po.find(y=>y.n===n);return<div key={n} className="rounded bg-slate-800 p-1"><b>{n.replace('IPL 2026','Season '+SN(g.season))}</b> · {x?<span className="inline-flex items-center gap-1 align-middle"><TeamLogo teamId={x.a} size={20}/>{x.a} v <TeamLogo teamId={x.b} size={20}/>{x.b}{x.w?' → '+x.w:''}</span>:d}</div>})}</div>}
 function RoomAccessPanel({ g }) {
   const [pw, setPw] = useState('');
+  const [revokeOld, setRevokeOld] = useState(true);
   const [msg, setMsg] = useState('');
   const isOrig = isMainDevice(g);
   const isUnlocked = isSharedHost(g);
@@ -3431,9 +3432,17 @@ function RoomAccessPanel({ g }) {
 
   const savePw = () => {
     const clean = pw.trim();
-    dispatch({ k: 'sethpw', h: clean ? sha256(clean) : '' });
+    if (!clean) { setMsg('⚠️ Enter a password first'); return; }
+    const hadPw = !!g.hpw;
+    dispatch({ k: 'sethpw', h: sha256(clean), reset: hadPw && revokeOld });
     setPw('');
-    setMsg(clean ? '✅ Host password updated' : '🔓 Host password cleared');
+    setMsg(hadPw ? '✅ Host password updated' : '✅ Host password set');
+  };
+
+  const clearPw = () => {
+    setPw('');
+    dispatch({ k: 'sethpw', h: '', reset: true });
+    setMsg('🔓 Host password cleared');
   };
 
   const tryUnlock = () => {
@@ -3481,15 +3490,31 @@ function RoomAccessPanel({ g }) {
       <div className="rounded-lg bg-slate-800 p-2 space-y-2">
         {isOrig ? (
           <>
-            <div className="font-bold text-amber-300">🔑 Set Host Password (Shared Controls)</div>
+            <div className="font-bold text-amber-300">
+              {g.hpw ? '🔑 Change / Update Host Password' : '🔑 Set Host Password (Shared Controls)'}
+            </div>
             <div className="text-[11px] text-slate-400">
-              {g.hpw ? 'Password is SET. Anyone with it can unlock Host controls while you keep yours.' : 'No password set yet. Set one to share Host controls.'}
+              {g.hpw
+                ? 'Password is active. Enter a new password below to update it, or Clear to disable shared access.'
+                : 'No password set yet. Set one to share Host controls while keeping yours.'}
             </div>
             <div className="flex gap-1.5">
-              <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Enter new host password" className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white" />
-              <Btn c="bg-emerald-600 text-xs" onClick={savePw}>Save</Btn>
-              {g.hpw && <Btn c="bg-red-700 text-xs" onClick={() => { setPw(''); dispatch({ k: 'sethpw', h: '' }); setMsg('🔓 Password cleared'); }}>Clear</Btn>}
+              <input
+                type="password"
+                value={pw}
+                onChange={e => setPw(e.target.value)}
+                placeholder={g.hpw ? 'Enter new password to update' : 'Enter new host password'}
+                className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white"
+              />
+              <Btn c="bg-emerald-600 text-xs" onClick={savePw}>{g.hpw ? 'Update' : 'Set'}</Btn>
+              {g.hpw && <Btn c="bg-red-700 text-xs" onClick={clearPw}>Clear</Btn>}
             </div>
+            {g.hpw && (
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <input type="checkbox" checked={revokeOld} onChange={e => setRevokeOld(e.target.checked)} />
+                Revoke previously unlocked players when updating password
+              </label>
+            )}
           </>
         ) : isUnlocked ? (
           <div className="text-xs font-bold text-emerald-400">🛡️ You have Host Controls unlocked via password.</div>
@@ -3497,7 +3522,13 @@ function RoomAccessPanel({ g }) {
           <>
             <div className="font-bold text-amber-300">🔑 Unlock Host Controls</div>
             <div className="flex gap-1.5">
-              <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Enter Host password" className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white" />
+              <input
+                type="password"
+                value={pw}
+                onChange={e => setPw(e.target.value)}
+                placeholder="Enter Host password"
+                className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-white"
+              />
               <Btn c="bg-amber-500 text-black text-xs font-bold" onClick={tryUnlock}>Unlock</Btn>
             </div>
           </>
