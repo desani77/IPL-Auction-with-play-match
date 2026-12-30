@@ -26,7 +26,7 @@ var man={name:'IPL & World Cricket Auction Sim',short_name:'Cricket Sim',display
 var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.appendChild(l);
 var a=document.createElement('link');a.rel='apple-touch-icon';a.href=png(180);document.head.appendChild(a);
 var ic=document.createElement('link');ic.rel='icon';ic.type='image/svg+xml';ic.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(ic)};im.src='data:image/svg+xml,'+encodeURIComponent(svg)}catch(e){}
-try{if('serviceWorker' in navigator){window.__APPV='v1.2.4';var js="var V='"+window.__APPV+"';self.addEventListener('install',function(e){self.skipWaiting()});self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!=='ipl-'+V}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;if(r.mode==='navigate'||r.url.indexOf('index.html')>-1){e.respondWith(fetch(r).then(function(res){var c=res.clone();caches.open('ipl-'+V).then(function(ca){ca.put(r,c)});return res}).catch(function(){return caches.match(r)}))}});";navigator.serviceWorker.register(URL.createObjectURL(new Blob([js],{type:'text/javascript'}))).catch(function(){})}}catch(e){}
+try{if('serviceWorker' in navigator){window.__APPV='v1.2.4';if(/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(function(){})}}catch(e){}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dip=e;window.dispatchEvent(new Event('dip'))});})();</script>
 <meta property="og:title" content="IPL 2026 Auction &amp; World Cricket Match Simulator Online | Multiplayer T20 &amp; ODI Game by Darshit Desani" />
 <meta property="og:description" content="Play the IPL 2026 auction &amp; cricket match simulator online, solo or multiplayer. ₹120 Cr purse, 25-player squads, RTM, player trades, Mini &amp; Mega auctions, T20 and ODI matches, Super Over, playoffs and series. Free browser game by Darshit Desani." />
@@ -41,7 +41,6 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
@@ -71,7 +70,8 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 [data-theme=fut] .metal{background:linear-gradient(145deg,#1b2029,#2a313d)!important;border:2px solid #A3E635;border-radius:0}
 [data-theme=fut] h1,[data-theme=fut] h2,[data-theme=fut] .hd{color:#A3E635}
 [data-theme=neon]{--bg1:#07090E;--bg2:#07090E;--card:#0c1119;--card2:#141c2a;--acc:#00F5D4;--acc2:#FF2A85}[data-theme=vip]{--bg1:#0B0B0F;--bg2:#15151c;--card:rgba(255,255,255,.07);--card2:rgba(255,255,255,.12);--acc:#E6C35C;--acc2:#B8902F}
-body{background:radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.14),transparent 55%),linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;color:#eef3f8;font-family:Inter,system-ui,sans-serif}h1,h2,.hd{font-family:Oswald,Teko,sans-serif;letter-spacing:.04em;text-transform:uppercase}.bg-slate-900,.bg-slate-800{background:var(--card)!important;border:1px solid var(--acc2)}.bg-slate-700{background:var(--card2)!important}.metal{background:linear-gradient(145deg,#2b2b2b,#666 45%,#222)!important;border:2px solid var(--acc)}[data-theme=neon] .bg-slate-900{box-shadow:0 0 14px #00F5D455}[data-theme=vip] .bg-slate-900,[data-theme=vip] .bg-slate-800{backdrop-filter:blur(10px)}.hammer{display:inline-block;animation:hm .5s ease-in-out 3}@keyframes hm{50%{transform:rotate(-45deg) scale(1.3)}}.coin{display:inline-block;animation:cs 1s linear 2}@keyframes cs{to{transform:rotateY(720deg)}}.pulse{animation:pl .8s}@keyframes pl{0%{box-shadow:0 0 0 0 #F5C518}100%{box-shadow:0 0 40px 10px transparent}}.boom{position:absolute;top:65%;font-size:2rem;animation:bm 1.6s ease-out forwards}@keyframes bm{0%{transform:translateY(0) scale(.3);opacity:1}100%{transform:translateY(-60vh) scale(1.5) rotate(50deg);opacity:0}}.ring{position:absolute;width:20px;height:20px;border:6px solid #3b9eff;border-radius:50%;animation:rg 1s ease-out forwards}@keyframes rg{to{transform:scale(45);opacity:0}}.fx{animation:pop 1.3s ease-out forwards}@keyframes pop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.15);opacity:1}80%{opacity:1}100%{transform:scale(1);opacity:0}}<style id="v13-addon-css">
+body{background:radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.14),transparent 55%),linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;color:#eef3f8;font-family:Inter,system-ui,sans-serif}h1,h2,.hd{font-family:Oswald,Teko,sans-serif;letter-spacing:.04em;text-transform:uppercase}.bg-slate-900,.bg-slate-800{background:var(--card)!important;border:1px solid var(--acc2)}.bg-slate-700{background:var(--card2)!important}.metal{background:linear-gradient(145deg,#2b2b2b,#666 45%,#222)!important;border:2px solid var(--acc)}[data-theme=neon] .bg-slate-900{box-shadow:0 0 14px #00F5D455}[data-theme=vip] .bg-slate-900,[data-theme=vip] .bg-slate-800{backdrop-filter:blur(10px)}.hammer{display:inline-block;animation:hm .5s ease-in-out 3}@keyframes hm{50%{transform:rotate(-45deg) scale(1.3)}}.coin{display:inline-block;animation:cs 1s linear 2}@keyframes cs{to{transform:rotateY(720deg)}}.pulse{animation:pl .8s}@keyframes pl{0%{box-shadow:0 0 0 0 #F5C518}100%{box-shadow:0 0 40px 10px transparent}}.boom{position:absolute;top:65%;font-size:2rem;animation:bm 1.6s ease-out forwards}@keyframes bm{0%{transform:translateY(0) scale(.3);opacity:1}100%{transform:translateY(-60vh) scale(1.5) rotate(50deg);opacity:0}}.ring{position:absolute;width:20px;height:20px;border:6px solid #3b9eff;border-radius:50%;animation:rg 1s ease-out forwards}@keyframes rg{to{transform:scale(45);opacity:0}}.fx{animation:pop 1.3s ease-out forwards}@keyframes pop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.15);opacity:1}80%{opacity:1}100%{transform:scale(1);opacity:0}}</style>
+<style id="v13-addon-css">
 .tb{padding-left:max(.75rem,env(safe-area-inset-left));padding-right:max(.75rem,env(safe-area-inset-right));padding-top:max(.5rem,env(safe-area-inset-top))}
 .tb button,.tb select{padding-left:.5rem!important;padding-right:.5rem!important}
 .tb .exit{padding-left:.5rem!important;padding-right:.5rem!important}
@@ -200,8 +200,27 @@ const GUEST_ID=(()=>{const K='ipl_guest_id',ok=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-
 const SUPABASE_URL = 'https://srqrplvdiqcoafmvkxpl.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ZcwvcpEMZN9kmzhfHllZ4Q_V1Qyb2l9';
 const sb = (typeof window.supabase !== 'undefined')
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: sbFetch } })
   : null;
+const sbAuthReady = sb ? sb.auth.getSession()
+  .then(({ data }) => data.session || sb.auth.signInAnonymously())
+  .catch(e => console.warn('[auth] using anon key', e)) : Promise.resolve();
+const sbJoined = new Map();
+async function sbFetch(url, opts = {}) {
+  const u = new URL(String(url));
+  if (!u.pathname.startsWith('/rest/v1/')) return fetch(url, opts);
+  await sbAuthReady;
+  const headers = new Headers(opts.headers);
+  const { data } = await sb.auth.getSession();
+  if (data.session) headers.set('Authorization', 'Bearer ' + data.session.access_token);
+  let code = (u.searchParams.get('code') || u.searchParams.get('room_code') || '').replace(/^eq\./, '');
+  if (!code && typeof opts.body === 'string') { try { const b = [].concat(JSON.parse(opts.body))[0]; code = b.code || b.room_code || ''; } catch (e) {} }
+  if (code && data.session && !u.pathname.includes('/rpc/')) {
+    if (!sbJoined.has(code)) sbJoined.set(code, sb.rpc('join_room', { p_code: code }).then(r => { if (r.error) sbJoined.delete(code); }));
+    await sbJoined.get(code);
+  }
+  return fetch(url, { ...opts, headers });
+}
 
 window.__sbLastWrite = 0;
 window.__sbSub = null;
@@ -240,7 +259,7 @@ function getMatchProg(m) {
   const xiDone = 2 - ((m.pend && m.pend.length) || 0);
   const opStep = !m.op ? 3 : m.op.go ? 3 : (m.op.rb ? 1 : 0) + (m.op.rw ? 1 : 0);
   const supBonus = m.sup ? 500000 + ((m.sup.rd || 1) * 10000) : 0;
-  return supBonus + inn * 100000 + balls * 100 + wkts * 10 + tossStep * 3 + xiDone * 2 + opStep + hasBo + hasPd + nbpDone;
+  return supBonus + inn * 100000 + balls * 100 + wkts * 10 + tossStep * 3 + xiDone * 2 + opStep + hasBo + hasPd + nbpDone + (m.sq || 0);
 }
 
 function isMatchDoneInRoom(g, mid, fi, po) {
@@ -389,12 +408,46 @@ async function sbAtomicRoomUpdate(code, mutatorFn) {
 }
 
 // Atomically commits ONE finished match into public.rooms without touching other live matches
+const __finals = new Set();
+function applyFinished(g, finishedMatch) {
+  if (!g || !finishedMatch || isMatchDoneInRoom(g, finishedMatch.id, finishedMatch.fi, finishedMatch.po)) return false;
+      const mCopy = JSON.parse(JSON.stringify(finishedMatch));
+      mCopy.mvp = null;
+      mCopy.mvs = null;
+      mCopy.injd = 0;
+
+      // Apply this match's batting, bowling, hat-trick & catch stats onto the fresh cloud room
+      g.ms = (g.ms || []).filter(x => x && x.id !== mCopy.id);
+      finish(g, mCopy);
+      return true;
+}
+function receiveFinal(m) {
+  if (!G || !m || !m.done || m.id == null) return;
+  const key = G.code + '|' + (G.season || 2026) + '|' + m.id;
+  if (__finals.has(key)) return;
+  __finals.add(key);
+  if (!applyFinished(G, m)) return;
+  if (HOST && window.__iplHostPeerReady !== false) {
+    G.stateRev = (G.stateRev || 0) + 1;
+    try { saveRoom(G, ME, true); pubHeavy(); } catch (e) { console.error(e); }
+  }
+  rr();
+}
+function keepNewer(prev, next) {
+  if (!prev || !next || prev.code !== next.code || !Array.isArray(next.ms)) return;
+  next.ms = next.ms.filter(x => x && !isMatchDoneInRoom(prev, x.id, x.fi, x.po)).map(x => {
+    const old = (prev.ms || []).find(y => y && y.id === x.id);
+    return old && getMatchProg(old) > getMatchProg(x) ? old : x;
+  });
+}
+
 async function sbCommitFinishedMatch(code, finishedMatch) {
   if (!sb || !code || !finishedMatch || finishedMatch.id == null) return;
   const rc = normCode(code);
   const commitKey = rc + '_' + finishedMatch.id;
   if (window.__sbCommitting === commitKey) return;
   window.__sbCommitting = commitKey;
+  sbBroadcastPvp({ kind: 'final', m: finishedMatch });
 
   window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saving', showCountdown: true } }));
 
@@ -405,56 +458,19 @@ async function sbCommitFinishedMatch(code, finishedMatch) {
         return false;
       }
 
-      const mCopy = JSON.parse(JSON.stringify(finishedMatch));
-      mCopy.mvp = null;
-      mCopy.mvs = null;
-      mCopy.injd = 0;
-
-      // Apply this match's batting, bowling, hat-trick & catch stats onto the fresh cloud room
-      if (!mCopy.qx && !mCopy.sup) {
-        (mCopy.ins || []).forEach((I) => {
-          Object.entries(I.bs || {}).forEach(([i, x]) => {
-            if (!x) return;
-            const S = gs(cloudG, +i);
-            S.r = (S.r || 0) + (x.r || 0);
-            S.b = (S.b || 0) + (x.b || 0);
-            S.f = (S.f || 0) + (x.f || 0);
-            S.s = (S.s || 0) + (x.s || 0);
-            if ((x.r || 0) >= 100) S.h100 = (S.h100 || 0) + 1;
-            else if ((x.r || 0) >= 50) S.h50 = (S.h50 || 0) + 1;
-          });
-          Object.entries(I.bl || {}).forEach(([i, x]) => {
-            if (!x) return;
-            const SB = gs(cloudG, +i);
-            SB.bw = (SB.bw || 0) + (x.b || 0);
-            SB.rc = (SB.rc || 0) + (x.r || 0);
-            SB.w = (SB.w || 0) + (x.w || 0);
-            if ((x.w || 0) >= 5) SB.w5 = (SB.w5 || 0) + 1;
-            if ((x.ht || 0) > 0) {
-              try { const R = rpl(cloudG, +i); R.ht = (R.ht || 0) + x.ht; } catch (e) {}
-            }
-          });
-        });
-        (mCopy.cf || []).forEach((fid) => {
-          const FQ = gs(cloudG, +fid);
-          FQ.ct = (FQ.ct || 0) + 1;
-          try { const R = rpl(cloudG, +fid); R.ct = (R.ct || 0) + 1; } catch (e) {}
-        });
-      }
-
-      cloudG.ms = (cloudG.ms || []).filter(x => x && x.id !== mCopy.id);
-      finish(cloudG, mCopy);
-      return true;
+      return applyFinished(cloudG, finishedMatch);
     });
 
-    await sbDeleteLiveMatch(rc, finishedMatch.id);
-
     if (mergedG) {
+      await sbDeleteLiveMatch(rc, finishedMatch.id);
+      sbBroadcastPvp({ kind: 'final', m: finishedMatch });
       applyCloudRoomSafely(mergedG);
       sbBroadcastPvp({ kind: 'room_merged', mid: finishedMatch.id });
       window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'saved', showCountdown: true } }));
     } else {
       window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
+      const n = (finishedMatch.__try || 0) + 1;
+      if (n < 6) { finishedMatch.__try = n; setTimeout(() => { window.__sbCommitting = null; sbCommitFinishedMatch(code, finishedMatch); }, 2000 * n); }
     }
   } catch (e) {
     console.error('[sbCommitFinishedMatch]', e);
@@ -465,6 +481,13 @@ async function sbCommitFinishedMatch(code, finishedMatch) {
 }
 
 async function sbSaveRoom(code, rawJson, allowHubOverwrite = false) {
+  for (let n = 0; n < 5; n++) {
+    if (await sbSaveRoomOnce(code, rawJson, allowHubOverwrite)) return true;
+    await new Promise(r => setTimeout(r, 200 * (n + 1) + Math.random() * 200));
+  }
+  return false;
+}
+async function sbSaveRoomOnce(code, rawJson, allowHubOverwrite) {
   if (!sb || !code || !rawJson) return false;
   const rc = normCode(code);
   const user = { id: GUEST_ID };
@@ -495,7 +518,7 @@ async function sbSaveRoom(code, rawJson, allowHubOverwrite = false) {
   const cloudProg = getRoomProg(existing.data);
   if (srCloudWriteOk(existing.data, innerG) && (allowHubOverwrite || newProg.score >= cloudProg.score)) {
     const cloudRev = existing.rev || 1;
-    const { error } = await sb
+    const { data: hit, error } = await sb
       .from('rooms')
       .update({
         rev: cloudRev + 1,
@@ -505,9 +528,11 @@ async function sbSaveRoom(code, rawJson, allowHubOverwrite = false) {
         updated_by: user.id
       })
       .eq('code', rc)
-      .eq('rev', cloudRev);
-    if (!error) window.__sbLastWrite = Date.now();
-    return !error;
+      .eq('rev', cloudRev)
+      .select('rev');
+    const ok = !error && !!hit && hit.length > 0;
+    if (ok) window.__sbLastWrite = Date.now();
+    return ok;
   }
   return true;
 }
@@ -597,6 +622,8 @@ function sbWatchRoom(code) {
       try {
         if (!payload || payload.sender === DPID || !G) return;
         try { scrubLocalId(payload); if (payload.a) scrubLocalId(payload.a); } catch (e) {}
+
+        if (payload.kind === 'final') { receiveFinal(payload.m); return; }
 
         // 1. Mergeable concurrent actions (XI, Ready/Go, Team Claim, Impact Sub, Super Over picks, Chat)
         if (payload.kind === 'action' && payload.a && payload.a.k) {
@@ -1236,7 +1263,7 @@ const hum=(g,t)=>{const T=g.teams?.[t];return !!(T&&T.h&&!(T.isPaused&&g.pai))};
 /* v1.2.7 NPC master switch: only an explicit false stops the engine, so old saves keep running */
 const npcOn=g=>!(g&&g.npcEnabled===false);
 const gs=(g,i)=>{if(!g.st||typeof g.st!=='object')g.st={};if(!g.currentSeasonStats||g.currentSeasonStats.sid!==g.seasonId)g.currentSeasonStats={sid:g.seasonId,sn:seasonNumOf(g)};return g.st[i]||(g.st[i]={r:0,w:0,s:0,f:0})};
-const qg=(g,m,i)=>m.sup?((m.sup.qs=m.sup.qs||{})[i]||(m.sup.qs[i]={r:0,w:0,s:0,f:0})):m.qx?((m.qs=m.qs||{})[i]||(m.qs[i]={r:0,w:0,s:0,f:0})):gs(g,i);
+const qg=(g,m,i)=>m.sup?((m.sup.qs=m.sup.qs||{})[i]||(m.sup.qs[i]={r:0,w:0,s:0,f:0})):m.qx?((m.qs=m.qs||{})[i]||(m.qs[i]={r:0,w:0,s:0,f:0})):((m.ls=m.ls||{})[i]||(m.ls[i]={r:0,w:0,s:0,f:0}));
 const nrr=T=>T&&T.bf&&T.ba?T.rf/(T.bf/6)-T.ra/(T.ba/6):0;
 const rank=g=>[...AT(g)].sort((a,b)=>(g.tb[b].pts-g.tb[a].pts)||(nrr(g.tb[b])-nrr(g.tb[a])));
 /* Room sanitizer: every incoming/loaded room gets valid team records, so no loop can read .h of undefined */
@@ -1310,7 +1337,7 @@ function ball(g,m,d,rc){let DRP='',DK=null;const I=m.ins[m.inn],SID0=I.s,NS0=I.n
  if(PH.pp&&!w&&(rc===2||rc===3)&&r===0&&Math.random()<.45)r=1;/* powerplay: inner ring cuts off the quick 2s/3s, so a failed attempt is often just a single */
  if(w){DK=dismiss(g,m,I,rc,bo);if(DK.c&&Math.random()<.09*CM.df*coachDropMul(g,I.bw)*abDrop(DK)){w=0;r=rc;DRP=DK.f!=null?pl(DK.f).n:'The fielder';DK=null}}if(!w&&!DRP&&rc===4&&r===4)r=coachSave(g,I.bw,r);let COMP=0;if(w&&DK&&DK.k==='ro'){COMP=rc===2?(Math.random()<.6?1:0):rc===3?(Math.random()<.5?1:2):0;r=COMP}  try{if((I.b%6)===0)I.cmo=[];const XIf=(m.xi[I.bw]||[]).filter(i=>i!==I.bo),FN=DRP?DRP:(DK&&DK.f!=null?pl(DK.f).n:(XIf.length?pl(XIf[Math.random()*XIf.length|0]).n:'fielder')),ct0=hmCm({r,w:!!w,dk:DK,rc,fn:FN,bn:bo.n,drop:!!DRP});const ct=CX.slot?((ct0?ct0+' ':'')+'🎯 Yorker missed its length: slot ball!'):ct0;if(ct){I.cmo=(I.cmo||[]);I.cmo.push({n:I.b+1,t:ct,fn:(window.activeFielderName&&(w||DRP))?FN:null});if(I.cmo.length>6)I.cmo=I.cmo.slice(-6)}}catch(e){}  I.ord=I.ord||[];[I.s,I.n].forEach(q=>{if(!I.ord.includes(q))I.ord.push(q)});const B=I.bs[I.s]||(I.bs[I.s]={r:0,b:0}),L=I.bl[I.bo]||(I.bl[I.bo]={b:0,r:0,w:0}),S=qg(g,m,I.s),SB=qg(g,m,I.bo);
  B.b++;L.b++;I.b++;S.b=(S.b||0)+1;SB.bw=(SB.bw||0)+1;if(r===0)L.d=(L.d||0)+1;
- I.bws=I.bws||{};let HTK=0;if(!w){I.bws[I.bo]=0;I.cw=0;I.hc2=0}if(w){if(COMP>0){I.r+=COMP;B.r+=COMP;L.r+=COMP;S.r+=COMP;SB.rc=(SB.rc||0)+COMP}I.w++;const D=DK||dismiss(g,m,I,rc,bo);if(D.k!=='ro'){L.w++;SB.w++;{const hs=(I.bws[I.bo]||0)+1;I.bws[I.bo]=hs;I.cw=hs;I.cb=I.bo;if(hs===3){HTK=1;L.ht=(L.ht||0)+1;if(!m.sup){try{rpl(g,I.bo).ht++}catch(e){}}}}}else{I.bws[I.bo]=0;I.cw=0}try{if(D.f!=null&&(D.k==='c'||D.k==='st'||D.k==='ro')){I.fl=I.fl||{};const FF=I.fl[D.f]||(I.fl[D.f]={c:0,st:0,ro:0});if(D.k==='c')FF.c++;else if(D.k==='st')FF.st++;else FF.ro++}}catch(e){}B.o=D.t;if(D.c&&D.f!=null){const FQ=qg(g,m,D.f);FQ.ct=(FQ.ct||0)+1;if(!m.sup){(m.cf=m.cf||[]).push(D.f);try{const R=rpl(g,D.f);R.ct=(R.ct||0)+1}catch(e){}}}if(B.r>=15&&(!m.tp||B.r>=m.tp.s))m.tp={s:B.r,t:`${bat.n} dismissed for ${B.r} by ${bo.n}`};I.t.push('W');fx(g,'OUT!',m.id);if(HTK)fx(g,'🎩 HAT-TRICK!',m.id);if(L.w==5)SB.w5=(SB.w5||0)+1}
+ I.bws=I.bws||{};let HTK=0;if(!w){I.bws[I.bo]=0;I.cw=0;I.hc2=0}if(w){if(COMP>0){I.r+=COMP;B.r+=COMP;L.r+=COMP;S.r+=COMP;SB.rc=(SB.rc||0)+COMP}I.w++;const D=DK||dismiss(g,m,I,rc,bo);if(D.k!=='ro'){L.w++;SB.w++;{const hs=(I.bws[I.bo]||0)+1;I.bws[I.bo]=hs;I.cw=hs;I.cb=I.bo;if(hs===3){HTK=1;L.ht=(L.ht||0)+1;if(!m.sup){}}}}else{I.bws[I.bo]=0;I.cw=0}try{if(D.f!=null&&(D.k==='c'||D.k==='st'||D.k==='ro')){I.fl=I.fl||{};const FF=I.fl[D.f]||(I.fl[D.f]={c:0,st:0,ro:0});if(D.k==='c')FF.c++;else if(D.k==='st')FF.st++;else FF.ro++}}catch(e){}B.o=D.t;if(D.c&&D.f!=null){const FQ=qg(g,m,D.f);FQ.ct=(FQ.ct||0)+1;if(!m.sup){(m.cf=m.cf||[]).push(D.f);}}if(B.r>=15&&(!m.tp||B.r>=m.tp.s))m.tp={s:B.r,t:`${bat.n} dismissed for ${B.r} by ${bo.n}`};I.t.push('W');fx(g,'OUT!',m.id);if(HTK)fx(g,'🎩 HAT-TRICK!',m.id);if(L.w==5)SB.w5=(SB.w5||0)+1}
  else{I.r+=r;B.r+=r;L.r+=r;S.r+=r;SB.rc=(SB.rc||0)+r;I.t.push(r);if(r==4){S.f++;B.f=(B.f||0)+1;fx(g,'FOUR',m.id)}if(r==6){S.s++;B.s=(B.s||0)+1;fx(g,'SIX',m.id)}
   if(B.r>=100&&B.r-r<100){S.h100=(S.h100||0)+1;if(B.r-r>=50)S.h50=Math.max(0,(S.h50||0)-1);fx(g,'CENTURY!',m.id)}else if(B.r>=50&&B.r-r<50){S.h50=(S.h50||0)+1;B.ff=B.b;fx(g,'FIFTY!',m.id)}
   if(r%2)[I.s,I.n]=[I.n,I.s]}
@@ -1363,7 +1390,8 @@ function finish(g,m){const[A,B]=m.ins;if(soCheck(g,m,A,B))return;m.done=true;inj
  if(m.po!=null){g.po[m.po].w=w;g.po[m.po].l=l;g.po[m.po].lv=0}else if(!m.qx){const F0=g.fix[m.fi];if(F0){F0[4]=m.msg;F0[5]=0;F0[7]=A.bt+' '+A.r+'/'+A.w+' · '+B.bt+' '+B.r+'/'+B.w}g.fi=g.fix.filter(x=>x[4]).length;const ab=I=>I.w>=10?(I.mb||120):I.b;
   const f=(t,r,b,ra,ba,win)=>{const T=g.tb[t];T.p++;if(win){T.w++;T.pts+=2}T.rf+=r;T.bf+=b;T.ra+=ra;T.ba+=ba};
   f(A.bt,A.r,ab(A),B.r,ab(B),w===A.bt);f(B.bt,B.r,ab(B),A.r,ab(A),w===B.bt)}try{if(m.qx)qrec(g,m);else recM(g,m)}catch(e){console.error(e)}g.ms=g.ms.filter(x=>x!==m);g.dn=[m,...(g.dn||[])].slice(0,8);try{g.cm=[cmRec(g,m),...(g.cm||[]).filter(x=>x&&x.id!==m.id)].slice(0,150)}catch(e){console.error(e)}try{recForm(g,m)}catch(e){console.error(e)}adv(g)}
-function step(g,m,f){if(!npcOn(g)&&!(hum(g,m.a)&&hum(g,m.b)))return 0;if(!f&&mxNpcHold(g,m))return 0;if(f)m.nbp=0;if(!f&&((m.pend&&m.pend.length)||m.nbp||m.fop||(m.toss&&m.toss.st!=='done')||(m.op&&!m.op.go)))return 0;const I=m.ins[m.inn],hb=!f&&hum(g,I.bw),ht=!f&&hum(g,I.bt);let c=0;
+function step(g,m,f){const r=stepCore(g,m,f);if(r)m.sq=(m.sq||0)+1;return r}
+function stepCore(g,m,f){if(!npcOn(g)&&!(hum(g,m.a)&&hum(g,m.b)))return 0;if(!f&&mxNpcHold(g,m))return 0;if(f)m.nbp=0;if(!f&&((m.pend&&m.pend.length)||m.nbp||m.fop||(m.toss&&m.toss.st!=='done')||(m.op&&!m.op.go)))return 0;const I=m.ins[m.inn],hb=!f&&hum(g,I.bw),ht=!f&&hum(g,I.bt);let c=0;
  if(I.bo==null){if(hb)return 0;I.bo=autoBo(m);c=1}
  if(g.mode===2&&!f){if(hb)return c;ball(g,m,flowD(g,I,m),flowR(g,I));return 1}
  if(m.pd==null){if(hb)return c;m.pd=npcD(I);c=1}
@@ -1447,7 +1475,11 @@ window.seasonCheck=seasonCheck;
 function seasonRolloverCommit(g){try{if(!g||!(HOST&&g===G))return;seasonSync(g);srBump(g);try{SM.force()}catch(e){}try{saveRoom(g,ME,true)}catch(e){}
  try{if(typeof sb!=='undefined'&&sb&&g.code)sbSaveRoom(g.code,JSON.stringify({g,roomCode:g.code,ts:Date.now()}),true)}catch(e){}
  try{pubHeavy()}catch(e){}try{seasonCheckSoon()}catch(e){}}catch(e){console.error('[rollover-commit]',e)}}
-function recM(g,m){const[A,B]=m.ins;try{innLog(g,m)}catch(e){console.error('[innLog]',e)}try{spUpdate(g,m)}catch(e){console.error('[partnerships]',e)}
+function commitStats(g,m){((m.sup&&m.sup.mi)||m.ins||[]).filter(I=>I&&!I.sov).forEach(I=>{
+ Object.entries(I.bs||{}).forEach(([i,x])=>{if(!x)return;const S=gs(g,+i);['r','b','f','s'].forEach(k=>{S[k]=(S[k]||0)+(x[k]||0)});const h=x.r>=100?'h100':x.r>=50?'h50':null;if(h)S[h]=(S[h]||0)+1});
+ Object.entries(I.bl||{}).forEach(([i,x])=>{if(!x)return;const S=gs(g,+i);S.bw=(S.bw||0)+(x.b||0);S.rc=(S.rc||0)+(x.r||0);S.w=(S.w||0)+(x.w||0);if(x.w>=5)S.w5=(S.w5||0)+1;if(x.ht){const R=rpl(g,+i);R.ht=(R.ht||0)+x.ht}})});
+ (m.cf||[]).forEach(f=>{const S=gs(g,+f),R=rpl(g,+f);S.ct=(S.ct||0)+1;R.ct=(R.ct||0)+1})}
+function recM(g,m){try{commitStats(g,m)}catch(e){console.error('[commitStats]',e)}const[A,B]=m.ins;try{innLog(g,m)}catch(e){console.error('[innLog]',e)}try{spUpdate(g,m)}catch(e){console.error('[partnerships]',e)}
  new Set([...m.xi[m.a],...m.xi[m.b],...(m.so||[]),...(m.si||[])]).forEach(i=>{rpl(g,i).m++});
  m.ins.forEach(I=>{const T=rtr(g,I.bt),all=I.w>=10||I.b>=120,ln={r:I.r,w:I.w,b:I.b,o:I.bw};
   if(!T.hi||I.r>T.hi.r)T.hi=ln;if(all&&(!T.lo||I.r<T.lo.r))T.lo={...ln,ao:I.w>=10};if(I.bp&&(!T.pt||I.bp.r>T.pt.r))T.pt={...I.bp,o:I.bw,s:g.season,mid:m.id};
@@ -1912,7 +1944,12 @@ let CBASE=null;
 const clamp99=x=>Math.max(1,Math.min(99,Math.round(+x)||1));
 const redBase=mxApplyRup;mxApplyRup=function(g){if(!CBASE)CBASE=BASE_PLAYERS_MASTER.map(q=>q.captaincy);CBASE.forEach((c,i)=>{if(P[i])P[i].captaincy=Math.min(MAX_RATING,c)});redBase(g);Object.entries((g&&g.rcap)||{}).forEach(([i,c])=>{if(P[i])P[i].captaincy=Math.max(0,Math.min(99,Math.round(+c)||0))})};
 function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
- try{if(a&&HOSTPOWER.has(a.k)){if(!a.src){if(HOST&&!isMainDevice(g)&&!(COH_OK.has(a.k)&&isCoHostX(g)))return}else if(isMainSrc(g,a.src)){a={...a,src:undefined}}}}catch(e){}try{if(a&&a.src&&COH_OK.has(a.k)&&isCoSrc(g,a.src))a={...a,src:undefined}}catch(e){}try{if(GATEK.includes(a?.k)){const hid=a.src||(typeof PEER!=='undefined'&&PEER?.id)||null,tt=hid&&ATALL(g).find(t=>g.teams?.[t]?.h===hid),T0=tt&&g.teams[tt];if(T0&&(T0.isSpectator||T0.isPaused))return}}catch(e){}const m=fm(g,a.mid);if(m&&((m.op&&!m.op.go)||(m.sup&&m.sup.sel))&&['dl','run','bowl','over'].includes(a.k))return;
+ try{if(a&&HOSTPOWER.has(a.k)){if(!a.src){if(HOST&&!isMainDevice(g)&&!(COH_OK.has(a.k)&&isCoHostX(g)))return}else if(isMainSrc(g,a.src)){a={...a,src:undefined}}}}catch(e){}try{if(a&&a.src&&COH_OK.has(a.k)&&isCoSrc(g,a.src))a={...a,src:undefined}}catch(e){}try{if(GATEK.includes(a?.k)){const hid=a.src||(typeof PEER!=='undefined'&&PEER?.id)||null,tt=hid&&ATALL(g).find(t=>g.teams?.[t]?.h===hid),T0=tt&&g.teams[tt];if(T0&&(T0.isSpectator||T0.isPaused))return}}catch(e){}if(a.src&&['npcall','pause','mpause','nseason','fmove','fset'].includes(a.k))return;
+ const owns=t=>{const T=g.teams&&g.teams[t];return !!T&&(T.h===a.src||T.pid===a.src)};
+ if(a.src&&['bid','pass','rtm'].includes(a.k)&&!owns(a.t))return;
+ const m=fm(g,a.mid);
+ if(m&&['dl','run','pickbo','nextbat'].includes(a.k)){const I=m.ins&&m.ins[m.inn];if(!I||m.done)return;if(a.src&&!owns(a.k==='run'||a.k==='nextbat'?I.bt:I.bw))return;if(a.sq!=null&&a.sq!==(m.sq||0))return}
+ if(m&&((m.op&&!m.op.go)||(m.sup&&m.sup.sel))&&['dl','run','bowl','over'].includes(a.k))return;
  if(a.k==='HOST_RATINGS_UPDATED')return;
  if(a.k==='expand'){if(!a.src)expandDo(g,a.ids,a.max);return}
  if(['injset','injclear','INJURY_REPLACEMENT_REQUEST','rdec'].includes(a.k)){medAct(g,a);return}
@@ -2031,14 +2068,14 @@ const live=x=>{try{if(sb)return hum(g,x);return hum(g,x)&&LIVE().includes(g.team
   const need=[[I.bt,'rb'],[I.bw,'rw']].filter(([x])=>live(x));
   if(!(hum(g,I.bw)&&I.bo==null)&&need.every(([x,k])=>m.op[k]))m.op.go=1;break}
  case'imp':{if(!m||m.done||m.qx||m.sup)break;m.ip=m.ip||{};const t=a.t;if(m.ip[t]||!hum(g,t)||!m.xi[t])break;const x=m.xi[t],j=x.indexOf(a.out),I=m.ins[m.inn],sb=subs(g,m,t);if(j<0||!sb.includes(a.in)||x.includes(a.in)||(t!==I.bt&&t!==I.bw))break;if(t===I.bt?(a.out===I.s||a.out===I.n):a.out===I.bo)break;if(pl(a.in).o==='O'&&x.filter(i=>pl(i).o==='O'&&i!==a.out).length>=4)break;{const It=m.ins.find(q=>q.bt===t);if(It&&m.ins.indexOf(It)===m.inn&&j<It.nx){x.splice(j,1);It.nx--;x.splice(It.nx,0,a.in)}else x[j]=a.in}m.sb=m.sb||{};m.sb[t]=sb.filter(i=>i!==a.in);m.ip[t]=1;(m.si=m.si||[]).push(a.in);(m.so=m.so||[]).push(a.out);if(m.cap&&m.cap[t])m.cap[t]=m.cap[t].map(i=>i===a.out?a.in:i);break}
- case'dl':{const I=m&&m.ins[m.inn];if(m&&a.bi!=null&&I&&a.bi!==I.b+m.inn*1000)break;if(m&&!m.done&&!m.nbp&&m.pd==null&&I.bo!=null&&!(I.u||[]).includes(a.l)){m.pd=a.d;I.u=(I.u||[]).concat(a.l)}break}
- case'run':{if(m&&a.bi!=null&&m.ins[m.inn]&&a.bi!==m.ins[m.inn].b+m.inn*1000)break;if(m&&!m.done&&m.pd!=null){const d=m.pd;m.pd=null;ball(g,m,d,a.r)}break}
+ case'dl':{const I=m&&m.ins[m.inn];if(m&&a.bi!=null&&I&&a.bi!==I.b+m.inn*1000)break;if(m&&!m.done&&!m.nbp&&m.pd==null&&I.bo!=null&&!(I.u||[]).includes(a.l)){m.pd=a.d;I.u=(I.u||[]).concat(a.l);m.sq=(m.sq||0)+1}break}
+ case'run':{if(m&&a.bi!=null&&m.ins[m.inn]&&a.bi!==m.ins[m.inn].b+m.inn*1000)break;if(m&&!m.done&&m.pd!=null){const d=m.pd;m.pd=null;ball(g,m,d,a.r);m.sq=(m.sq||0)+1}break}
  case'bowl':{if(m&&!m.done&&m.ins[m.inn].bo){const I=m.ins[m.inn];ball(g,m,flowD(g,I,m),flowR(g,I))}break}
  case'over':{if(!m)break;for(let c=0;c<6&&!m.done;c++){const I=m.ins[m.inn];if(!I.bo)break;const iw=m.inn,w=I.w;ball(g,m,flowD(g,I,m),flowR(g,I));if(m.inn!==iw||I.w>w)break}break}
  case'sosb':{const S=m&&m.sup,Z=S&&S.sel;if(!Z||Z.bats||a.t!==Z.bt||!hum(g,a.t))break;const ids=(a.ids||[]).map(Number),xi=S.mxi[Z.bt]||[];if(ids.length!==3||new Set(ids).size!==3||!ids.every(i=>xi.includes(i)))break;Z.bats=ids;soAuto(g,m,false);break}
  case'sosw':{const S=m&&m.sup,Z=S&&S.sel;if(!Z||Z.bowl!=null||a.t!==Z.bw||!hum(g,a.t))break;const p=Number(a.p);if(!(S.mxi[Z.bw]||[]).includes(p))break;Z.bowl=p;soAuto(g,m,false);break}
  case'soauto':{if(a.src)break;if(m&&m.sup&&m.sup.sel)soAuto(g,m,true);break}
- case'pickbo':{if(m&&!m.done){const I=m.ins[m.inn],p=resBo(m,I,a.p);if(I.bo==null&&m.xi[I.bw].includes(p)&&okBo(I,p))I.bo=p}break}
+ case'pickbo':{if(m&&!m.done){const I=m.ins[m.inn],p=resBo(m,I,a.p);if(I.bo==null&&m.xi[I.bw].includes(p)&&okBo(I,p)){I.bo=p;m.sq=(m.sq||0)+1}}break}
  case'flow':g.fl[a.t]=Object.assign({bf:1,ba:1},g.fl[a.t],a.v);break;
  case'simm':{let c=0;while(m&&!m.done&&c++<400)step(g,m,1);break}
  case'mpause':if(m)m.mp=!m.mp;break;
@@ -2177,8 +2214,9 @@ function isMainHost(g=G){return !!(HOST&&window.__iplHostPeerReady!==false&&isMa
 function sha256(str){const b=unescape(encodeURIComponent(String(str))),pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0,K=pr.map(p=>fr(Math.cbrt(p))),H=pr.slice(0,8).map(p=>fr(Math.sqrt(p))),W=[],l=b.length;for(let i=0;i<l;i++)W[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);W[l>>2]|=0x80<<(24-(l%4)*8);const n=(((l+8)>>6)+1)*16;W[n-1]=l*8;for(let i=0;i<n;i++)W[i]=W[i]|0;const R=(x,k)=>(x>>>k)|(x<<(32-k));for(let o=0;o<n;o+=16){const w=W.slice(o,o+16);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}let[a,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(R(f,6)^R(f,11)^R(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&c)^(a&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}[a,c,d,e,f,g,h,j].forEach((v,i)=>H[i]=(H[i]+v)|0)}return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('')}
 /* actions a code-claimed Co-Host may run: stage progression, match start, season progression and Fixture Edit Mode */
 const COH_OK=new Set(['skip','autofill','unsgo','apvgo','apvall','apvmv','apvtg','apvpm','apvto','apvrs','apvmax','apvadd','apvdel','pcset','ldgo','nseason','seasoncfg','retlim','pause','mpause','tpause','fxadd','fxedit','fxrm','fpitch','fvenue','fmove','fset','fxsave','ret','au','tfin','mode','pstart','fstart','mstart','play','lm','pset','pswap']);
-function isCoHostX(g){return false}
-function isCoSrc(g,src){return false}
+function isCoTeam(g,t){const T=g&&g.teams&&g.teams[t];return !!(T&&!T.isSpectator&&((g.vt||[]).includes(t)||g.viceHostId===t))}
+function isCoHostX(g){try{return isCoTeam(g||G,ME)}catch(e){return false}}
+function isCoSrc(g,src){try{return !!(src&&Object.keys(g.teams).some(t=>g.teams[t].h===src&&isCoTeam(g,t)))}catch(e){return false}}
 const HX=()=>!!(HOST||isCoHostX());
 
 function isMainSrc(g,src){try{return !!(src&&g.mhid&&ATALL(g).some(t=>g.teams[t]&&g.teams[t].h===src&&g.teams[t].pid===g.mhid))}catch(e){return false}}
@@ -2228,9 +2266,9 @@ function JoinBanner(){return(!HOST&&JN.msg&&(!G||LOST))?<div className="fixed to
 const handoffLeave=()=>{try{CONNS.forEach(c=>{try{c.open&&c.send({k:'HOST_BYE',handoff:1})}catch(e){}})}catch(e){}leaveRoom()};
 
 /* ordered list of teams (human-held, alive, not the host seat) that may take over: manual vice-hosts -> original host -> auto co-hosts (join order) */
-function coOrder(g){if(!g||!g.teams)return[];const me='ipl26-'+g.code,lv=g.lv||[];const ok=t=>g.teams[t]&&g.teams[t].h&&g.teams[t].h!==me&&lv.includes(g.teams[t].h);const seq=[].concat(g.vt||[],g.oh?[g.oh]:[],g.co||[],g.coht||[]);return seq.filter((t,i)=>seq.indexOf(t)===i&&ok(t))}
+function coOrder(g){if(!g||!g.teams)return[];const me='ipl26-'+g.code,lv=g.lv||[];const ok=t=>g.teams[t]&&g.teams[t].h&&g.teams[t].h!==me&&lv.includes(g.teams[t].h);const seq=[].concat(g.vt||[],g.viceHostId?[g.viceHostId]:[]);return seq.filter((t,i)=>seq.indexOf(t)===i&&ok(t))}
 function autoCo(g){const me=PEER&&PEER.id,lv=g.lv||[];g.co=(g.co||[]).filter(t=>g.teams[t]&&g.teams[t].h&&lv.includes(g.teams[t].h));
- AT(g).forEach(t=>{if(g.co.length>=3||t===ME)return;const h=g.teams[t].h;if(h&&h!==me&&lv.includes(h)&&!g.co.includes(t)&&!(g.vt||[]).includes(t))g.co.push(t)});
+ g.co=[];g.coht=[];
  if(!g.oh&&ME&&g.teams[ME])g.oh=ME;g.cph=coOrder(g).map(t=>g.teams[t].h)}
 /* continuous localStorage backup: role, room, manager, franchise (engine data goes via saveRoom) */
 function bk(){try{if(EXITING||!G||!G.code)return;try{backupTournamentRoomState()}catch(e){}localStorage.setItem('ipl_bk',JSON.stringify({tab:TAB_ID,roomCode:G.code,isHost:!!HOST,managerName:(localStorage.getItem('ipl_mgr')||'').trim(),franchiseId:ME||null,co:G.cph||[],ph:G.ph,ts:Date.now()}))}catch(e){}}
@@ -2571,7 +2609,7 @@ function armPeer(p){try{if(!p||p.__arm)return p;p.__arm=1;p.on('disconnected',()
  const mark=()=>{try{root.dataset.orient=mq?.matches?'landscape':'portrait';root.style.setProperty('--vp-h',((window.visualViewport?.height)||window.innerHeight)+'px')}catch(x){}};
  const relayout=()=>{mark();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{rr()}catch(x){}})};
  mark();mq?.addEventListener?.('change',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,150));window.visualViewport?.addEventListener?.('resize',mark)}catch(x){}})();
-function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=(HOST&&window.__iplHostPeerReady!==false)?'host':'player';if(!HOST&&t)try{kvSet('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
+function saveRoom(g,me){if(EXITING)return;try{const t=me||ME||null,role=(HOST&&window.__iplHostPeerReady!==false&&isMainDevice(g))?'host':'player';if(!HOST&&t)try{kvSet('ipl_last_'+g.code,t)}catch(e){}if(window.SM)SM.saveRoom(g,t,role);else{const x={...g};delete x.lv;localStorage.setItem(SK+g.code,JSON.stringify({g:x,me:t,myTeam:t,myRole:role,roomCode:g.code,hostPeerId:'ipl26-'+g.code,ts:Date.now()}))}try{IX.touch()}catch(e){}try{backupTournamentRoomState()}catch(e){}}catch(e){console.error('[saveRoom]',e)}}
 
 
 const __origSaveRoom = saveRoom;
@@ -2772,6 +2810,7 @@ const roomDispatch = (a) => {
   if (G) {
     try {
       if (a.k === 'claim' && !a.id) a = { ...a, id: (PEER && PEER.id) || DPID, pid: DPID };
+      if (a.k !== 'claim') { queueOut(a); try { showToast('⏳ Reconnecting to Host…', true); } catch (e) {} return; }
       apply(G, a);
       G.rev = (G.rev || 0) + 1;
       if (a.k === 'claim' && a.t) {
@@ -2989,7 +3028,7 @@ function conn(code){code=normCode(code);if(HOST||!PEER||(CONN&&CONN.open))return
   if(d&&(d.type==='MATCH_COMPLETED_RECORD_SYNC'||d.k==='MATCH_COMPLETED_RECORD_SYNC')){try{SM.commitMatchRecord(d,true)}catch(e){console.error(e)}return}
   if(d&&d.k==='MATCH_CANCELLED'){try{mxClientCancel(d,false)}catch(e){console.error(e)}return}
   if(d&&d.gd&&typeof d.gd==='object'){if(!G||d.gp!==GSEQ){srRS(c);return}const nb=Object.assign({},G,d.gd);(d.gx||[]).forEach(k=>{delete nb[k]});if(!srAcceptInc(nb)){srNote();return}GSEQ=d.gq;d={g:nb}}else if(d&&d.g&&d.gq!=null){if(!srAcceptInc(d.g)){srNote();return}GSEQ=d.gq}
-  if(d&&d.g&&typeof d.g==='object'){if(!srAcceptInc(d.g)){srNote();return}try{G=healRoom(d.g);mxApplyRup(G)}catch(e){return}clearLost();SRX.lastApply=Date.now();syncIndep(G);try{seasonCheckSoon()}catch(e){}if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();try{SM.onState(G,false)}catch(e){}rr()}});
+  if(d&&d.g&&typeof d.g==='object'){if(!srAcceptInc(d.g)){srNote();return}try{const prev=G;G=healRoom(d.g);keepNewer(prev,G);mxApplyRup(G)}catch(e){return}clearLost();SRX.lastApply=Date.now();syncIndep(G);try{seasonCheckSoon()}catch(e){}if(Date.now()-SVT>3000){SVT=Date.now();saveRoom(G,ME)}bk();try{SM.onState(G,false)}catch(e){}rr()}});
  c.on('open',()=>{clearTimeout(to);JN.n=0;JN.msg='';clearLost();LRX=Date.now();
   if(ME)c.send({k:'claim',t:ME,id:PEER.id,pid:DPID,u:IX.myUid()});
   setTimeout(()=>{try{if(CONN===c&&c.open&&G&&G.rly&&G.rly!==DPID&&G.mhid===DPID&&ME&&G.oh===ME)dispatch({k:'reclaim',t:ME})}catch(e){}},900);
@@ -3090,6 +3129,7 @@ async function resume(code) {
       const hxOn = !!(top && (top.hostEpoch || 0) > 0 && top.mhid);
       if (hxOn && top.mhid !== DPID) return join(code);
       if (!isOwner && !(hxOn && top.mhid === DPID)) return join(code);
+      if (top && top.mhid && top.mhid !== DPID && !(!hxOn && row && row.host_uid === uid)) return join(code);
     }
 
     let g = r && unwrapRoomData(r);
@@ -3533,7 +3573,7 @@ function App(){
   if(window.isBallProcessingLock)return;
   window.isBallProcessingLock=true;clearTimeout(BLK_T);BLK_T=setTimeout(()=>{window.isBallProcessingLock=false},1500);/* failsafe: never deadlocks */
   window.currentBallNetworkState='processing_ball';clearTimeout(WD_T);WD_T=setTimeout(()=>{try{if(window.currentBallNetworkState==='processing_ball'){window.currentBallNetworkState='waiting_for_inputs';if(!HOST&&CONN&&CONN.open)CONN.send({k:'RS'})}}catch(e){}},4000);
-  try{const q=M&&M.ins&&M.ins[M.inn];if(q)a={...a,bi:q.b+M.inn*1000}}catch(e){}
+  try{const q=M&&M.ins&&M.ins[M.inn];if(q)a={...a,bi:q.b+M.inn*1000,sq:M.sq||0}}catch(e){}
   const ok=runAction(()=>{
    if(a.k==='run'){try{window.currentBattingIntent=a.r>=6?'six':a.r===4?'four':a.r>=1?'single':'defense'}catch(e){}}
    setLp({k:a.k,v:a.k==='dl'?a.d:a.r});
@@ -3545,7 +3585,7 @@ function App(){
  const joined=G?AT(G).filter(t=>G.teams[t].h).length:0,holds=!!(G&&ME&&G.teams[ME]&&((PEER&&G.teams[ME].h===PEER.id)||(HOST&&String(G.teams[ME].h).indexOf('local-')===0))),full=!!G&&joined>=(G.n||10)&&!holds;
  const link=G?location.origin+location.pathname+'?room='+G.code:'';
  const isVice=!!(G&&!HOST&&holds&&(G.vt||[]).includes(ME)),isCo=!!(G&&!HOST&&holds&&autopilotOrder(G).includes(ME));
- useEffect(()=>{if(!G||HOST||!LOST||!(isCo||isVice))return;const ord=autopilotOrder(G),idx=Math.max(0,ord.indexOf(ME)),code=G.code;const go=()=>{if(!HOST&&LOST&&G){G.xf=null;try{RCX().isIndependentSessionActive=true}catch(e){}try{if(!isMainDevice(G)&&G.viceHostId!==ME)window.__HXP={code:G.code,t:ME,pid:DPID}}catch(e){}startHost(G,ME,idx===0?6:8,!isMainDevice(G))}};const tm=setTimeout(()=>{if(HOST||!LOST)return;probeHost(code,v=>{if(HOST||!LOST)return;if(v===true){try{retry(code)}catch(e){}}else if(v===false){go()}else{setTimeout(()=>{if(!HOST&&LOST){LTRY++;rr()}},1800)}})},G.xf===ME?600:idx===0?150:400+idx*1200);return()=>clearTimeout(tm)},[LOST,isCo,isVice,!!G,LTRY]);
+ useEffect(()=>{if(!G||HOST||!LOST||!(isCo||isVice))return;const ord=autopilotOrder(G),idx=Math.max(0,ord.indexOf(ME)),code=G.code;const go=()=>{if(HOST||!LOST)return;try{retry(code)}catch(e){}setTimeout(()=>{if(!HOST&&LOST){LTRY++;rr()}},3000)};const goOld=()=>{if(0){G.xf=null;try{RCX().isIndependentSessionActive=true}catch(e){}try{if(!isMainDevice(G)&&G.viceHostId!==ME)window.__HXP={code:G.code,t:ME,pid:DPID}}catch(e){}startHost(G,ME,idx===0?6:8,!isMainDevice(G))}};const tm=setTimeout(()=>{if(HOST||!LOST)return;probeHost(code,v=>{if(HOST||!LOST)return;if(v===true){try{retry(code)}catch(e){}}else if(v===false){go()}else{setTimeout(()=>{if(!HOST&&LOST){LTRY++;rr()}},1800)}})},G.xf===ME?600:idx===0?150:400+idx*1200);return()=>clearTimeout(tm)},[LOST,isCo,isVice,!!G,LTRY]);
  
  try{RCX().isMainHost=isMainHost();RCX().isTempManager=!!HOST&&!isMainHost();RCX().isHost=isMainHost();RCX().isCoHost=!!(isVice||isCo||isCoHostX())}catch(e){}
  const Top=<div className="tb w-full max-w-full overflow-x-hidden px-3 py-2" style={{...(G&&vm&&M&&!M.done?{position:'sticky',top:0,zIndex:35,backgroundColor:'var(--card)'}:null),background:`linear-gradient(90deg,${TC[ME]||'#0F1B3D'}77,var(--card) 70%,${TS[ME]||'#D4AF37'}55)`,borderBottom:'3px solid var(--acc)',boxShadow:'0 4px 24px '+(TC[ME]||'#F5C518')+'55'}}>
@@ -5480,7 +5520,7 @@ function hxRole(g,o){g.hostEpoch=(g.hostEpoch||0)+1;
  g.mhid=o.hostPid;g.oh=o.host;g.rly=null;g.hq=null;g.vhq=null;g.hostId='ipl26-'+g.code;g.hostClientId=o.hostPid;g.hostPeerId='ipl26-'+g.code;g.isIndependentSession=false;g.hostRole='host';
  try{srBump(g)}catch(e){}}
 /* Force Claim Host: only the Vice-Host or a Co-Host (vice list / original host / auto co-hosts) may use it; normal players and spectators never qualify */
-function fcEligible(g,t){try{if(!g||!t||!g.teams||!g.teams[t])return false;const T=g.teams[t];if(T.isSpectator||!T.h||!T.pid)return false;if(g.viceHostId===t)return true;const seq=[].concat(g.vt||[],g.oh?[g.oh]:[],g.co||[],g.coht||[]);return seq.includes(t)}catch(e){return false}}
+function fcEligible(g,t){try{if(!g||!t||!g.teams||!g.teams[t])return false;const T=g.teams[t];if(T.isSpectator||!T.h||!T.pid)return false;return g.viceHostId===t||(g.vt||[]).includes(t)}catch(e){return false}}
 /* promote tt to Host: previous Host becomes Vice-Host; a different existing Vice-Host record is kept (previous Host joins the vice list instead). hostEpoch +1 and stateRev bump come from hxRole */
 function hxForce(g,tt,pid){const oldT=g.oh,oldPid=g.mhid,hadOld=!!(oldT&&oldT!==tt&&g.teams[oldT]);
  const keep=!!(g.viceHostId&&g.viceHostId!==tt&&g.teams[g.viceHostId]);
