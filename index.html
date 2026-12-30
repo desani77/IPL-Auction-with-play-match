@@ -216,9 +216,8 @@ async function sbFetch(url, opts = {}) {
   let code = (u.searchParams.get('code') || u.searchParams.get('room_code') || '').replace(/^eq\./, '');
   if (!code && typeof opts.body === 'string') { try { const b = [].concat(JSON.parse(opts.body))[0]; code = b.code || b.room_code || ''; } catch (e) {} }
   if (code && data.session && !u.pathname.includes('/rpc/')) {
-    if (!sbJoined.has(code)) sbJoined.set(code, sb.rpc('join_room', { p_code: code }).then(r => { if (r.error) sbJoined.delete(code); }));
+    if (!sbJoined.has(code)) sbJoined.set(code, sb.rpc('join_room', { p_code: code }).then(r => { if (r.error) { sbJoined.delete(code); throw r.error; } }));
     await sbJoined.get(code);
-    await sb.rpc('register_pid', { p_code: code, p_pid: DPID });
   }
   return fetch(url, { ...opts, headers });
 }
@@ -326,8 +325,8 @@ async function sbUpsertLiveMatch(code, m) {
   if (!sb || !code || !m || m.id == null || m.done) return false;
   try {
     const { data, error } = await sb.rpc('upsert_live', { p_code: normCode(code), p_match: String(m.id), p_data: m, p_prog: getMatchProg(m) });
-    if (!error && data !== 'ok') console.warn('[live] write rejected:', data);
-    return !error && data === 'ok';
+    if (!error && data !== 'accepted' && data !== 'duplicate') console.warn('[live] write rejected:', data);
+    return !error && (data === 'accepted' || data === 'duplicate');
   } catch (e) {
     console.warn('[sbUpsertLiveMatch]', e);
     return false;
@@ -1250,7 +1249,7 @@ const npcOn=g=>!(g&&g.npcEnabled===false);
 const gs=(g,i)=>{if(!g.st||typeof g.st!=='object')g.st={};if(!g.currentSeasonStats||g.currentSeasonStats.sid!==g.seasonId)g.currentSeasonStats={sid:g.seasonId,sn:seasonNumOf(g)};return g.st[i]||(g.st[i]={r:0,w:0,s:0,f:0})};
 const qg=(g,m,i)=>m.sup?((m.sup.qs=m.sup.qs||{})[i]||(m.sup.qs[i]={r:0,w:0,s:0,f:0})):m.qx?((m.qs=m.qs||{})[i]||(m.qs[i]={r:0,w:0,s:0,f:0})):((m.ls=m.ls||{})[i]||(m.ls[i]={r:0,w:0,s:0,f:0}));
 const nrr=T=>T&&T.bf&&T.ba?T.rf/(T.bf/6)-T.ra/(T.ba/6):0;
-const rank=g=>[...AT(g)].sort((a,b)=>(g.tb[b].pts-g.tb[a].pts)||(nrr(g.tb[b])-nrr(g.tb[a])));
+const rank=g=>(g.tb=g.tb||{},AT(g).forEach(t=>{g.tb[t]=g.tb[t]||{p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0}}),[...AT(g)]).sort((a,b)=>(g.tb[b].pts-g.tb[a].pts)||(nrr(g.tb[b])-nrr(g.tb[a])));
 /* Room sanitizer: every incoming/loaded room gets valid team records, so no loop can read .h of undefined */
 function healRoom(g){if(!g||typeof g!=='object')return g;while(g&&typeof g==='object'&&g.g&&typeof g.g==='object'&&!g.teams)g=g.g;try{if(g&&g.teams&&typeof g.economyEnabled!=='boolean')g.economyEnabled=false}catch(e){}try{if(Array.isArray(g.cp)){const ok=g.cp.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length);if(ok.length!==g.cp.length)g.cp=ok}else if(g.cp!=null)g.cp=[]}catch(e){g.cp=[]}if(!g.teams||typeof g.teams!=='object')g.teams={};if(!g.tb||typeof g.tb!=='object')g.tb={};if(g.at!=null&&!Array.isArray(g.at))delete g.at;
  (g.at||TN).forEach(t=>{let T=g.teams[t];if(!T||typeof T!=='object')T=g.teams[t]={};if(T.h===undefined)T.h=null;if(typeof T.purse!=='number')T.purse=SPL(g);['sq','rt'].forEach(k=>{if(!Array.isArray(T[k]))T[k]=[]});if(!T.pr||typeof T.pr!=='object')T.pr={};if(typeof T.ok!=='number')T.ok=0;if(typeof T.rtm!=='number')T.rtm=3;if(!g.tb[t])g.tb[t]={p:0,w:0,pts:0,rf:0,bf:0,ra:0,ba:0}});
@@ -1982,7 +1981,7 @@ function apply(g,a){healRoom(g);try{fixLeaders(g)}catch(e){}
  case'refix':{if(!a.src&&['fix','lg','hub'].includes(g.ph))fixSync(g,true);break}
  case'fxadd':{if(a.src||!['fix','lg','hub'].includes(g.ph))break;const ts=AT(g);let x=a.x,y=a.y;if(!x||!y||x===y){const pr=autoPair(g);if(!pr)break;[x,y]=pr}if(!ts.includes(x)||!ts.includes(y)||x===y)break;(g.fix=g.fix||[]).push([x,y,VN[x],rnd(PK)]);break}
  case'rmteam':{if(g.ph==='lobby'&&!a.src){const at=(g.at||TN).slice(),T=g.teams[a.t];if(at.length<=2||!T||T.h)break;g.at=at.filter(x=>x!==a.t);delete g.teams[a.t];g.n=g.at.length}break}
- case'swapbrand':{if(g.ph==='lobby'&&!a.src){const at=(g.at||TN).slice(),i=at.indexOf(a.t),T=g.teams[a.t];if(i<0||!T||T.h||!TN.includes(a.to)||at.includes(a.to))break;at[i]=a.to;g.at=at;g.teams[a.to]=T;delete g.teams[a.t];if(g.cu&&g.cu[a.t]){g.cu[a.to]=g.cu[a.t];delete g.cu[a.t]}}break}
+ case'swapbrand':{if(g.ph==='lobby'&&!a.src){const at=(g.at||TN).slice(),i=at.indexOf(a.t),T=g.teams[a.t];if(i<0||!T||T.h||!TN.includes(a.to)||at.includes(a.to))break;at[i]=a.to;g.at=at;g.teams[a.to]=T;delete g.teams[a.t];if(g.tb&&g.tb[a.t]){g.tb[a.to]=g.tb[a.t];delete g.tb[a.t]}if(g.cu&&g.cu[a.t]){g.cu[a.to]=g.cu[a.t];delete g.cu[a.t]}}break}
  case'cf':{if(g.ph==='lobby'&&!a.src){g.cf=a.v?1:0;if(g.cf)cfNames(g)}break}
  case'retain':{const T=g.teams[a.t];if(g.ph==='ret'&&T&&!T.ok){let o=0;T.rt=(a.ids||[]).filter(i=>P[i]&&P[i]?.t===a.t).slice(0,Math.min(6,g.rl!=null?Math.max(0,+g.rl||0):3)).filter(i=>P[i]?.o==='I'||o++<2);T.rt=rsTrim(g,T,T.rt);T.ok=1}break}
  case'rslab':{if(a.src||!['lobby','ret'].includes(g.ph))break;const cur=RS(g);if(Array.isArray(a.v)){a.v.slice(0,6).forEach((x,k)=>{cur[k]=rsClamp(x,cur[k])})}else if(a.i!=null&&+a.i>=0&&+a.i<6)cur[+a.i]=rsClamp(a.p,cur[+a.i]);g.retentionSlabs=cur;break}
@@ -2108,7 +2107,7 @@ try{mxArchiveSeason(g)}catch(e){}try{captaincySeasonEnd(g)}catch(e){console.erro
  case'reclaim':{const t=g.oh;if(a.src&&t&&g.teams[t]&&g.teams[t].h===a.src&&!(PEER&&g.teams[t].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==t).concat(t);g.xf=t;g.hq=null;stepDown()}break}
  case'vhreq':{const T=g.teams[a.t];if(T&&a.src&&T.h===a.src&&g.viceHostId===a.t&&!g.vhq)g.vhq={t:a.t,ts:Date.now()};break}
  case'vhdeny':{if(!a.src&&g.vhq)g.vhq=null;break}
- case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
+ case'vhgrant':{if(a.src||!isMainHost(g)||!g.vhq)break;const tt=g.vhq.t,T=g.teams[tt];if(T)hxGive(tt);if(!T||!T.h||!T.pid||g.viceHostId!==tt||(PEER&&T.h===PEER.id))break;const oldT=g.oh,oldPid=g.mhid;hxRole(g,{host:tt,hostPid:T.pid,vice:oldT,vicePid:oldPid});g.xf=tt;stepDown();break}
  case'xfer':{const isV=s=>s&&(g.vt||[]).some(v=>g.teams[v]&&g.teams[v].h===s);if(!a.src||isV(a.src)){const tt=a.t||(g.hq&&g.hq?.t);if(tt&&g.teams[tt]&&g.teams[tt].h&&!(PEER&&g.teams[tt].h===PEER.id)){g.vt=(g.vt||[]).filter(x=>x!==tt).concat(tt);g.xf=tt;try{if(g.teams[tt].pid)g.mhid=g.teams[tt].pid}catch(e){}g.hq=null;stepDown()}}break}}}
 const SK='ipl_saved_rooms_';let LOST=false,HERR=0,SVT=0,EXITING=false;
 window.__iplHostPeerReady=false;
@@ -2952,7 +2951,7 @@ function clientAck(d){
   else{const bad=d.t;if(bad&&ME===bad){ME=d.held||null;if(d.held)setMe(d.held,G&&G.code);else{meDel('');if(G&&G.code)meDel(G.code)}try{showToast('⚠️ '+bad+' is already taken. Please pick another team.',true)}catch(e){}}}
   rr()}}
 function startHost(g,me,n=0,asRelay=false){if(EXITING)return;STK=[];HOST=true;window.__iplHostPeerReady=false;LOST=false;G=healRoom(g);if(sb&&g&&g.code)sbWatchRoom(g.code);try{migrate(g)}catch(e){}g.ms=g.ms||[];g.dn=g.dn||[];g.season=g.season||2026;RCg(g);mxApplyRup(g);if(g.ph==='lg')g.ph='hub';if(me)ME=me;if(!g.oh&&ME&&g.teams[ME])g.oh=ME;if(!asRelay&&!g.mhid)g.mhid=DPID;g.rly=isMainDevice(g)?null:DPID;if(g.rly)RCX().isIndependentSessionActive=true;const gen=++HR.gen;hostPurgeZombie();hardenPlayerPool();if(n>0)RCX().isIndependentSessionActive=true;kvSet('ipl_host',g.code);kvDel('ipl_join'); PEER=armPeer(mkPeer('ipl26-'+g.code));
- PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}try{c.send({k:'JOIN_ACK',peerId:c.peer,roomCode:G.code,teamId:hostHeldTeam(c.peer),rev:G.rev||0,sr:G.stateRev||0})}catch(e){}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k==='claim'){try{hostClaimFlow(c,d)}catch(x){console.error('[claim]',x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
+ PEER.on('connection',c=>{if(gen!==HR.gen){try{c.close()}catch(x){}return}CONNS.push(c);c.on('open',()=>{G.lv=LIVE();try{mxFullTo(c)}catch(e){c.send({g:G})}try{c.send({k:'JOIN_ACK',peerId:c.peer,roomCode:G.code,teamId:hostHeldTeam(c.peer),rev:G.rev||0,sr:G.stateRev||0})}catch(e){}});c.on('data',d=>{SEEN[c.peer]=Date.now();if(d&&d.k==='ping')return;if(d&&d.k==='RS'){c.__gs=null;IX.bc();return}if(d&&d.k==='pk'){pkRecv(d,c);return}if(d&&d.k==='HOST_CLAIMED'){try{fcRecvHost(d,c)}catch(x){console.error(x)}return}if(d&&d.k==='myuid'){c.uid=String(d.uid||'');return}if(d&&d.k==='claim'){try{hostClaimFlow(c,d)}catch(x){console.error('[claim]',x)}return}if(d&&d.k)dispatch({...d,src:c.peer})});c.on('close',()=>{CONNS=CONNS.filter(x=>x!==c);pub()})});
  PEER.on('open',()=>{if(gen!==HR.gen)return;window.__iplHostPeerReady=true;HERR=0;HR.n=0;HR.probed=0;clearTimeout(HR.t);HR.t=0;try{hxPromoteOnOpen()}catch(x){console.error(x)}AT(g).forEach(t=>{if(g.teams[t].h===PEER.id&&t!==ME)g.teams[t].h=null});if(ME&&g.teams[ME]){const h=g.teams[ME].h;if(!h||h===PEER.id||!LIVE().includes(h))g.teams[ME].h=PEER.id}pub();setTimeout(flushOut,350);setTimeout(()=>{try{if(gen===HR.gen&&HOST){hardenPlayerPool();pub()}}catch(x){}},500)});
  PEER.on('error',e=>{if(gen!==HR.gen)return;const ty=e&&e.type;
   if(ty==='unavailable-id'){
@@ -3108,7 +3107,7 @@ async function resume(code) {
 
     const uid = window.__sbUserId;
     // this device saved the room as Host, or the guest id matches the cloud owner
-    const isOwner = !!((r && r.myRole === 'host') || (row && row.host_uid && [GUEST_ID, uid].includes(row.host_uid)));
+    const isOwner = !!((r && r.myRole === 'host' && !(row && row.host_uid && ![GUEST_ID, uid].includes(row.host_uid))) || (row && row.host_uid && [GUEST_ID, uid].includes(row.host_uid)));
 
     {
       const g0 = r && unwrapRoomData(r), cl0 = row && row.data ? unwrapRoomData(row.data) : null;
@@ -3649,7 +3648,7 @@ const SavedUI = !G && sv.length > 0 && (
         if (!g0 || !g0.code) return null;
         const c = g0.code;
         const uid = window.__sbUserId;
-        const isHostRoom = r.myRole === 'host' || !!(r.host_uid && [GUEST_ID, uid].includes(r.host_uid));
+        const isHostRoom = (r.myRole === 'host' && (!r.host_uid || [GUEST_ID, uid].includes(r.host_uid))) || !!(r.host_uid && [GUEST_ID, uid].includes(r.host_uid));
         const myTeam = meGet(c) || r.me || r.myTeam || null;
         return (
           <div key={c} className="rounded-lg bg-slate-800/90 border border-slate-700 p-2.5 space-y-2">
@@ -5544,8 +5543,10 @@ function hxClaimConfirmed(code){try{
  return true}catch(e){console.error(e);return false}}
 /* old Host receives HOST_CLAIMED: validated against its own roster, then yields the host peer */
 async function srvVerify(d){if(!sb)return false;const{data}=await sb.from('rooms').select('data').eq('code',d.code).maybeSingle();const g=data&&data.data&&data.data.g;return !!(g&&g.mhid===d.pid&&g.oh===d.t&&(g.hostEpoch||0)===d.he)}
-async function srvClaim(code){try{const{data,error}=await sb.rpc('claim_host',{p_code:code,p_epoch:G.hostEpoch||0});if(!error&&data&&(data.status==='ok'||data.status==='legacy')){if(data.status==='ok')G.hostEpoch=data.epoch;return true}srToast('Takeover refused: '+((data&&data.status)||'server unavailable'))}catch(e){console.warn('[claim]',e)}return false}
-setInterval(async()=>{if(!sb||!HOST||!G||!G.code)return;try{const{data}=await sb.rpc('host_ping',{p_code:G.code});if(data==='no')hxYield()}catch(e){}},15000);
+async function srvClaim(code){try{const{data,error}=await sb.rpc('claim_prepare',{p_code:code,p_epoch:G.hostEpoch||0});if(!error&&data==='ok'){window.__PC={code,t:Date.now()};return true}srToast(data==='legacy'?'This older room needs one-time owner recovery before takeover.':'Takeover refused: '+(data||'server unavailable'))}catch(e){console.warn('[claim]',e)}return false}
+function hxSeats(){const o={};AT(G).forEach(t=>{const h=G.teams[t].h;if(!h)return;const c=CONNS.find(x=>x.peer===h),u=t===ME?window.__sbUserId:c&&c.uid;if(u)o[t]=u});return o}
+function hxGive(t){try{const c=CONNS.find(x=>x.peer===G.teams[t].h);if(sb&&c&&c.uid)sb.rpc('transfer_owner',{p_code:G.code,p_uid:c.uid}).then(({error})=>{if(error)console.warn('[owner]',error)})}catch(e){console.warn('[owner]',e)}}
+setInterval(async()=>{if(!sb||!G||!G.code)return;try{if(!HOST){if(CONN&&CONN.open&&window.__sbUserId)CONN.send({k:'myuid',uid:window.__sbUserId});return}if(window.__PC&&Date.now()-window.__PC.t<60000)return;const{data}=await sb.rpc('host_beat',{p_code:G.code,p_seats:hxSeats()});if(data==='no')hxYield()}catch(e){console.warn('[beat]',e)}},10000);
 function fcRecvHost(d,c){srvVerify(d||{}).then(ok=>{if(ok)fcApplyHost(d,c)}).catch(()=>{})}
 function fcApplyHost(d,c){if(!HOST||!G||!d||d.code!==G.code||!c)return;const tt=ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer);if(!tt||d.t!==tt||!fcEligible(G,tt))return;if((d.he||0)<=(G.hostEpoch||0))return;if(PEER&&G.teams[tt].h===PEER.id)return;
  G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=G.teams[tt].pid;G.oh=tt;try{SM.force()}catch(e){}hxYield()}
@@ -5554,7 +5555,11 @@ function fcRecvClient(d){if(!G||!d||d.code!==G.code)return;srvVerify(d).then(ok=
 function fcApplyClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
-function hxPromoteOnOpen(){const D=window.__FCD;if(D){window.__FCD=null;setTimeout(()=>{try{CONNS.forEach(c=>{try{c.open&&c.send(D)}catch(e){}})}catch(e){}},600)}const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
+function hxPromoteOnOpen(){const P=window.__PC;
+ if(!P||!G||P.code!==G.code||Date.now()-P.t>60000){hxPromoteRun();return}
+ sb.rpc('claim_commit',{p_code:P.code,p_pid:DPID}).then(({data,error})=>{window.__PC=null;if(error||!data||data.status!=='ok'){window.__FCD=null;try{srToast('Takeover was not confirmed. The previous Host keeps the room.')}catch(e){}hxYield();return}
+  G.hostEpoch=data.epoch;if(window.__FCD)window.__FCD.he=data.epoch;try{saveRoom(G,ME)}catch(e){}hxPromoteRun()})}
+function hxPromoteRun(){const D=window.__FCD;if(D){window.__FCD=null;setTimeout(()=>{try{CONNS.forEach(c=>{try{c.open&&c.send(D)}catch(e){}})}catch(e){}},600)}const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
  if(!G.teams||!G.teams[P.t]||(G.viceHostId===P.t&&!P.force)||isMainDevice(G)||!fcEligible(G,P.t))return;
  if(P.force){hxForce(G,P.t,P.pid)}else{
  const oldT=G.oh,oldPid=G.mhid;
