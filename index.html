@@ -218,6 +218,7 @@ async function sbFetch(url, opts = {}) {
   if (code && data.session && !u.pathname.includes('/rpc/')) {
     if (!sbJoined.has(code)) sbJoined.set(code, sb.rpc('join_room', { p_code: code }).then(r => { if (r.error) sbJoined.delete(code); }));
     await sbJoined.get(code);
+    await sb.rpc('register_pid', { p_code: code, p_pid: DPID });
   }
   return fetch(url, { ...opts, headers });
 }
@@ -324,28 +325,9 @@ async function sbLoadLiveMatches(code) {
 async function sbUpsertLiveMatch(code, m) {
   if (!sb || !code || !m || m.id == null || m.done) return false;
   try {
-    const user = { id: GUEST_ID };
-    const rc = normCode(code);
-    const prog = getMatchProg(m);
-
-    const { data: existing } = await sb
-      .from('live_matches')
-      .select('prog')
-      .eq('room_code', rc)
-      .eq('match_id', String(m.id))
-      .maybeSingle();
-
-    if (existing && (existing.prog || 0) > prog) return true;
-
-    const { error } = await sb.from('live_matches').upsert({
-      room_code: rc,
-      match_id: String(m.id),
-      match_data: m,
-      prog,
-      updated_at: new Date().toISOString(),
-      updated_by: user.id
-    }, { onConflict: 'room_code,match_id' });
-    return !error;
+    const { data, error } = await sb.rpc('upsert_live', { p_code: normCode(code), p_match: String(m.id), p_data: m, p_prog: getMatchProg(m) });
+    if (!error && data !== 'ok') console.warn('[live] write rejected:', data);
+    return !error && data === 'ok';
   } catch (e) {
     console.warn('[sbUpsertLiveMatch]', e);
     return false;
@@ -474,6 +456,8 @@ async function sbCommitFinishedMatch(code, finishedMatch) {
     }
   } catch (e) {
     console.error('[sbCommitFinishedMatch]', e);
+    const n = (finishedMatch.__try || 0) + 1;
+    if (n < 6) { finishedMatch.__try = n; setTimeout(() => { window.__sbCommitting = null; sbCommitFinishedMatch(code, finishedMatch); }, 2000 * n); }
     window.dispatchEvent(new CustomEvent('ipl-cloud-save', { detail: { status: 'error', showCountdown: false } }));
   } finally {
     setTimeout(() => { if (window.__sbCommitting === commitKey) window.__sbCommitting = null; }, 2000);
@@ -2680,7 +2664,7 @@ function restoreTournamentBackup(){try{
  Object.assign(RCX(),rec.roomContext||{});window.teamsData=g.teams;
  const code=rec.code,me=rec.me||null;
  EXITING=false;
- if(rec.role==='host'&&(!g.mhid||g.mhid===DPID)){
+ if(rec.role==='host'&&g.mhid===DPID){
   localStorage.setItem(SK+code,JSON.stringify({g,me,myTeam:me,myRole:'host',roomCode:code,hostPeerId:'ipl26-'+code,ts:Date.now()}));
   if(me)meSet(code,me);
   resume(code)}
@@ -3124,7 +3108,7 @@ async function resume(code) {
 
     const uid = window.__sbUserId;
     // this device saved the room as Host, or the guest id matches the cloud owner
-    const isOwner = !!((r && r.myRole === 'host') || (row && row.host_uid && [uid, window.__sbUserId].includes(row.host_uid)));
+    const isOwner = !!((r && r.myRole === 'host') || (row && row.host_uid && [GUEST_ID, uid].includes(row.host_uid)));
 
     {
       const g0 = r && unwrapRoomData(r), cl0 = row && row.data ? unwrapRoomData(row.data) : null;
@@ -3132,7 +3116,7 @@ async function resume(code) {
       const hxOn = !!(top && (top.hostEpoch || 0) > 0 && top.mhid);
       if (hxOn && top.mhid !== DPID) return join(code);
       if (!isOwner && !(hxOn && top.mhid === DPID)) return join(code);
-      if (top && top.mhid && top.mhid !== DPID && !(!hxOn && row && [uid, window.__sbUserId].includes(row.host_uid))) return join(code);
+      if (top && top.mhid && top.mhid !== DPID && !(!hxOn && row && [GUEST_ID, uid].includes(row.host_uid))) return join(code);
     }
 
     let g = r && unwrapRoomData(r);
@@ -3665,7 +3649,7 @@ const SavedUI = !G && sv.length > 0 && (
         if (!g0 || !g0.code) return null;
         const c = g0.code;
         const uid = window.__sbUserId;
-        const isHostRoom = r.myRole === 'host' || !!(r.host_uid && [uid, window.__sbUserId].includes(r.host_uid));
+        const isHostRoom = r.myRole === 'host' || !!(r.host_uid && [GUEST_ID, uid].includes(r.host_uid));
         const myTeam = meGet(c) || r.me || r.myTeam || null;
         return (
           <div key={c} className="rounded-lg bg-slate-800/90 border border-slate-700 p-2.5 space-y-2">
@@ -5540,7 +5524,7 @@ function fcClaimNow(){try{
   if(EXITING||HOST||!G||G.code!==code||!LOST)return;
   if(available===true){try{retry(code)}catch(e){}try{srToast('The current Host is still reachable. Reconnecting instead of transferring control.')}catch(e){}return;}
   if(available!==false){try{srToast('Could not verify that the Host is offline. Please retry in a moment.')}catch(e){}return;}
-  hxClaimConfirmed(code);
+  srvClaim(code).then(ok=>{if(ok)hxClaimConfirmed(code)});
  });
  return true;
  }catch(e){console.error(e);return false}}
@@ -5559,10 +5543,15 @@ function hxClaimConfirmed(code){try{
  try{rr()}catch(e){}
  return true}catch(e){console.error(e);return false}}
 /* old Host receives HOST_CLAIMED: validated against its own roster, then yields the host peer */
-function fcRecvHost(d,c){if(!HOST||!G||!d||d.code!==G.code||!c)return;const tt=ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer);if(!tt||d.t!==tt||!fcEligible(G,tt))return;if((d.he||0)<=(G.hostEpoch||0))return;if(PEER&&G.teams[tt].h===PEER.id)return;
+async function srvVerify(d){if(!sb)return false;const{data}=await sb.from('rooms').select('data').eq('code',d.code).maybeSingle();const g=data&&data.data&&data.data.g;return !!(g&&g.mhid===d.pid&&g.oh===d.t&&(g.hostEpoch||0)===d.he)}
+async function srvClaim(code){try{const{data,error}=await sb.rpc('claim_host',{p_code:code,p_epoch:G.hostEpoch||0});if(!error&&data&&(data.status==='ok'||data.status==='legacy')){if(data.status==='ok')G.hostEpoch=data.epoch;return true}srToast('Takeover refused: '+((data&&data.status)||'server unavailable'))}catch(e){console.warn('[claim]',e)}return false}
+setInterval(async()=>{if(!sb||!HOST||!G||!G.code)return;try{const{data}=await sb.rpc('host_ping',{p_code:G.code});if(data==='no')hxYield()}catch(e){}},15000);
+function fcRecvHost(d,c){srvVerify(d||{}).then(ok=>{if(ok)fcApplyHost(d,c)}).catch(()=>{})}
+function fcApplyHost(d,c){if(!HOST||!G||!d||d.code!==G.code||!c)return;const tt=ATALL(G).find(t=>G.teams[t]&&G.teams[t].h===c.peer);if(!tt||d.t!==tt||!fcEligible(G,tt))return;if((d.he||0)<=(G.hostEpoch||0))return;if(PEER&&G.teams[tt].h===PEER.id)return;
  G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=G.teams[tt].pid;G.oh=tt;try{SM.force()}catch(e){}hxYield()}
 /* other clients: apply the HOST_CLAIMED delta (higher hostEpoch only) */
-function fcRecvClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
+function fcRecvClient(d){if(!G||!d||d.code!==G.code)return;srvVerify(d).then(ok=>{if(ok)fcApplyClient(d)}).catch(()=>{})}
+function fcApplyClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
 function hxPromoteOnOpen(){const D=window.__FCD;if(D){window.__FCD=null;setTimeout(()=>{try{CONNS.forEach(c=>{try{c.open&&c.send(D)}catch(e){}})}catch(e){}},600)}const P=window.__HXP;if(!P||!G||!HOST||G.code!==P.code)return;window.__HXP=null;
@@ -5588,7 +5577,7 @@ function fcAbort(code,why){try{window.__HXP=null;const was=window.__FCG;window._
  if(HOST&&window.__iplHostPeerReady===false&&!(G&&G.mhid===DPID)){HOST=false;LOST=false;try{HR.gen++}catch(e){}try{PEER&&PEER.destroy()}catch(e){}CONNS=[];CONN=null;try{join(code||(G&&G.code))}catch(e){}}
  if(was)try{srToast(why||'Host claim could not be confirmed. You were not made Host.')}catch(e){}try{rr()}catch(e){}}catch(e){console.error(e)}}
 function fcForceClaim(){if(HOST||!G||!ME)return false;const code=G.code;
- probeHost(code,up=>{if(!G||G.code!==code||HOST)return;if(up===false)fcForceClaimRun();else try{srToast('The Host is still reachable or could not be verified. Takeover cancelled.')}catch(e){}});return true}
+ probeHost(code,up=>{if(!G||G.code!==code||HOST)return;if(up===false)srvClaim(code).then(ok=>{if(ok)fcForceClaimRun()});else try{srToast('The Host is still reachable or could not be verified. Takeover cancelled.')}catch(e){}});return true}
 function fcForceClaimRun(){try{
  if(EXITING||HOST||!G||!ME||fcBusy())return false;
  const code=G.code,T=G.teams&&G.teams[ME];
