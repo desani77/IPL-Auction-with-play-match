@@ -259,7 +259,8 @@ function getMatchProg(m) {
   const xiDone = 2 - ((m.pend && m.pend.length) || 0);
   const opStep = !m.op ? 3 : m.op.go ? 3 : (m.op.rb ? 1 : 0) + (m.op.rw ? 1 : 0);
   const supBonus = m.sup ? 500000 + ((m.sup.rd || 1) * 10000) : 0;
-  return supBonus + inn * 100000 + balls * 100 + wkts * 10 + tossStep * 3 + xiDone * 2 + opStep + hasBo + hasPd + nbpDone + (m.sq || 0);
+  // the accepted-action counter decides order; setup steps only break ties
+  return (m.sq || 0) * 1000 + inn * 100 + tossStep * 3 + xiDone * 2 + opStep + hasBo + hasPd + nbpDone;
 }
 
 function isMatchDoneInRoom(g, mid, fi, po) {
@@ -5527,8 +5528,8 @@ function fcClaimNow(){try{
  });
  return true;
  }catch(e){console.error(e);return false}}
-function hxClaimConfirmed(code){try{
- if(HOST||!LOST||!G||G.code!==code||!ME||!fcEligible(G,ME))return false;
+function hxClaimConfirmed(code,byPw){try{
+ if(HOST||!G||G.code!==code||!ME||(!byPw&&(!LOST||!fcEligible(G,ME))))return false;
  hxForce(G,ME,DPID);
  G.xf=null;G.hq=null;G.vhq=null;HOST=true;window.__iplHostPeerReady=false;LOST=false;
  try{const R=RCX();R.role='host';R.isHost=true;R.isMainHost=true;R.isIndependentSessionActive=false}catch(e){}
@@ -5555,6 +5556,26 @@ function fcRecvClient(d){if(!G||!d||d.code!==G.code)return;srvVerify(d).then(ok=
 function fcApplyClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
+function hpDialog(owner){if(document.getElementById('hpw'))return;const code=G.code,d=document.createElement('div');d.id='hpw';
+ d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+ const inp=(i,p)=>'<input id="'+i+'" type="password" autocomplete="new-password" placeholder="'+p+'" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:#fff;color:#111">';
+ d.innerHTML='<div style="background:#111827;color:#fff;border:1px solid #84cc16;border-radius:12px;padding:16px;max-width:360px;width:100%"><b>'+(owner?'Main Host Transfer Password':'Take Over as Main Host')+'</b><p style="font-size:12px;margin-top:6px">'+(owner?'Any member of this room who knows this password can become Main Host. It is not the room code. Use at least 10 characters.':'Enter the transfer password. The current Main Host will lose host rights.')+'</p>'+inp('hp1','Transfer password')+(owner?inp('hp2','Confirm password'):'')+'<label style="font-size:12px;display:block;margin-top:8px"><input type="checkbox" id="hps"> Show password</label><p id="hpm" style="font-size:12px;color:#fca5a5"></p><button id="hpok" style="background:#65a30d;padding:8px 14px;border-radius:8px">'+(owner?'Save':'Take over')+'</button> <button id="hpx" style="padding:8px 14px">Cancel</button></div>';
+ document.body.appendChild(d);const $=i=>d.querySelector('#'+i),say=t=>{$('hpm').textContent=t};
+ $('hpx').onclick=()=>d.remove();$('hps').onchange=e=>d.querySelectorAll('#hp1,#hp2').forEach(x=>x.type=e.target.checked?'text':'password');
+ $('hpok').onclick=async()=>{const pw=$('hp1').value;
+  if(owner&&(pw.length<10||pw!==$('hp2').value))return say('Passwords must match and have at least 10 characters.');
+  if(!owner&&!confirm('Become the Main Host of this room now?'))return;
+  $('hpok').disabled=true;say('Checking…');
+  try{await sbAuthReady;await sb.rpc('join_room',{p_code:code});
+   const{data,error}=owner?await sb.rpc('set_host_password',{p_code:code,p_pw:pw}):await sb.rpc('claim_by_password',{p_code:code,p_pw:pw,p_pid:DPID,p_team:ME});
+   const st=owner?data:data&&data.status;if(error||st!=='ok')throw new Error(st==='locked'?'Too many attempts. Try again in 15 minutes.':'Request refused.');
+   d.remove();if(owner){try{localStorage.setItem('hpw-'+code,'1')}catch(e){}srToast('Transfer password saved');return}
+   window.__PC=null;hxClaimConfirmed(code,true);G.hostEpoch=data.epoch;if(window.__FCD)window.__FCD.he=data.epoch;try{saveRoom(G,ME)}catch(e){}
+  }catch(e){$('hpok').disabled=false;say(e.message||'Request failed.')}}}
+setInterval(()=>{let b=document.getElementById('hpb');const on=sb&&G&&G.code&&ME;if(!on){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='hpb';b.style.cssText='position:fixed;left:8px;bottom:64px;z-index:9999;background:#365314;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px';document.body.appendChild(b)}
+ const owner=HOST&&isMainDevice(G);b.textContent=owner?'🔑 Host password':HOST?'':'👑 Take Over as Main Host';b.style.display=b.textContent?'':'none';b.onclick=()=>hpDialog(owner);
+ try{if(owner&&G.ph==='lobby'&&window.__iplHostPeerReady&&!localStorage.getItem('hpw-'+G.code)&&window.__hpAsked!==G.code){window.__hpAsked=G.code;hpDialog(true)}}catch(e){}},2000);
 function hxPromoteOnOpen(){const P=window.__PC;
  if(!P||!G||P.code!==G.code||Date.now()-P.t>60000){hxPromoteRun();return}
  sb.rpc('claim_commit',{p_code:P.code,p_pid:DPID}).then(({data,error})=>{window.__PC=null;if(error||!data||data.status!=='ok'){window.__FCD=null;try{srToast('Takeover was not confirmed. The previous Host keeps the room.')}catch(e){}hxYield();return}
