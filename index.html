@@ -5556,19 +5556,32 @@ function fcRecvClient(d){if(!G||!d||d.code!==G.code)return;srvVerify(d).then(ok=
 function fcApplyClient(d){if(!G||!d||d.code!==G.code||(d.he||0)<=(G.hostEpoch||0))return;G.hostEpoch=d.he;G.stateRev=Math.max(G.stateRev||0,d.sr||0);G.mhid=d.pid;G.oh=d.t;G.hostRole='host';if(d.vice&&G.teams[d.vice]){G.viceHostId=d.vice;G.viceHostPid=d.vpid||null;G.vt=(G.vt||[]).filter(x=>x!==d.vice).concat(d.vice)}try{rr()}catch(e){}}
 function hxPersist(){try{if(G){srStamp(G);SM.force()}}catch(e){console.warn('[SaveManager]',e)}try{saveRoom(G,ME)}catch(e){}try{bk()}catch(e){}
  try{if(sb&&G&&G.code){sbSaveRoom(G.code,{g:G,roomCode:G.code,ts:Date.now()},true);sbBroadcastPvp({kind:'room_updated',force:true,rev:G.rev})}}catch(e){}}
+const HP_MSG={auth:'Sign-in is not complete. Check your connection, reload and try again.',join:'Could not register you as a room member. Try again.',missing:'The password feature is not installed in the database (run migration v6).',denied_db:'The database denied permission. Check that migration v6 ran fully.',network:'Temporary database or network problem. Try again.',not_authenticated:'Sign-in is not complete. Reload and try again.',not_member:'You are not registered as a member of this room.',no_room:'This room has not been saved to the cloud yet. Try again in a few seconds.',legacy:'This older room has no verified owner and needs one-time recovery (admin_bind).',not_owner:'The database does not recognise this account as the Main Host.',empty:'Enter a password.',locked:'Too many attempts. Try again in 15 minutes.',denied:'Wrong password, or takeover is not available for this room.'};
+function hpErr(step,e){console.warn('[host-password]',step,e&&e.code,e&&e.message);const c=(e&&e.code)||'';return{st:c==='PGRST202'||c==='42883'?'missing':c==='42501'?'denied_db':step==='join'&&c?'join':'network'}}
+async function hpSend(owner,code,pw){try{
+ await sbAuthReady;const ses=(await sb.auth.getSession()).data.session;if(!ses)return{st:'auth'};
+ const j=await sb.rpc('join_room',{p_code:code});if(j.error)return hpErr('join',j.error);
+ const call=()=>owner?sb.rpc('set_host_password',{p_code:code,p_pw:pw}):sb.rpc('claim_by_password',{p_code:code,p_pw:pw,p_pid:DPID,p_team:ME});
+ let r=await call();
+ if(owner&&!r.error&&r.data==='no_room'){await sbSaveRoom(code,{g:G,roomCode:code,ts:Date.now()},true);r=await call()}
+ if(r.error)return hpErr('rpc',r.error);
+ const st=owner?r.data:r.data&&r.data.status;if(st!=='ok')console.warn('[host-password] status',st);
+ return{st,data:r.data}
+}catch(e){return hpErr('request',e)}}
 function hpDialog(owner){if(document.getElementById('hpw'))return;const code=G.code,d=document.createElement('div');d.id='hpw';
  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
  const inp=(i,p)=>'<input id="'+i+'" type="password" autocomplete="new-password" placeholder="'+p+'" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:#fff;color:#111">';
- d.innerHTML='<div style="background:#111827;color:#fff;border:1px solid #84cc16;border-radius:12px;padding:16px;max-width:360px;width:100%"><b>'+(owner?'Main Host Transfer Password':'Take Over as Main Host')+'</b><p style="font-size:12px;margin-top:6px">'+(owner?'Any member of this room who knows this password can become Main Host. It is not the room code. Use at least 10 characters.':'Enter the transfer password. The current Main Host will lose host rights.')+'</p>'+inp('hp1','Transfer password')+(owner?inp('hp2','Confirm password'):'')+'<label style="font-size:12px;display:block;margin-top:8px"><input type="checkbox" id="hps"> Show password</label><p id="hpm" style="font-size:12px;color:#fca5a5"></p><button id="hpok" style="background:#65a30d;padding:8px 14px;border-radius:8px">'+(owner?'Save':'Take over')+'</button> <button id="hpx" style="padding:8px 14px">Cancel</button></div>';
+ d.innerHTML='<div style="background:#111827;color:#fff;border:1px solid #84cc16;border-radius:12px;padding:16px;max-width:360px;width:100%"><b>'+(owner?'Main Host Transfer Password':'Take Over as Main Host')+'</b><p style="font-size:12px;margin-top:6px">'+(owner?'Any member of this room who knows this password can become Main Host. It is not the room code. Any length is allowed, but short passwords are much easier to guess.':'Enter the transfer password. The current Main Host will lose host rights.')+'</p>'+inp('hp1','Transfer password')+(owner?inp('hp2','Confirm password'):'')+'<label style="font-size:12px;display:block;margin-top:8px"><input type="checkbox" id="hps"> Show password</label><p id="hpm" style="font-size:12px;color:#fca5a5"></p><button id="hpok" style="background:#65a30d;padding:8px 14px;border-radius:8px">'+(owner?'Save':'Take over')+'</button> <button id="hpx" style="padding:8px 14px">Cancel</button></div>';
  document.body.appendChild(d);const $=i=>d.querySelector('#'+i),say=t=>{$('hpm').textContent=t};
  $('hpx').onclick=()=>d.remove();$('hps').onchange=e=>d.querySelectorAll('#hp1,#hp2').forEach(x=>x.type=e.target.checked?'text':'password');
  $('hpok').onclick=async()=>{const pw=$('hp1').value;
-  if(owner&&(pw.length<10||pw!==$('hp2').value))return say('Passwords must match and have at least 10 characters.');
+  if(!pw)return say('Enter a password.');
+  if(owner&&pw!==$('hp2').value)return say('The passwords do not match.');
   if(!owner&&!confirm('Become the Main Host of this room now?'))return;
   $('hpok').disabled=true;say('Checking…');
-  try{await sbAuthReady;await sb.rpc('join_room',{p_code:code});
-   const{data,error}=owner?await sb.rpc('set_host_password',{p_code:code,p_pw:pw}):await sb.rpc('claim_by_password',{p_code:code,p_pw:pw,p_pid:DPID,p_team:ME});
-   const st=owner?data:data&&data.status;if(error||st!=='ok')throw new Error(st==='locked'?'Too many attempts. Try again in 15 minutes.':'Request refused.');
+  try{const res=await hpSend(owner,code,pw);
+   if(res.st!=='ok')throw new Error(HP_MSG[res.st]||'The server refused the request ('+res.st+').');
+   const data=res.data;
    d.remove();if(owner){try{localStorage.setItem('hpw-'+code,'1')}catch(e){}srToast('Transfer password saved');return}
    window.__PC=null;hxClaimConfirmed(code,true);G.hostEpoch=data.epoch;if(window.__FCD)window.__FCD.he=data.epoch;try{saveRoom(G,ME)}catch(e){}
   }catch(e){$('hpok').disabled=false;say(e.message||'Request failed.')}}}
