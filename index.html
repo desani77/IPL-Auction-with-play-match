@@ -496,6 +496,7 @@ async function sbSaveRoomOnce(code, rawJson, allowHubOverwrite) {
       updated_by: user.id
     });
     if (!error) window.__sbLastWrite = Date.now();
+    else { window.__sbSaveErr = error; console.warn('[room-insert]', error.code, error.message, error.details); }
     return !error;
   }
 
@@ -5563,7 +5564,7 @@ async function hpSend(owner,code,pw){try{
  const j=await sb.rpc('join_room',{p_code:code});if(j.error)return hpErr('join',j.error);
  const call=()=>owner?sb.rpc('set_host_password',{p_code:code,p_pw:pw}):sb.rpc('claim_by_password',{p_code:code,p_pw:pw,p_pid:DPID,p_team:ME});
  let r=await call();
- if(owner&&!r.error&&r.data==='no_room'){await sbSaveRoom(code,{g:G,roomCode:code,ts:Date.now()},true);r=await call()}
+ if(owner&&!r.error&&r.data==='no_room'){window.__sbSaveErr=null;await sbSaveRoom(code,{g:G,roomCode:code,ts:Date.now()},true);r=await call();const x=window.__sbSaveErr;HP_MSG.no_room=x?'The database rejected saving this room: '+(x.code||'')+' '+x.message:'The room was not saved to the cloud, and no database error was reported.'}
  if(r.error)return hpErr('rpc',r.error);
  const st=owner?r.data:r.data&&r.data.status;if(st!=='ok')console.warn('[host-password] status',st);
  return{st,data:r.data}
@@ -5571,7 +5572,7 @@ async function hpSend(owner,code,pw){try{
 function hpDialog(owner){if(document.getElementById('hpw'))return;const code=G.code,d=document.createElement('div');d.id='hpw';
  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
  const inp=(i,p)=>'<input id="'+i+'" type="password" autocomplete="new-password" placeholder="'+p+'" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:#fff;color:#111">';
- d.innerHTML='<div style="background:#111827;color:#fff;border:1px solid #84cc16;border-radius:12px;padding:16px;max-width:360px;width:100%"><b>'+(owner?'Main Host Transfer Password':'Take Over as Main Host')+'</b><p style="font-size:12px;margin-top:6px">'+(owner?'Any member of this room who knows this password can become Main Host. It is not the room code. Any length is allowed, but short passwords are much easier to guess.':'Enter the transfer password. The current Main Host will lose host rights.')+'</p>'+inp('hp1','Transfer password')+(owner?inp('hp2','Confirm password'):'')+'<label style="font-size:12px;display:block;margin-top:8px"><input type="checkbox" id="hps"> Show password</label><p id="hpm" style="font-size:12px;color:#fca5a5"></p><button id="hpok" style="background:#65a30d;padding:8px 14px;border-radius:8px">'+(owner?'Save':'Take over')+'</button> <button id="hpx" style="padding:8px 14px">Cancel</button></div>';
+ d.innerHTML='<div style="background:#111827;color:#fff;border:1px solid #84cc16;border-radius:12px;padding:16px;max-width:360px;width:100%"><b>'+(owner?'Main Host Transfer Password':'Take Over as Main Host')+'</b> <small>build 1.6.3</small><p style="font-size:12px;margin-top:6px">'+(owner?'Any member of this room who knows this password can become Main Host. It is not the room code. Any length is allowed, but short passwords are much easier to guess.':'Enter the transfer password. The current Main Host will lose host rights.')+'</p>'+inp('hp1','Transfer password')+(owner?inp('hp2','Confirm password'):'')+'<label style="font-size:12px;display:block;margin-top:8px"><input type="checkbox" id="hps"> Show password</label><p id="hpm" style="font-size:12px;color:#fca5a5"></p><button id="hpok" style="background:#65a30d;padding:8px 14px;border-radius:8px">'+(owner?'Save':'Take over')+'</button> <button id="hpx" style="padding:8px 14px">Cancel</button></div>';
  document.body.appendChild(d);const $=i=>d.querySelector('#'+i),say=t=>{$('hpm').textContent=t};
  $('hpx').onclick=()=>d.remove();$('hps').onchange=e=>d.querySelectorAll('#hp1,#hp2').forEach(x=>x.type=e.target.checked?'text':'password');
  $('hpok').onclick=async()=>{const pw=$('hp1').value;
